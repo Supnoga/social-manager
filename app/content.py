@@ -188,7 +188,7 @@ STYLE (most important): tell it like a great popular-science storyteller, not li
 Start with the hook verbatim (max 14 words, no greeting), deliver value fast,
 at least one concrete number, and make the key number visual with an everyday comparison ("as heavy as 3 cars", "a mirror the size of a football pitch"), a new visual every 2-4 s.
 SHORTS (follow strictly): 0-1 s = the most surprising fact or question together with the strongest moving visual (never a title card, logo or empty scene);
-every scene changes the picture, never keep one picture longer than 4 s; end on the payoff, a loop back to the first sentence, or a dry joke; no goodbye, no subscribe and no "full video" line (the link is in the description).
+every scene changes the picture, never keep one picture longer than 4 s; second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer, with a new picture on it; end on the payoff, a loop back to the first sentence, or a dry joke; no goodbye, no subscribe and no "full video" line (the link is in the description).
 Long videos: at most one short natural line asking to subscribe, placed after the final fact (follow the channel call to action rule above). Spoken text must sound natural for voice-over (TTS),
 no emojis or symbols in voiceover. It will be machine-translated to many languages: clear sentences, no puns or rhymes
 tied to one language, numbers as digits, brand/product names exact. Post texts: no emojis, no clickbait lies, never banned claims.
@@ -283,7 +283,7 @@ def teasers_prompt(params):
     return f"""{_ctx(p)}
 Below is the script of our long YouTube video "{src['title']}". Write {n} Shorts that make people want to watch that full video.
 Each Short takes ONE different small part of the long video (one surprising fact, one mistake, one "how it works" moment) and tells it on its own.
-Rules for each Short: 65-80 spoken words (25-30 s; shorter Shorts are watched to the end far more often). First sentence = scroll-stopping hook, max 12 words, no greeting, different opening style in each Short; the first scene shows the strongest moving visual right away (never a title card).
+Rules for each Short: 65-80 spoken words (25-30 s; shorter Shorts are watched to the end far more often). First sentence = scroll-stopping hook, max 12 words, no greeting, different opening style in each Short; the first scene shows the strongest moving visual right away (never a title card). Put a second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer, with a new picture on it.
 The Short must fully pay off its own small question, so the viewer feels they learned something real. End on that payoff, a loop back to the first sentence or a dry joke.
 Only the LAST of the {n} Shorts may end with one short line pointing to the full video ("Full video linked."); the others never mention it (the link is in the description).
 No goodbye, no subscribe line, never read the long video's title aloud.
@@ -658,7 +658,7 @@ def shorten_short(idea_id):
     if len(scenes) < 3:
         return False
     items = {str(i): (x.get("visual") or x.get("onscreen") or "")[:120] for i, x in enumerate(scenes)}
-    data = ai.ask(f"""Shorten this YouTube Short voiceover to 65-80 words (25-30 s). Keep the hook as the first sentence and the main fact.
+    data = ai.ask(f"""Shorten this YouTube Short voiceover to 65-80 words (25-30 s). Keep the hook as the first sentence and the main fact. Keep or add a second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer.
 Pick 5-8 of the existing scenes (by number, in order) and write exactly ONE spoken sentence for each picked scene that matches what that scene shows.
 End on the payoff or loop back to the first sentence; no "full video" line, no greeting, no goodbye. Natural sentences with contractions (it's, that's, don't), no chains of fragments, at most 1 question.
 Voiceover: {sc["voiceover"]}
