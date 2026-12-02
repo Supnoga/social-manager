@@ -4,7 +4,7 @@ Animované video sa vyrenderuje ako doteraz. Potom sa pod scény bez presného m
 podloží skutočný videozáber (Pexels/Pixabay zadarmo, podľa poľa scény „q“, ktoré už scenár má, bez AI).
 Záber je stlmený, grafika, titulky a líška ostávajú navrchu (zmiešanie „svetlejšie vyhráva“).
 Scény s presným modelom stroja a mapy ostávajú čisté. Bez kľúča Pexels/Pixabay sa nič nemení.
-Vypína nastavenie real_bg=false.
+Predvolene VYPNUTÉ (Oliver 2.12.: zábery podľa kľúčových slov sú „strašne random“), zapína real_bg=true.
 """
 import tempfile
 from pathlib import Path
@@ -18,7 +18,7 @@ DIM = "eq=saturation=0.9:contrast=0.95,colorlevels=romax=0.4:gomax=0.4:bomax=0.4
 
 def enabled():
     st = footage.status()
-    return bool(db.get_setting("real_bg", True)) and (st["pexels"] or st["pixabay"])
+    return bool(db.get_setting("real_bg", False)) and (st["pexels"] or st["pixabay"])
 
 
 def _clips(scenes, wide, pid):
