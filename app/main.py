@@ -1880,6 +1880,10 @@ def _mp_run(workers, until):
     beyond = bool((db.get_setting("month_plan_job") or {}).get("scripted_beyond"))
     # 2.12.2026 (Oliver): výroba len na kanáloch, ktoré idú (focus_projects); ostatné sú pozastavené,
     # ich plán a už hotové videá ostávajú a zverejnia sa podľa plánu. Prázdne = všetky kanály.
+    if db.get_setting("focus_projects") is None:   # prvý štart 1.106: 8 kanálov podľa výsledkov 1.–30.11. (Oliver 2.12.)
+        top = ("Engines", "Arsenal", "Flight", "Tools", "Nations", "Digital", "Racing", "Atom")
+        db.set_setting("focus_projects", [r["id"] for r in db.q("SELECT id, name FROM projects")
+                                          if any((r["name"] or "").strip().lower() == f"{t} xplained".lower() for t in top)])
     focus = {int(x) for x in (db.get_setting("focus_projects", []) or [])}
     for p in plan["projects"]:
         if focus and int(p["id"]) not in focus:
