@@ -306,7 +306,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -1281,6 +1281,11 @@ def script_to_video(sid: int, data: dict = Body(default={})):
                            thumb=out.with_suffix(".jpg") if wide else None, title=s.get("title") or "",
                            guide=bool(db.get_setting("guide", True)), detail=_detail(), **_thumb_opts(s))   # guide = sprievodca (líška, maskot kanálov), predvolene zapnutý
             done = logo_in = True
+            try:   # skutočné zábery pod scény bez presného modelu (2.12.2026); bez kľúča Pexels/Pixabay sa nič nemení
+                from . import realbg
+                realbg.apply(out, wide, s["project_id"])
+            except Exception as e:
+                print("zábery v pozadí:", e)
         except Exception as e:
             print("animované video:", e)
             brand.use_font(s["project_id"], font_txt)

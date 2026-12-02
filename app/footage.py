@@ -62,11 +62,11 @@ def _index_own():
                (f.name, str(f), tags, "video" if ext in VIDEO_EXT else "photo"))
 
 
-def _local(q, exclude, pid=None):
+def _local(q, exclude, pid=None, video_only=False):
     want = _words(q)
     best, score = None, 0
     for r in db.q("SELECT * FROM footage"):
-        if r["id"] in exclude or not Path(r["path"]).exists():
+        if r["id"] in exclude or not Path(r["path"]).exists() or (video_only and r["kind"] != "video"):
             continue
         if r["source"] == "brand" and not (pid and r["source_id"].startswith(f"{pid}-")):
             continue  # fotky značky len do videí svojho projektu
@@ -109,17 +109,17 @@ def _cached_get(url, params, headers=None):
 
 
 # ---------- online zdroje ----------
-def _pexels_video(q, exclude_src):
+def _pexels_video(q, exclude_src, orient="portrait"):
     key = _setting("pexels_key")
     if not key:
         return None
-    d = _cached_get("https://api.pexels.com/videos/search", {"query": q, "orientation": "portrait", "per_page": 15},
+    d = _cached_get("https://api.pexels.com/videos/search", {"query": q, "orientation": orient, "per_page": 15},
                     {"Authorization": key})
     for v in d.get("videos", []):
         if f"pexels:{v['id']}" in exclude_src or v.get("duration", 0) < 3:
             continue
-        files = sorted([f for f in v["video_files"] if f.get("height") and f["height"] >= 1080 and f.get("file_type") == "video/mp4"],
-                       key=lambda f: f["height"])
+        files = sorted([f for f in v["video_files"] if f.get("height") and min(f["height"], f.get("width") or 0) >= 1080
+                        and f.get("file_type") == "video/mp4"], key=lambda f: f["height"])
         if not files:
             continue
         f = files[0]
@@ -128,7 +128,7 @@ def _pexels_video(q, exclude_src):
     return None
 
 
-def _pixabay_video(q, exclude_src):
+def _pixabay_video(q, exclude_src, orient="portrait"):
     key = _setting("pixabay_key")
     if not key:
         return None
@@ -195,28 +195,31 @@ def _ai_image(q, style=""):
                   (sid, str(path), " ".join(_words(q)), "photo", 768, 1344))
 
 
-def find(q, alt="", exclude=(), online=True, pid=None):
-    """Nájde jeden záber pre hľadaný výraz. Vráti riadok z tabuľky footage alebo None."""
+def find(q, alt="", exclude=(), online=True, pid=None, video_only=False, orient="portrait"):
+    """Nájde jeden záber pre hľadaný výraz. Vráti riadok z tabuľky footage alebo None.
+    video_only = len videozábery (bez fotiek a AI obrázkov), orient = portrait/landscape pre Pexels."""
     _index_own()
     exclude = set(exclude)
     ex_src = {f"{r['source']}:{r['source_id']}" for r in db.q("SELECT id, source, source_id FROM footage") if r["id"] in exclude}
     for query in [q, alt]:
         if not query:
             continue
-        r = _local(query, exclude, pid)
+        r = _local(query, exclude, pid, video_only)
         if r and (r["source"] in ("own", "brand") or random.random() < 0.6):
             return r
         if not online:
             continue
         for fn in (_pexels_video, _pixabay_video):
             try:
-                fid = fn(query, ex_src)
+                fid = fn(query, ex_src, orient)
             except Exception:
                 fid = None
             if fid and fid not in exclude:
                 return db.one("SELECT * FROM footage WHERE id=?", (fid,))
         if r:
             return r
+    if video_only:
+        return None
     for query in [q, alt]:
         for fn in (_pexels_photo, _pixabay_photo):
             try:
