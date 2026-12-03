@@ -117,7 +117,7 @@ function fallback(i,lt,d,t){bgGrid(t);const s=SHOTS[i],ws=WORDS.filter(w=>w.s>=s
  ws.forEach((w,k)=>{const p=ph(lt,w.s-s.a,w.s-s.a+.25);if(p>0)txt(w.w.replace(/[.,:;!?]/g,'').toUpperCase(),W/2+(k%2?60:-60)*(1-E(p)),MIDY-(ws.length-1)*(WIDE?70:95)+k*(WIDE?140:190),WIDE?120:170,{c:k%2?ACC:'#fff',st:26,a:p})})}
 let SHOTS=[],ACC='#FF6B00',LOGO=null;
 function frame(t){if(g.reset)g.reset();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);if(!SHOTS.length)return;
- runShots(t,SHOTS);vignette(.5);capStrip();if(!window.NOCAP){captions(t,WORDS,ACC);bar(t,TOTAL,ACC)}grain(t);if(LOGO)try{g.globalAlpha=.95;g.drawImage(LOGO,36,WIDE?30:60,LOGO.width*((WIDE?70:96)/LOGO.height),WIDE?70:96);g.globalAlpha=1}catch(e){}}
+ runShots(t,SHOTS);vignette(.3);capStrip();if(!window.NOCAP){captions(t,WORDS,ACC);bar(t,TOTAL,ACC)}grain(t);if(LOGO)try{g.globalAlpha=.95;g.drawImage(LOGO,36,WIDE?30:60,LOGO.width*((WIDE?70:96)/LOGO.height),WIDE?70:96);g.globalAlpha=1}catch(e){}}
 window.renderAt=frame;window.ovl=()=>({bad:ERRS.slice(),zones:{}});
 // náhľad: záber bez titulkov + veľký krátky text
 window.thumbMode=(i,text)=>{window.NOCAP=1;const s=SHOTS[Math.min(i||0,SHOTS.length-1)];frame(s?s.a+(s.b-s.a)*.72:1);window.NOCAP=0;if(text){const ws=String(text).toUpperCase().split(/\s+/),ls=[];let c='';ws.forEach(w=>{if((c+' '+w).trim().length>12&&c){ls.push(c);c=w}else c=(c+' '+w).trim()});if(c)ls.push(c);
