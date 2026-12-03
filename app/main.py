@@ -306,7 +306,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_daily", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -2439,6 +2439,161 @@ def _autostart_setup():
         f.write_text(body, encoding="utf-8")
 
 
+# ---------- Denné krátke video v štýle kino na každom kanáli (3.12.2026, Oliver: „aby dnes na každom kanáli vyšli takéto videá“) ----------
+# Nezávisí od dlhých videí ani od presných modelov: každý kanál s YouTube účtom dostane na dnes (a večer aj na zajtra) jedno krátke.
+# Berie najprv hotové scenáre (najlacnejšie: len kreslenie na lacnom modeli), potom schválené nápady, až nakoniec si vypýta nové nápady.
+KDAILY = {"running": False, "log": [], "done": 0, "fail": 0, "step": [], "last": ""}
+
+
+def _kd_cfg():
+    c = db.get_setting("kino_daily", {}) or {}
+    return {"on": c.get("on", True), "hour": int(c.get("hour", 16)), "projects": c.get("projects") or [], "match": c.get("match", "xplained"),
+            "workers": int(c.get("workers", 3))}
+
+
+def _kd_accounts(cfg):
+    out = []
+    for a in db.q("SELECT a.id, a.project_id, a.lang, p.name FROM accounts a JOIN projects p ON p.id=a.project_id WHERE a.platform='youtube'"):
+        if (a["project_id"] in cfg["projects"]) if cfg["projects"] else (cfg["match"] in (a["name"] or "").lower()):
+            out.append(a)
+    return out
+
+
+def _kd_has(aid, day):
+    return bool(db.one("""SELECT 1 x FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.account_id=? AND substr(p.scheduled_at,1,10)=?
+                          AND p.status!='failed' AND v.qa LIKE '%"style": "kino"%' LIMIT 1""", (aid, day)))
+
+
+def _kd_pick(pid, aid):
+    """Vráti (nápad, hotové kino video alebo 0). Poradie: hotové kino video bez termínu > scenár s hlasom > scenár > schválený nápad > nové nápady."""
+    used = """NOT EXISTS (SELECT 1 FROM posts p JOIN videos v ON v.id=p.video_id JOIN scripts s2 ON s2.id=v.script_id
+                          WHERE s2.idea_id=i.id AND p.account_id=? AND p.status!='failed')"""
+    base = "FROM ideas i WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND (i.due_date IS NULL OR i.due_date='') AND " + used
+    r = db.one("""SELECT i.id, v.id vid FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
+                  WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND v.status='ready' AND v.qa LIKE '%"style": "kino"%'
+                  AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used + " ORDER BY v.id LIMIT 1", (pid, aid))
+    if r:
+        return r["id"], r["vid"]
+    r = db.one("SELECT i.id " + base + """ AND EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id AND s.is_source=1)
+               ORDER BY (SELECT MAX(s.voice_path!='') FROM scripts s WHERE s.idea_id=i.id) DESC, COALESCE(i.score,0) DESC, i.id DESC LIMIT 1""", (pid, aid))
+    if r:
+        return r["id"], 0
+    for attempt in range(2):
+        r = db.one("SELECT i.id " + base + " AND i.status='approved' ORDER BY COALESCE(i.score,0) DESC, i.id LIMIT 1", (pid, aid))
+        if r:
+            content.run_task("scripts", {"idea_ids": [r["id"]]})
+            return r["id"], 0
+        if attempt:
+            break
+        before = {x["id"] for x in db.q("SELECT id FROM ideas WHERE project_id=?", (pid,))}
+        content.run_task("ideas", {"project_id": pid, "count": 12, "format": "short"})
+        for x in db.q("SELECT id, score FROM ideas WHERE project_id=?", (pid,)):
+            if x["id"] not in before and (x["score"] or 0) >= 7:
+                db.run("UPDATE ideas SET status='approved' WHERE id=?", (x["id"],))
+    return 0, 0
+
+
+def _kd_one(a, day, cfg):
+    """Jedno kino krátke pre účet na daný deň. Vráti True, keď je naplánované."""
+    import datetime as _dt
+    import random
+    pid, aid = a["project_id"], a["id"]
+    if _kd_has(aid, day):
+        return True
+    for attempt in range(2):   # keď prvý nápad nevyjde v štýle kino, skúsi sa ešte jeden
+        iid, vid = _kd_pick(pid, aid)
+        if not iid:
+            KDAILY["log"].append(f"{a['name']}: nie je z čoho vyrobiť krátke")
+            return False
+        if not vid:
+            try:
+                content.shorten_short(iid)
+            except Exception:
+                pass
+            r = idea_produce_first(iid, {})
+            if (r or {}).get("style") != "kino" or not ((r or {}).get("qa") or {}).get("ok"):
+                KDAILY["log"].append(f"{a['name']}: nápad {iid} nevyšiel v novom štýle ({'; '.join((((r or {}).get('qa') or {}).get('why')) or [])[:120]})")
+                db.run("UPDATE ideas SET status='rejected' WHERE id=? AND status!='done'", (iid,))
+                continue
+            vid = r["video_id"]
+        now = _dt.datetime.now()
+        when = _dt.datetime.combine(_dt.date.fromisoformat(day), _dt.time(cfg["hour"])) + _dt.timedelta(minutes=random.randint(0, 25))
+        if when < now + _dt.timedelta(minutes=20):
+            when = now + _dt.timedelta(minutes=25 + random.randint(0, 10))
+        status = "review" if db.get_setting("require_approval", True) else "queued"
+        db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
+               (vid, aid, when.strftime("%Y-%m-%d %H:%M:%S"), "public", status))
+        return True
+    return False
+
+
+def _kd_run():
+    import datetime as _dt
+    cfg = _kd_cfg()
+    if KDAILY["running"] or not cfg["on"] or not kino.enabled() or db.get_setting("paused", False):
+        return
+    now = _dt.datetime.now()
+    days = [now.date().isoformat()] if now.hour < 23 else []
+    if now.hour >= 15:   # popoludní sa pripraví aj zajtrajšok, aby ráno nič nechýbalo
+        days.append((now.date() + _dt.timedelta(days=1)).isoformat())
+    todo = [(a, d) for d in days for a in _kd_accounts(cfg) if not _kd_has(a["id"], d)]
+    if not todo:
+        return
+    KDAILY.update(running=True, done=0, fail=0, total=len(todo), log=KDAILY["log"][-30:])
+    lock = threading.Lock()
+
+    def work():
+        while True:
+            with lock:
+                if not todo or db.get_setting("paused", False) or not _kd_cfg()["on"]:
+                    return
+                a, d = todo.pop(0)
+            KDAILY["step"].append(a["name"])
+            try:
+                ok = _kd_one(a, d, cfg)
+            except Exception as e:
+                ok = False
+                KDAILY["log"].append(f"{a['name']}: {str(e)[:150]}")
+            finally:
+                KDAILY["step"] = [x for x in KDAILY["step"] if x != a["name"]]
+            KDAILY["done" if ok else "fail"] += 1
+
+    try:
+        ths = [threading.Thread(target=work, daemon=True) for _ in range(max(1, min(6, cfg["workers"])))]
+        for th in ths:
+            th.start()
+            time.sleep(3)
+        for th in ths:
+            th.join()
+    finally:
+        KDAILY.update(running=False, last=dt_now())
+
+
+def _kd_loop():
+    time.sleep(120)
+    while True:
+        try:
+            _kd_run()
+        except Exception as e:
+            print("denné kino krátke:", e)
+        time.sleep(20 * 60)
+
+
+@app.get("/api/kino/daily")
+def kino_daily_status():
+    import datetime as _dt
+    cfg, day = _kd_cfg(), _dt.date.today().isoformat()
+    accs = _kd_accounts(cfg)
+    return {"cfg": cfg, "state": KDAILY, "channels": len(accs), "today": sum(1 for a in accs if _kd_has(a["id"], day)),
+            "missing": [a["name"] for a in accs if not _kd_has(a["id"], day)]}
+
+
+@app.post("/api/kino/daily/run")
+def kino_daily_run():
+    threading.Thread(target=_kd_run, daemon=True).start()
+    return {"ok": True}
+
+
 def _produce_loop():
     import time as _t
     _t.sleep(90)
@@ -3282,6 +3437,7 @@ def main():
     except Exception as e:
         print("automatický štart:", e)
     threading.Thread(target=_produce_loop, daemon=True).start()
+    threading.Thread(target=_kd_loop, daemon=True).start()
     threading.Thread(target=_script_ahead_loop, daemon=True).start()
     if os.environ.get("SM_NO_BROWSER") != "1":
         threading.Timer(1.5, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
