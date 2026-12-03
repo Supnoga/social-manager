@@ -21,14 +21,14 @@ CUTS = {}   # cesta videa -> časy strihov (pre zvuk prechodu)
 SYSTEM = ("You are a motion designer who writes compact JavaScript canvas animation code. "
           "Answer ONLY with JavaScript code. No markdown fences, no explanations.")
 
-RULES = """Write the picture for a vertical short video (canvas 1080x1920, 2D context `g`). A small engine already exists: it keeps the camera moving, cuts between shots, draws the word-by-word captions, the progress bar and the logo. You only write what each shot SHOWS.
+RULES = """Write the picture for a {FORMAT} video (canvas {CW}x{CH}, 2D context `g`). A small engine already exists: it keeps the camera moving, cuts between shots, draws the word-by-word captions, the progress bar and the logo. You only write what each shot SHOWS.
 
-GOAL: a viewer with zero patience must want to watch to the end. Every shot shows exactly what the voice says at that moment, as ONE big, simple, physical picture that MOVES (things fall, grow, fill, heat up, break, spin, count up). Never a slide with text, never icons in a row, never an abstract diagram when a real object can be shown.
+GOAL: a viewer with zero patience must want to watch to the end. Every shot shows exactly what the voice says at that moment, as ONE big, simple, physical picture that MOVES (things fall, grow, fill, heat up, break, drive, spin, count up). Never a slide with text, never icons in a row, never an abstract diagram when a real object can be shown.
 
 OUTPUT (plain JavaScript, nothing else):
-// helper functions for objects you draw (function car(x,y,s,t){...})
+// helper functions for objects you draw yourself (function boot(x,y,s,t){...}) - define EVERY function you call that is not in the ENGINE API
 const SHOTS=[
- {fx:540,fy:800,draw(lt,d,t){ ... }},   // shot 1
+ {fx:{CX},fy:{CY},draw(lt,d,t){ ... }},   // shot 1
  ...
 ];
 Exactly one entry per shot of the SHOT LIST, in the same order. The engine sets the times.
@@ -37,27 +37,46 @@ Exactly one entry per shot of the SHOT LIST, in the same order. The engine sets 
 
 RULES
 1. Everything is a pure function of time. No Math.random (use rnd(i)), no Date, no state kept between frames, no while loops, no DOM, no window, no network, no images.
-2. Every draw() starts with a background that covers the whole frame (bgRoom / bgDark / bgSky / bgGrid / bgSpace, or your own that overdraws the edges by 200 px).
-3. The subject is BIG: at least 600 px, centred around x=540, between y=180 and y=1320. Captions occupy y=1380-1620: draw no text there. Under it only ground/background.
-4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something must already move in the first 0.3 s of every shot and something new must happen at least every 1.5 s.
+2. Every draw() starts with a background that covers the whole frame (bgRoom / bgDark / bgSky / bgGrid / bgSpace, or your own that overdraws the edges by 200 px). Vary backgrounds between shots; put the subject on ground(y,t) or water(y,t) when it stands somewhere.
+3. The subject is BIG and fills the frame: {SUBJECT}. Captions occupy {CAPS}: draw nothing important there. Build depth: background, then far things small and dim, then the subject, then effects (glow, smoke, sparks) on top.
+4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something must already move in the first 0.3 s of every shot and something new must happen at least every 1.5 s. Things enter with motion (drop in, slide, grow with EB) instead of just being there.
 5. On-screen words: stamps of 1-3 short words, at most 2 visible at once, placed in free space (not over the subject). A number the voice says appears big (counter or stamp) exactly on that word. Text is in the language of the voice.
 6. Two consecutive shots must look clearly different (other subject, scale or background). When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
-7. Draw real things with paths, gradients and glow (metal = hgrad of greys, fire = flame/glow, glass = pale fill + white outline). Check proportions: parts must touch and line up.
-8. Use ACC (channel colour) for highlights. Keep the code compact: about 60-120 lines, long lines are fine.
+7. Prefer the ready-made THINGS below (they look good) and combine them into a scene; draw anything else yourself with paths, gradients and glow (metal = hgrad of greys, glass = pale fill + white outline). Check proportions: parts must touch and line up.
+8. Use ACC (channel colour) for highlights. Keep the code compact: about 60-130 lines, long lines are fine.
 
 ENGINE API (globals, ready to use)
-W=1080,H=1920,g (context), ACC
+W={CW},H={CH},g (context), ACC
 math: cl(x,a=0,b=1) clamp | lerp(a,b,p) | ph(t,a,b) 0..1 progress | E(p) ease-out | EI(p) ease-in-out | EB(p) overshoot pop | rnd(i) fixed pseudo-random 0..1 | tri(v,m) bounce v inside 0..m
 drawing: rr(x,y,w,h,r) rounded-rect path (then g.fill()/g.stroke()) | vgrad(y0,y1,[[pos,color],...]) | hgrad(x0,x1,[[pos,color],...]) | glow(x,y,r,color,a=1) soft additive light | arrow(x0,y0,x1,y1,width,color) | shake(t,amp) (inside g.save/g.restore)
 text: txt(str,x,y,px,{c:color,st:strokeWidth,max:maxWidth,al:'center'|'left'|'right',a:alpha}) auto-shrinks to fit | stamp(str,x,y,px,color,p,rot=-.04) boxed label that pops in while p goes 0->1 (p=ph(lt,a,a+.3); hide with *(1-ph(lt,b,b+.2))) | counter(lt,t0,t1,from,to,x,y,px,{pre,suf,dec,c,glow}) number counting up
-backgrounds: bgRoom(t,floorY=1330,warm=0) tiled wall + floor | bgDark(t,tint='#0f1a28') | bgSky(t,night=1) (night=0 day with clouds) | bgGrid(t) technical grid | bgSpace(t) stars | ground(y,t,{heat,hx}) floor/deck in perspective | water(y,t,h) sea surface
-effects: cloud(x,y,r,t,a=1,n=26,seed=0) steam/cloud | smoke(x,y,t,n=18,spread=300,r=120,a=.22) | embers(x,y,width,t) | flame(x,y,w,h,t,blue=0) base at y | plume(x,y0,y1,w,t,hot=1) jet/exhaust beam | splash(x,y,r,t,a=1) sparks | burst(x,y,r,p,color) impact rays p 0->1 | speedLines(t,a=.35,dir=0) | lightning(x0,y0,x1,y1,t,color)
-parts: mol(x,y,r,color) molecule/ball | drop(x,y,r,color) water drop | person(x,y,h,t,color) small human for scale (feet at y) | gauge(x,y,r,v,{label}) dial v 0..1 | thermo(x,y0,y1,v,{marks:[[v,'100 C']]}) | vbar(x,baseY,w,h,col0,col1,label,value) | box3(x,y,w,h,color,depth) crate/building | wheel(x,y,r,angle,color)
+backgrounds: bgRoom(t,floorY={FLOOR},warm=0) tiled wall + floor | bgDark(t,tint='#0f1a28') | bgSky(t,night=1) (night=0 day with clouds) | bgGrid(t) technical grid | bgSpace(t) stars | ground(y,t,{heat,hx}) floor/road/deck in perspective from y down | water(y,t,h) sea surface
+effects: cloud(x,y,r,t,a=1,n=26,seed=0) steam/cloud | smoke(x,y,t,n=18,spread=300,r=120,a=.22) | embers(x,y,width,t) | flame(x,y,w,h,t,blue=0) base at y | plume(x,y0,y1,w,t,hot=1) jet/exhaust beam | splash(x,y,r,t,a=1) sparks | burst(x,y,r,p,color) impact rays p 0->1 | explosion(x,y,r,p) p 0->1 | speedLines(t,a=.35,dir=0) | lightning(x0,y0,x1,y1,t,color) | rain(t,a=.5)
+THINGS (x,y = bottom centre where the thing stands, s = scale, s=1 is about 300 px wide; use s=1.5-3 for the main subject):
+person(x,y,h,t,color) | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
+car(x,y,s,color,t) | truck(x,y,s,color,t) | ship(x,y,s,t) | rocket(x,y,s,t,fire=1) | plane(x,y,s,rot) (x,y = its centre, side view flying right)
+coin(x,y,r,t) spinning (x,y centre) | bill(x,y,w,rot) banknote (centre) | phone(x,y,h) | chip(x,y,s,t) | battery(x,y,w,h,v) v 0..1 | bulb(x,y,r,on) | gear(x,y,r,angle,teeth) (centre) | wheel(x,y,r,angle) (centre)
+tank(x,y,w,h,v,color,t) glass container filled to v 0..1 | pipe(x0,y0,x1,y1,w,flow,t,color) | gauge(x,y,r,v,{label}) dial | thermo(x,y0,y1,v,{marks:[[v,'100 C']]}) | vbar(x,baseY,w,h,col0,col1,label,value) | lineChart(x,y,w,h,[values],p) line drawn as p goes 0->1 (x,y = bottom left)
+globe(x,y,r,t) Earth (centre) | sun(x,y,r,t) (centre) | mol(x,y,r,color) ball | drop(x,y,r,color) | box3(x,y,w,h,color,depth) crate (x,y = top left) | mark(x,y,r,ok,p) green tick / red cross popping in
 """
 
+FMT = {False: {"FORMAT": "vertical short", "CW": "1080", "CH": "1920", "CX": "540", "CY": "800", "FLOOR": "1330",
+               "SUBJECT": "600-900 px wide, centred around x=540, between y=180 and y=1320", "CAPS": "y=1380-1620"},
+       True: {"FORMAT": "landscape long-form", "CW": "1920", "CH": "1080", "CX": "960", "CY": "450", "FLOOR": "800",
+              "SUBJECT": "use the full width, 700-1500 px wide, centred around (960,450), everything important between y=70 and y=820",
+              "CAPS": "y=860-1040"}}
 
-def enabled():
-    return bool(db.get_setting("kino", True))
+
+def rules(wide=False):
+    r = RULES
+    for k, v in FMT[bool(wide)].items():
+        r = r.replace("{" + k + "}", v)
+    return r
+
+
+def enabled(wide=False):
+    """kino = krátke videá (predvolene zapnuté), kino_long = dlhé videá (zapína sa nastavením; stoja ~20 volaní AI na video)."""
+    return bool(db.get_setting("kino", True)) and (not wide or bool(db.get_setting("kino_long", False)))
 
 
 # ---------- zábery podľa viet ----------
@@ -125,13 +144,23 @@ def _example():
             + _shot_list(plan(ex["words"], ex["total"])) + "\nCODE\n" + (DIR / "example.js").read_text().strip())
 
 
-def prompt(s, pl, channel="", acc="#FF6B00"):
+def prompt(s, pl, channel="", acc="#FF6B00", wide=False, part=None):
+    """part = (poradie, počet, prvý záber) pri dlhom videu, ktoré sa kreslí po kapitolách."""
     hints = []
-    for sc in json.loads(s.get("scenes") or "[]")[:12]:
+    scenes = json.loads(s.get("scenes") or "[]")
+    if part and len(scenes) > 12:   # dlhé video: len nápady scén z tejto časti
+        k0 = int(len(scenes) * part[0] / part[1])
+        scenes = scenes[k0:k0 + max(3, len(scenes) // part[1] + 1)]
+    for sc in scenes[:12]:
         h = " / ".join(x for x in (str(sc.get("visual") or "").strip(), str(sc.get("onscreen") or "").strip()) if x)
         if h:
             hints.append("- " + h[:160])
-    return (RULES + "\n" + _example() + "\n\nNOW YOUR VIDEO\nChannel: " + (channel or "-") + "\nTitle: " + str(s.get("title") or "")
+    ex = _example()
+    if wide:
+        ex += ("\n\nNOTE: the example was written for a vertical 1080x1920 canvas. YOUR canvas is landscape 1920x1080: "
+               "centre things around x=960, y=450, spread the scene sideways, keep everything important between y=70 and y=820.")
+    return (rules(wide) + "\n" + ex + "\n\nNOW YOUR VIDEO\nChannel: " + (channel or "-") + "\nTitle: " + str(s.get("title") or "")
+            + (f"\nThis is part {part[0] + 1} of {part[1]} of a long video; write only the shots of this part." if part else "")
             + "\nLanguage of voice and on-screen words: " + str(s.get("lang") or "en") + "\nACC = " + acc
             + ("\nIdeas from the scriptwriter (only hints, make them bigger and more physical):\n" + "\n".join(hints) if hints else "")
             + f"\nSHOT LIST ({len(pl)} shots, word@time inside the shot)\n" + _shot_list(pl)
@@ -160,36 +189,56 @@ def static_errors(code):
     return sorted(set(errs))
 
 
-def page(code, pl, words, total, acc, logo=None, font=None, title=""):
-    """Stránka videa: jadro + kód záberov. Rozhranie rovnaké ako staré animované video (renderAt, READY, ovl)."""
+def parts(pl, wide=False):
+    """Krátke video = jedna kapitola. Dlhé sa kreslí po kapitolách asi 10 záberov (jedno lacné volanie AI na kapitolu)."""
+    if not wide or len(pl) <= 12:
+        return [(0, len(pl))]
+    n = -(-len(pl) // 10)
+    size = -(-len(pl) // n)
+    return [(i, min(len(pl), i + size)) for i in range(0, len(pl), size)]
+
+
+def page(codes, pl, words, total, acc, logo=None, font=None, wide=False, cuts=None):
+    """Stránka videa: jadro + kód záberov. Rozhranie rovnaké ako staré animované video (renderAt, READY, ovl).
+    codes = kód každej kapitoly (None = kapitola bez kresby, zábery dostanú náhradný obraz)."""
     from . import explainer
+    if isinstance(codes, str):
+        codes = [codes]
+    cuts = cuts or [(0, len(pl))]
     fcss = explainer._font_face("BrandF", font)
     js = lambda x: json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
-    boot = ("try{const S=new Function(" + js(code + "\n;return SHOTS;") + ")();const P=PLAN;"
-            "if(!Array.isArray(S)||S.length<P.length)ERRS.push('expected '+P.length+' shots in SHOTS, got '+(S&&S.length));"
-            "SHOTS=(S||[]).slice(0,P.length).map((s,i)=>Object.assign({},s,{a:P[i][0],b:P[i][1],draw:typeof s.draw=='function'?s.draw:()=>{throw new Error('draw() missing')}}));"
-            "if(SHOTS.length)SHOTS[SHOTS.length-1].b=TOTAL+1}catch(e){ERRS.push('code does not run: '+e.message)}")
+    boot = ("const CODES=" + js([None if c is None else c + "\n;return SHOTS;" for c in codes]) + ",CUTS=" + js([list(c) for c in cuts]) + ",P=PLAN;"
+            "CODES.forEach((c,k)=>{const [i0,i1]=CUTS[k];let S=[];if(c!=null){try{S=new Function(c)();"
+            "if(!Array.isArray(S)||S.length<i1-i0){ERRS.push('expected '+(i1-i0)+' shots in SHOTS, got '+(S&&S.length));S=Array.isArray(S)?S:[]}}"
+            "catch(e){ERRS.push('code does not run: '+e.message);S=[]}}"
+            "for(let i=i0;i<i1;i++){const s=S[i-i0]||{fb:1};SHOTS.push(Object.assign({},s,{a:P[i][0],b:P[i][1],"
+            "draw:s.fb?(lt,d,t)=>fallback(i,lt,d,t):typeof s.draw=='function'?s.draw:()=>{throw new Error('draw() missing')}}))}});"
+            "if(SHOTS.length)SHOTS[SHOTS.length-1].b=TOTAL+1")
+    cw, ch = (1920, 1080) if wide else (1080, 1920)
     return ("<!doctype html><html><head><meta charset='utf-8'><style>" + fcss + "html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>"
-            "<body><canvas id='c' width='1080' height='1920'></canvas><div id='cap' hidden></div><div id='bar' hidden></div><script>"
+            f"<body><canvas id='c' width='{cw}' height='{ch}'></canvas><div id='cap' hidden></div><div id='bar' hidden></div><script>"
             + ("window.FONT='BrandF';" if fcss else "")
             + f"const WORDS={js([{'w': w['w'], 's': round(w['s'], 3), 'e': round(w['e'], 3)} for w in words])},TOTAL={float(total):.3f},PLAN={js([[a, b] for a, b, _ in pl])};\n"
-            + (DIR / "engine.js").read_text() + "\nACC=" + js(acc) + ";\n" + boot
+            + (DIR / "engine.js").read_text() + "\n" + (DIR / "parts.js").read_text() + "\nACC=" + js(acc) + ";\n" + boot
             + ";\n(async()=>{try{await document.fonts.ready}catch(e){}"
             + ("await new Promise(r=>{const im=new Image();im.onload=()=>{LOGO=im;r()};im.onerror=r;im.src=" + js(logo) + "});" if logo else "")
             + "frame(0);window.READY=true})();</script></body></html>")
 
 
-def _job(html, pl, total, fps, cmd=None, thumb="", thumb_text=""):
+def _job(html, pl, total, fps, cmd=None, thumb="", thumb_text="", wide=False, only=None, thumb_i=0):
+    """only = (prvý, posledný+1) záber: kontrola len jednej kapitoly."""
     n = int((total + .4) * fps)
     probe, probe2 = {}, {}
     for k, (a, b, _) in enumerate(pl):
+        if only and not (only[0] <= k < only[1]):
+            continue
         b = min(b, total)
         probe[min(n - 1, int((a + (b - a) * .7) * fps))] = k
-        for f in (.08, .3, .5, .92):
+        for f in ((.08, .3, .5, .92) if not cmd else (.3,)):
             probe2.setdefault(min(n - 1, int((a + (b - a) * f) * fps)), k)
-    return {"html": html, "vw": 1080, "vh": 1920, "cmd": cmd or ["-"], "n": n, "fps": fps, "check_only": not cmd, "wide": False,
+    return {"html": html, "vw": 1920 if wide else 1080, "vh": 1080 if wide else 1920, "cmd": cmd or ["-"], "n": n, "fps": fps, "check_only": not cmd, "wide": bool(wide),
             "probe": probe, "probe2": probe2, "zo0": 1e9, "thumb": thumb, "thumb_only": False, "thumb_text": thumb_text,
-            "thumb_i": 0 if thumb else None, "thumb_t": 1.0}
+            "thumb_i": thumb_i if thumb else None, "thumb_t": 1.0}
 
 
 def _problems(pl, cover, over):
@@ -201,40 +250,35 @@ def _problems(pl, cover, over):
     out = sorted(set(out))
     empty = [k + 1 for k, c in sorted((cover or {}).items()) if c < explainer.EMPTY_MIN * 2]
     if empty:
-        out.append("shots that draw almost nothing in the main area (y 560-1290): " + ", ".join(map(str, empty)))
+        out.append("shots that draw almost nothing in the main area of the frame (subject too small or missing): " + ", ".join(map(str, empty)))
     return out
 
 
-def test(code, pl, words, total, acc):
-    """Skúška kódu bez skladania videa (pár snímok z každého záberu). Vráti zoznam chýb."""
+def test(code, pl, words, total, acc, wide=False, cut=None):
+    """Skúška kódu jednej kapitoly bez skladania videa (pár snímok z každého záberu). Vráti zoznam chýb."""
     from . import explainer
     errs = static_errors(code)
     if errs:
         return errs
+    cut = cut or (0, len(pl))
+    html = page([code], pl, words, total, acc, wide=wide, cuts=[cut])
     with explainer._lock:
-        cover, over = explainer.capture_job(_job(page(code, pl, words, total, acc), pl, total, 30))
+        cover, over = explainer.capture_job(_job(html, pl, total, 30, wide=wide, only=cut))
     return _problems(pl, cover, over)
 
 
-def code_for(s, pl, words, total, acc, channel=""):
-    """Kód záberov k scenáru: uložený, alebo nový od AI (s kontrolou a najviac 2 opravami). None = nepodarilo sa."""
-    key = json.dumps([[a, b] for a, b, _ in pl])
-    try:
-        saved = json.loads(s.get("kino") or "{}")
-    except Exception:
-        saved = {}
-    if saved.get("code") and saved.get("plan") == key:
-        return saved["code"]
+def _write(s, pl, words, total, acc, channel, wide, cut, part):
+    """Jedna kapitola: kód od AI s kontrolou a najviac 2 opravami. None = nepodarilo sa."""
     model = db.get_setting("kino_model", "") or None
-    effort = db.get_setting("kino_effort", "medium") or "medium"
-    p0 = prompt(s, pl, channel, acc)
+    effort = db.get_setting("kino_effort", "low") or "low"   # 3.12.: pri „medium“ išlo 80 % výstupu na premýšľanie
+    sub = pl[cut[0]:cut[1]]
+    p0 = prompt(s, sub, channel, acc, wide, part)
     code = clean(ai.ask(p0, "kino", kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=900))
     for attempt in range(3):
-        errs = test(code, pl, words, total, acc)
+        errs = test(code, pl, words, total, acc, wide, cut)
         if not errs:
-            db.run("UPDATE scripts SET kino=? WHERE id=?", (json.dumps({"code": code, "plan": key}, ensure_ascii=False), s["id"]))
             return code
-        print(f"kino: scenár {s['id']}, pokus {attempt + 1}:", "; ".join(errs)[:300])
+        print(f"kino: scenár {s['id']}, zábery {cut[0] + 1}-{cut[1]}, pokus {attempt + 1}:", "; ".join(errs)[:300])
         if attempt == 2:
             break
         fix = (p0 + "\n\nYOUR PREVIOUS CODE\n" + code + "\n\nIt has these problems:\n- " + "\n- ".join(e[:200] for e in errs[:8])
@@ -243,8 +287,32 @@ def code_for(s, pl, words, total, acc, channel=""):
     return None
 
 
-def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text=""):
-    """Zloží krátke video v štýle kino (obraz + hlas; hudbu a zvuky pridá audio.finish). Vráti výsledok kontroly alebo None, keď sa to nedá."""
+def codes_for(s, pl, words, total, acc, channel="", wide=False):
+    """Kód záberov k scenáru (zoznam kapitol): uložený, alebo nový od AI. None = nepodarilo sa.
+    Pri dlhom videu smie až štvrtina kapitol ostať bez kresby (dostanú náhradný obraz), aby jedna chyba nezahodila celé video."""
+    cuts = parts(pl, wide)
+    key = json.dumps([[a, b] for a, b, _ in pl]) + ("w" if wide else "")
+    try:
+        saved = json.loads(s.get("kino") or "{}")
+    except Exception:
+        saved = {}
+    if saved.get("plan") == key and len(saved.get("codes") or []) == len(cuts):
+        return saved["codes"], cuts
+    if len(cuts) == 1:
+        codes = [_write(s, pl, words, total, acc, channel, wide, cuts[0], None)]
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(3) as ex:
+            codes = list(ex.map(lambda kc: _write(s, pl, words, total, acc, channel, wide, kc[1], (kc[0], len(cuts))), enumerate(cuts)))
+    miss = sum(1 for c in codes if c is None)
+    if miss and (len(cuts) == 1 or miss > len(cuts) / 4):
+        return None, cuts
+    db.run("UPDATE scripts SET kino=? WHERE id=?", (json.dumps({"codes": codes, "plan": key}, ensure_ascii=False), s["id"]))
+    return codes, cuts
+
+
+def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="", wide=False):
+    """Zloží video v štýle kino (obraz + hlas; hudbu a zvuky pridá audio.finish). Vráti výsledok kontroly alebo None, keď sa to nedá."""
     from . import explainer, media
     voice = s["voice_path"]
     total = media.duration(voice) or 0
@@ -252,14 +320,16 @@ def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="
     if total < 3 or not words:
         return None
     pl = plan(words, total)
-    code = code_for(s, pl, words, total, acc, channel)
-    if not code:
+    codes, cuts = codes_for(s, pl, words, total, acc, channel, wide)
+    if not codes:
         return None
-    fps, length = 30, total + .4
+    fps, length = (25 if total > 90 else 30), total + .4
     cmd = [media.ffmpeg(), "-y", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-", "-i", str(voice),
            "-map", "0:v", "-map", "1:a", "-af", "apad", "-t", f"{length:.2f}", *media.h264(20), "-pix_fmt", "yuv420p", "-r", str(fps),
            "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)]
-    job = _job(page(code, pl, words, total, acc, logo, font), pl, total, fps, cmd, str(thumb) if thumb else "", (thumb_text or "").strip())
+    ti = cuts[0][0] if codes[0] is not None else next((c[0] for c, k in zip(cuts, codes) if k is not None), 0)
+    job = _job(page(codes, pl, words, total, acc, logo, font, wide, cuts), pl, total, fps, cmd, str(thumb) if thumb else "",
+               (thumb_text or "").strip(), wide, thumb_i=min(len(pl) - 1, ti + 1))
     with explainer._lock:
         cover, over = explainer.capture_job(job)
     if explainer._all_black(out, length):
@@ -267,5 +337,7 @@ def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="
     errs = _problems(pl, cover, over)
     CUTS[str(out)] = [a for a, _, _ in pl][1:]
     # zvuk čísla presne vtedy, keď hlas číslo povie (na obraze vtedy naskočí)
-    explainer.EVENTS[str(out)] = [("num", w["s"]) for w in words if re.search(r"\d", w["w"])][:12]
-    return {"ok": not errs, "why": ["Chyba v obraze: " + e[:120] for e in errs[:4]], "scenes": len(pl), "weak": 0, "precise": len(pl), "style": "kino"}
+    explainer.EVENTS[str(out)] = [("num", w["s"]) for w in words if re.search(r"\d", w["w"])][:40]
+    bad = len(errs) > (0 if not wide else max(1, len(pl) // 12))   # dlhé video: pár záberov s náhradným obrazom ho nezadrží
+    return {"ok": not bad, "why": ["Chyba v obraze: " + e[:120] for e in errs[:4]] if bad else [], "scenes": len(pl), "weak": sum(1 for c in codes if c is None),
+            "precise": len(pl), "style": "kino"}
