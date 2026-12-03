@@ -1405,6 +1405,15 @@ def make(scenes, voice, out, accent="#FF6B00", lang="sk", text="", kicker="", mu
             badic.append(i + 1)   # poistka: ikona, ktorá nesedí k scéne, sa nesmie dostať von (kontrola video nepustí)
     if guide:
         fox_moods(scenes, sc_data, words)
+    try:   # skutočné zábery v pozadí (realbg): presné modely strojov a mapy ostanú čisté
+        from . import realbg
+        if not check_only:
+            realbg.SCENES[str(out)] = [{"t0": d["t0"], "t1": d["t1"], "q": str(sc.get("q") or sc.get("visual") or "")[:80],
+                                    "alt": str(sc.get("onscreen") or "")[:60],
+                                    "skip": (d["v"].get("k") == "mech" and d["v"].get("m") in auto_visual.PRECISE) or d["v"].get("k") == "map"}
+                                       for sc, d in zip(scenes, sc_data)]
+    except Exception:
+        pass
     loop = bool(loop and not wide and len(sc_data) > 2)   # krátke video: koniec nadviaže na začiatok (bez záverečnej karty, logo ostáva v rohu)
     tail = 0 if loop else TAIL if (logo_end or logo) else 0
     data = {"acc": accent, "lang": lang, "kicker": kicker, "total": total, "scenes": sc_data, "caps": caption_chunks(words, lang, wide),

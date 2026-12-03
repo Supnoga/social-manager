@@ -152,6 +152,7 @@ MIGRATIONS = [
     "ALTER TABLE projects ADD COLUMN design_summary TEXT DEFAULT ''",
     "ALTER TABLE projects ADD COLUMN design_colors TEXT DEFAULT '[]'",
     "ALTER TABLE scripts ADD COLUMN shots TEXT DEFAULT ''",
+    "ALTER TABLE scripts ADD COLUMN kino TEXT DEFAULT ''",
     "ALTER TABLE projects ADD COLUMN glossary TEXT DEFAULT ''",
     "ALTER TABLE scripts ADD COLUMN qa TEXT DEFAULT ''",
     "ALTER TABLE projects ADD COLUMN sources TEXT DEFAULT '[]'",
