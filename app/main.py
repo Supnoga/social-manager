@@ -306,7 +306,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_model", "kino_effort", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -1266,14 +1266,15 @@ def script_to_video(sid: int, data: dict = Body(default={})):
     # font značky (ak má všetky písmená tohto jazyka)
     font_txt = (s["voiceover"] or "") + " " + " ".join(sc.get("onscreen", "") for sc in scenes)
     brand.use_font(s["project_id"], font_txt, letters_only=style == "explainer")
-    if style == "explainer" and not base and kino.enabled() and (
-            (db.one("SELECT format FROM ideas WHERE id=?", (s["idea_id"],)) or {}).get("format") != "long"):
-        # krátke video v štýle kino (3.12.2026): obraz na mieru ku každej vete, kamera stále v pohybe; keď sa nepodarí, ide starý štýl
+    kwide = (db.one("SELECT format FROM ideas WHERE id=?", (s["idea_id"],)) or {}).get("format") == "long"
+    if style == "explainer" and not base and kino.enabled(kwide):
+        # štýl kino (3.12.2026): obraz na mieru ku každej vete, kamera stále v pohybe; dlhé video po kapitolách. Keď sa nepodarí, ide starý štýl
         try:
             pr = db.one("SELECT name FROM projects WHERE id=?", (s["project_id"],)) or {}
             bo, lg = brand.opts(s["project_id"]), brand.video_logo(s["project_id"], dark_bg=True)
             qk = kino.make(s, out, acc, pr.get("name") or "", font=brand.current_font(),
-                           logo=brand.logo_data_uri(lg, 680, 176) if lg and bo["logo_corner"] else None)
+                           logo=brand.logo_data_uri(lg, 680, 176) if lg and bo["logo_corner"] else None, wide=kwide,
+                           thumb=out.with_suffix(".jpg") if kwide else None, thumb_text=_thumb_opts(s)["thumb_text"])
             if qk:
                 explainer.QA[str(out)] = qk
                 done = logo_in = True
@@ -1742,8 +1743,8 @@ def _mp_precheck(iid):
     s = db.one("SELECT * FROM scripts WHERE idea_id=? AND is_source=1", (iid,))
     if not s:
         return True, ""
-    if kino.enabled() and (db.one("SELECT format FROM ideas WHERE id=?", (iid,)) or {}).get("format") != "long":
-        return True, ""   # krátke v štýle kino: obraz vzniká na mieru až pri skladaní a má vlastnú kontrolu
+    if kino.enabled((db.one("SELECT format FROM ideas WHERE id=?", (iid,)) or {}).get("format") == "long"):
+        return True, ""   # štýl kino: obraz vzniká na mieru až pri skladaní a má vlastnú kontrolu
     try:
         proj = db.one("SELECT color, design_colors FROM projects WHERE id=?", (s["project_id"],)) or {}
         colors = json.loads(proj.get("design_colors") or "[]") or [proj.get("color") or "#FF6B00"]
