@@ -93,10 +93,12 @@ def _log(purpose, model, it=0, ot=0, cached=0, ok=1, note=""):
            (purpose, model, it, ot, cached, ok, note[:500]))
 
 
-def ask(prompt, purpose, kind="creative", use_cache=True, timeout=600, image=None):
+def ask(prompt, purpose, kind="creative", use_cache=True, timeout=600, image=None, system=None, raw=False, model=None, effort=None):
     """Pošle prompt Claudovi a vráti JSON. kind: creative|cheap.
-    image: cesta k jednému obrázku, na ktorý sa má Claude pozrieť (smie prečítať len ten, iné nástroje nemá)."""
-    model = models()[kind]
+    image: cesta k jednému obrázku, na ktorý sa má Claude pozrieť (smie prečítať len ten, iné nástroje nemá).
+    system = vlastný systémový prompt, raw = vráti text odpovede tak, ako je (napr. kód), model/effort = výnimka z nastavenia."""
+    model = model or models()[kind]
+    SYSTEM = system or globals()["SYSTEM"]
     img_hash = hashlib.sha256(Path(image).read_bytes()).hexdigest() if image else ""
     h = hashlib.sha256(f"{model}|{SYSTEM}|{prompt}|{img_hash}".encode()).hexdigest()
     if use_cache:
@@ -115,7 +117,7 @@ def ask(prompt, purpose, kind="creative", use_cache=True, timeout=600, image=Non
     env.pop("ANTHROPIC_API_KEY", None)
     env.pop("ANTHROPIC_AUTH_TOKEN", None)
     # Premýšľanie modelu sa ráta do limitu Max plánu a pri scenári tvorilo ~80 % spotreby: stačí stredné (lacné úlohy nízke).
-    env["CLAUDE_CODE_EFFORT_LEVEL"] = "low" if kind == "cheap" else (db.get_setting("ai_effort", "medium") or "medium")
+    env["CLAUDE_CODE_EFFORT_LEVEL"] = effort or "low" if kind == "cheap" or effort else (db.get_setting("ai_effort", "medium") or "medium")
     cmd = [path, "-p", "--model", model, "--system-prompt", SYSTEM, "--tools", "Read" if image else "",
            "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
            "--output-format", "json"]
@@ -148,7 +150,7 @@ def ask(prompt, purpose, kind="creative", use_cache=True, timeout=600, image=Non
     u = meta.get("usage", {}) or {}
     it = (u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0))
     ot = u.get("output_tokens", 0)
-    data = extract_json(meta.get("result", ""))
+    data = str(meta.get("result", "")) if raw else extract_json(meta.get("result", ""))
     # poznámka: koľko znakov má viditeľná odpoveď (rozdiel oproti výstupným tokenom = premýšľanie modelu) a použité úsilie
     _log(purpose, model, it, ot, note=f"chars={len(str(meta.get('result', '')))} effort={env.get('CLAUDE_CODE_EFFORT_LEVEL', '')}")
     db.run("INSERT OR REPLACE INTO ai_cache(hash,response) VALUES(?,?)", (h, json.dumps(data, ensure_ascii=False)))

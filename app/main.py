@@ -16,7 +16,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai, anim, brand, content, db, explainer, footage, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
+from . import ai, anim, brand, content, db, explainer, footage, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import PORT, PlatformError
 
@@ -306,7 +306,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_model", "kino_effort", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -1266,6 +1266,20 @@ def script_to_video(sid: int, data: dict = Body(default={})):
     # font značky (ak má všetky písmená tohto jazyka)
     font_txt = (s["voiceover"] or "") + " " + " ".join(sc.get("onscreen", "") for sc in scenes)
     brand.use_font(s["project_id"], font_txt, letters_only=style == "explainer")
+    if style == "explainer" and not base and kino.enabled() and (
+            (db.one("SELECT format FROM ideas WHERE id=?", (s["idea_id"],)) or {}).get("format") != "long"):
+        # krátke video v štýle kino (3.12.2026): obraz na mieru ku každej vete, kamera stále v pohybe; keď sa nepodarí, ide starý štýl
+        try:
+            pr = db.one("SELECT name FROM projects WHERE id=?", (s["project_id"],)) or {}
+            bo, lg = brand.opts(s["project_id"]), brand.video_logo(s["project_id"], dark_bg=True)
+            qk = kino.make(s, out, acc, pr.get("name") or "", font=brand.current_font(),
+                           logo=brand.logo_data_uri(lg, 680, 176) if lg and bo["logo_corner"] else None)
+            if qk:
+                explainer.QA[str(out)] = qk
+                done = logo_in = True
+                style = "kino"
+        except Exception as e:
+            print("kino:", e)
     if style == "explainer":
         try:
             pr = db.one("SELECT name FROM projects WHERE id=?", (s["project_id"],)) or {}
@@ -1314,7 +1328,7 @@ def script_to_video(sid: int, data: dict = Body(default={})):
         print("logo vo videu:", e)
     try:  # zvuk: hudba pod hlasom, jemné prechody, hlasitosť ako na sieťach
         if not base:
-            audio.finish(out, s["voice_path"], _scene_cuts(s, scenes, style if done else ""), s["idea_id"], want_music,
+            audio.finish(out, s["voice_path"], kino.CUTS.pop(str(out), []) if style == "kino" else _scene_cuts(s, scenes, style if done else ""), s["idea_id"], want_music,
                          events=explainer.EVENTS.pop(str(out), None))
     except Exception as e:
         print("zvuk videa:", e)
@@ -1728,6 +1742,8 @@ def _mp_precheck(iid):
     s = db.one("SELECT * FROM scripts WHERE idea_id=? AND is_source=1", (iid,))
     if not s:
         return True, ""
+    if kino.enabled() and (db.one("SELECT format FROM ideas WHERE id=?", (iid,)) or {}).get("format") != "long":
+        return True, ""   # krátke v štýle kino: obraz vzniká na mieru až pri skladaní a má vlastnú kontrolu
     try:
         proj = db.one("SELECT color, design_colors FROM projects WHERE id=?", (s["project_id"],)) or {}
         colors = json.loads(proj.get("design_colors") or "[]") or [proj.get("color") or "#FF6B00"]
@@ -1880,10 +1896,6 @@ def _mp_run(workers, until):
     beyond = bool((db.get_setting("month_plan_job") or {}).get("scripted_beyond"))
     # 2.12.2026 (Oliver): výroba len na kanáloch, ktoré idú (focus_projects); ostatné sú pozastavené,
     # ich plán a už hotové videá ostávajú a zverejnia sa podľa plánu. Prázdne = všetky kanály.
-    if db.get_setting("focus_projects") is None:   # prvý štart 1.106: 8 kanálov podľa výsledkov 1.–30.11. (Oliver 2.12.)
-        top = ("Engines", "Arsenal", "Flight", "Tools", "Nations", "Digital", "Racing", "Atom")
-        db.set_setting("focus_projects", [r["id"] for r in db.q("SELECT id, name FROM projects")
-                                          if any((r["name"] or "").strip().lower() == f"{t} xplained".lower() for t in top)])
     focus = {int(x) for x in (db.get_setting("focus_projects", []) or [])}
     for p in plan["projects"]:
         if focus and int(p["id"]) not in focus:
