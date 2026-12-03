@@ -16,6 +16,7 @@ from . import ai, db
 
 DIR = Path(__file__).parent / "kino"
 MAX_SHOT, MIN_SHOT = 4.2, 1.3
+FILL_MIN = 0.12   # aspoň toľko stredu obrazu musí byť „svetlé“ (niečo tam je); tmavé prázdne zábery z 3.12. mali 3–12 %
 CUTS = {}   # cesta videa -> časy strihov (pre zvuk prechodu)
 
 SYSTEM = ("You are a motion designer who writes compact JavaScript canvas animation code. "
@@ -23,7 +24,12 @@ SYSTEM = ("You are a motion designer who writes compact JavaScript canvas animat
 
 RULES = """Write the picture for a {FORMAT} video (canvas {CW}x{CH}, 2D context `g`). A small engine already exists: it keeps the camera moving, cuts between shots, draws the word-by-word captions, the progress bar and the logo. You only write what each shot SHOWS.
 
-GOAL: a viewer with zero patience must want to watch to the end. Every shot shows exactly what the voice says at that moment, as ONE big, simple, physical picture that MOVES (things fall, grow, fill, heat up, break, drive, spin, count up). Never a slide with text, never icons in a row, never an abstract diagram when a real object can be shown.
+GOAL: a viewer with zero patience must want to watch to the end. Every shot is a small SCENE from the real world that shows exactly what the voice says at that moment: a real place, real things in it, something happening (things drive in, fall, grow, fill, heat up, break, spin, count up).
+
+BEFORE YOU CODE, plan every shot in a one-line comment above it: // PLACE: ... | THINGS: ... | ACTION (with word times): ... | LABEL: ...
+A good plan names a concrete place (street, kitchen, factory hall, stadium, sea, lab, bank counter), 2-4 concrete things, and what moves when.
+
+FORBIDDEN (these made earlier videos boring): a lone small object floating on a dark empty background; abstract circles, rings, dots, plain rectangles or lines standing in for real things; stick figures (use human()); a slide with only text; a bare bar chart when the things themselves can be shown; the same dark background in every shot; a picture that sits only in the top half of the frame.
 
 OUTPUT (plain JavaScript, nothing else):
 // helper functions for objects you draw yourself (function boot(x,y,s,t){...}) - define EVERY function you call that is not in the ENGINE API
@@ -37,8 +43,8 @@ Exactly one entry per shot of the SHOT LIST, in the same order. The engine sets 
 
 RULES
 1. Everything is a pure function of time. No Math.random (use rnd(i)), no Date, no state kept between frames, no while loops, no DOM, no window, no network, no images.
-2. Every draw() starts with a background that covers the whole frame (bgRoom / bgDark / bgSky / bgGrid / bgSpace, or your own that overdraws the edges by 200 px). Vary backgrounds between shots; put the subject on ground(y,t) or water(y,t) when it stands somewhere.
-3. The subject is BIG and fills the frame: {SUBJECT}. Captions occupy {CAPS}: draw nothing important there. Build depth: background, then far things small and dim, then the subject, then effects (glow, smoke, sparks) on top.
+2. Every draw() starts with a PLACE that covers the whole frame: one of the ready environments below (bgCity, bgNature, bgSea, bgFactory, bgLab, bgHome, bgStorm, bgStadium, bgStudio, bgSky, bgSpace, bgRoom) or your own. Choose the place that fits the sentence; change the place from shot to shot; at least half of the shots must be bright and colourful (not dark). Use bgStudio(t,color) with different colours for things with no natural place (money, numbers, comparisons).
+3. FILL THE FRAME: {SUBJECT}. Things stand ON the ground line of the place (the y you pass to the environment, default {FLOOR}), they do not float. Captions occupy {CAPS}: draw nothing important there. Build depth: place, far things small, the main thing big in front, effects (glow, smoke, sparks) on top. The picture must still look full when paused at any moment.
 4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something must already move in the first 0.3 s of every shot and something new must happen at least every 1.5 s. Things enter with motion (drop in, slide, grow with EB) instead of just being there.
 5. On-screen words: stamps of 1-3 short words, at most 2 visible at once, placed in free space (not over the subject). A number the voice says appears big (counter or stamp) exactly on that word. Text is in the language of the voice.
 6. Two consecutive shots must look clearly different (other subject, scale or background). When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
@@ -50,10 +56,10 @@ W={CW},H={CH},g (context), ACC
 math: cl(x,a=0,b=1) clamp | lerp(a,b,p) | ph(t,a,b) 0..1 progress | E(p) ease-out | EI(p) ease-in-out | EB(p) overshoot pop | rnd(i) fixed pseudo-random 0..1 | tri(v,m) bounce v inside 0..m
 drawing: rr(x,y,w,h,r) rounded-rect path (then g.fill()/g.stroke()) | vgrad(y0,y1,[[pos,color],...]) | hgrad(x0,x1,[[pos,color],...]) | glow(x,y,r,color,a=1) soft additive light | arrow(x0,y0,x1,y1,width,color) | shake(t,amp) (inside g.save/g.restore)
 text: txt(str,x,y,px,{c:color,st:strokeWidth,max:maxWidth,al:'center'|'left'|'right',a:alpha}) auto-shrinks to fit | stamp(str,x,y,px,color,p,rot=-.04) boxed label that pops in while p goes 0->1 (p=ph(lt,a,a+.3); hide with *(1-ph(lt,b,b+.2))) | counter(lt,t0,t1,from,to,x,y,px,{pre,suf,dec,c,glow}) number counting up
-backgrounds: bgRoom(t,floorY={FLOOR},warm=0) tiled wall + floor | bgDark(t,tint='#0f1a28') | bgSky(t,night=1) (night=0 day with clouds) | bgGrid(t) technical grid | bgSpace(t) stars | ground(y,t,{heat,hx}) floor/road/deck in perspective from y down | water(y,t,h) sea surface
+PLACES (call first; y = ground line, default {FLOOR}): bgCity(t,y,night=0) skyline + street | bgNature(t,y) hills, trees, mountains | bgSea(t,y,night=0) sea with horizon at y | bgFactory(t,y) industrial hall | bgLab(t,y) bright laboratory | bgHome(t,y) room with window and wooden floor | bgStorm(t,y) storm clouds + rain | bgStadium(t,y) running track + crowd | bgStudio(t,color) coloured studio backdrop with spotlight | bgSky(t,night=1) open sky (night=0 day) | bgSpace(t) stars | bgRoom(t,y,warm=0) dark tiled room | bgGrid(t) technical grid (only for a true blueprint moment) | extra: ground(y,t,{heat,hx}) metal deck/road, water(y,t,h) water strip
 effects: cloud(x,y,r,t,a=1,n=26,seed=0) steam/cloud | smoke(x,y,t,n=18,spread=300,r=120,a=.22) | embers(x,y,width,t) | flame(x,y,w,h,t,blue=0) base at y | plume(x,y0,y1,w,t,hot=1) jet/exhaust beam | splash(x,y,r,t,a=1) sparks | burst(x,y,r,p,color) impact rays p 0->1 | explosion(x,y,r,p) p 0->1 | speedLines(t,a=.35,dir=0) | lightning(x0,y0,x1,y1,t,color) | rain(t,a=.5)
 THINGS (x,y = bottom centre where the thing stands, s = scale, s=1 is about 300 px wide; use s=1.5-3 for the main subject):
-person(x,y,h,t,color) | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
+human(x,y,h,t,{pose:'stand'|'walk'|'run'|'cheer'|'point'|'sit'|'think',col:shirt}) a person, h = height (250-450 for a main character) | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
 car(x,y,s,color,t) | truck(x,y,s,color,t) | ship(x,y,s,t) | rocket(x,y,s,t,fire=1) | plane(x,y,s,rot) (x,y = its centre, side view flying right)
 coin(x,y,r,t) spinning (x,y centre) | bill(x,y,w,rot) banknote (centre) | phone(x,y,h) | chip(x,y,s,t) | battery(x,y,w,h,v) v 0..1 | bulb(x,y,r,on) | gear(x,y,r,angle,teeth) (centre) | wheel(x,y,r,angle) (centre)
 tank(x,y,w,h,v,color,t) glass container filled to v 0..1 | pipe(x0,y0,x1,y1,w,flow,t,color) | gauge(x,y,r,v,{label}) dial | thermo(x,y0,y1,v,{marks:[[v,'100 C']]}) | vbar(x,baseY,w,h,col0,col1,label,value) | lineChart(x,y,w,h,[values],p) line drawn as p goes 0->1 (x,y = bottom left)
@@ -61,9 +67,9 @@ globe(x,y,r,t) Earth (centre) | sun(x,y,r,t) (centre) | mol(x,y,r,color) ball | 
 """
 
 FMT = {False: {"FORMAT": "vertical short", "CW": "1080", "CH": "1920", "CX": "540", "CY": "800", "FLOOR": "1330",
-               "SUBJECT": "600-900 px wide, centred around x=540, between y=180 and y=1320", "CAPS": "y=1380-1620"},
+               "SUBJECT": "the main thing is 600-950 px wide and the whole scene uses the area from y=200 down to y=1330 and from x=60 to x=1020", "CAPS": "y=1380-1620"},
        True: {"FORMAT": "landscape long-form", "CW": "1920", "CH": "1080", "CX": "960", "CY": "450", "FLOOR": "800",
-              "SUBJECT": "use the full width, 700-1500 px wide, centred around (960,450), everything important between y=70 and y=820",
+              "SUBJECT": "the scene uses the full width from x=100 to x=1820 and from y=80 down to y=800, the main thing 500-700 px tall",
               "CAPS": "y=860-1040"}}
 
 
@@ -248,9 +254,10 @@ def _problems(pl, cover, over):
     for k, bad in sorted((over or {}).items()):
         out += sorted(bad)
     out = sorted(set(out))
-    empty = [k + 1 for k, c in sorted((cover or {}).items()) if c < explainer.EMPTY_MIN * 2]
+    empty = [k + 1 for k, c in sorted((cover or {}).items()) if c < FILL_MIN]
     if empty:
-        out.append("shots that draw almost nothing in the main area of the frame (subject too small or missing): " + ", ".join(map(str, empty)))
+        out.append("the picture is too empty or too dark in shots " + ", ".join(map(str, empty))
+                   + ": use a bright ready-made place (bgCity, bgNature, bgHome, bgLab, bgStudio...) and make the main things 2x bigger so the scene fills the frame")
     return out
 
 
