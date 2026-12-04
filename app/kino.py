@@ -150,7 +150,7 @@ def _example():
             + _shot_list(plan(ex["words"], ex["total"])) + "\nCODE\n" + (DIR / "example.js").read_text().strip())
 
 
-def prompt(s, pl, channel="", acc="#FF6B00", wide=False, part=None):
+def prompt(s, pl, channel="", acc="#FF6B00", wide=False, part=None, board=""):
     """part = (poradie, počet, prvý záber) pri dlhom videu, ktoré sa kreslí po kapitolách."""
     hints = []
     scenes = json.loads(s.get("scenes") or "[]")
@@ -170,7 +170,71 @@ def prompt(s, pl, channel="", acc="#FF6B00", wide=False, part=None):
             + "\nLanguage of voice and on-screen words: " + str(s.get("lang") or "en") + "\nACC = " + acc
             + ("\nIdeas from the scriptwriter (only hints, make them bigger and more physical):\n" + "\n".join(hints) if hints else "")
             + f"\nSHOT LIST ({len(pl)} shots, word@time inside the shot)\n" + _shot_list(pl)
+            + ("\n\nSTORYBOARD FROM THE DIRECTOR. This is your brief: draw EVERY line of it (place, background, hero with its exact look and size, "
+               "details, every timeline event at its time, text, camera as fx/fy/z). Do not simplify it and do not replace things with simpler symbols. "
+               "Ignore the 60-130 line limit of rule 8: write as much code as the storyboard needs (usually 25-60 lines per shot), "
+               "with your own helper functions for every object that is not a ready-made THING.\n" + board if board else "")
             + f"\n\nWrite the code now: helper functions, then const SHOTS=[...] with exactly {len(pl)} entries.")
+
+
+# ---------- režisér: podrobné zadanie každého záberu (Oliver 4.12.: „potrebuje lepšie, dlhšie a detailnejšie zadania“) ----------
+DIR_SYSTEM = ("You are the director and art director of a top animated explainer channel (the look of Kurzgesagt, Vox, Johnny Harris motion graphics). "
+              "You write precise, vivid storyboards that an animator can execute without asking a single question. Reply with the storyboard only.")
+
+DIRECTOR = """Write the STORYBOARD for a {FORMAT} video (canvas {CW}x{CH}). An animator will then draw every shot in code (2D vector shapes, gradients, glow, particles; no photos, no video, no 3D), so describe only what flat vector animation can show, but make it rich.
+
+WHAT MAKES A SHOT GOOD
+- It shows LITERALLY what the voice says in that second, as a physical scene in a real place: who or what is there, what it does, what happens to it. Never a symbol, an abstract shape, a text slide or a bare chart when the real thing can be shown.
+- One clear HERO thing, big (55-80 % of the frame), standing on the ground of the place, with 3 depth layers: far background, middle, foreground detail passing in front.
+- It is alive from the first frame: the hero is already moving at 0.0 s, something new happens on every key word, and small things keep living all the time (waves, steam, blinking lights, birds, people walking, dust, reflections).
+- Numbers and names the voice says appear as big text exactly on that word, next to the thing they describe (measuring line, price tag, gauge, sign), never floating alone.
+- Each shot has its own camera idea: push in on the hero, slow pan following a moving thing, pull back to reveal scale, low angle looking up, close-up of a detail, top-down map. Two neighbouring shots never share the same place, scale AND colour mood.
+- The video has a visual thread: one recurring character or object the viewer follows from the first shot to the last, and a colour arc (for example calm blue -> danger red -> relief green).
+- The first shot is the hook: the most dramatic, surprising picture of the whole video, readable in half a second. The last shot is the payoff of that same picture.
+
+READY-MADE ASSETS the animator has (prefer them, combine them, and describe anything else you need in shapes and colours)
+Places: city skyline with street (day/night), nature with hills and mountains, sea with horizon (day/night), factory hall, bright laboratory, home room with window, storm sky with rain, stadium with crowd, coloured studio backdrop, open sky, space with stars, dark tiled room, technical blueprint grid.
+Things: person (stand, walk, run, cheer, point, sit, think), crowd, house, bank, skyscraper, factory, tree, mountain, car, truck, ship, rocket, plane, coin, banknote, phone, chip, battery, light bulb, gear, wheel, glass tank that fills, pipe with flow, dial gauge, thermometer, bar, line chart, globe, sun, molecule ball, drop, crate, tick/cross mark.
+Effects: clouds/steam, smoke, embers, flame, jet plume, sparks, impact rays, explosion, speed lines, lightning, rain, glow, camera shake.
+
+OUTPUT FORMAT (plain text, exactly this block for EVERY shot of the shot list, in order, nothing skipped or merged)
+VIDEO THREAD: recurring character/object, colour arc, overall look (3 lines, once at the top)
+SHOT n | a.aa-b.bb s | "the words of the shot"
+IDEA: the one picture that proves this sentence (one sentence)
+PLACE: environment, time of day, 2-3 main colours (hex), light source
+BACKGROUND: what is far away and how it moves
+HERO: what it is, exact look (shape, colours, parts), size and position in the frame
+FOREGROUND/DETAILS: 3-5 small living details
+TIMELINE: 0.00 ... | word@time ... | word@time ...  (every key word of the shot gets an event: something enters, breaks, fills, counts, changes colour; give seconds inside the shot)
+TEXT: on-screen words or number (1-3 words, in the voice language), where, on which word; or "none"
+CAMERA: start framing -> end framing, what it follows, zoom
+CHANGE: how this shot differs from the previous one and what carries over
+
+Be concrete and visual in every line (never "something relevant", "appropriate icon", "a graphic of"). Use the times of the SHOT LIST for the TIMELINE. Captions occupy {CAPS}, keep the hero out of that band.
+"""
+
+
+def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
+    """Podrobné režisérske zadanie záberov (text). Prázdne = nepodarilo sa, kreslí sa bez neho."""
+    f = FMT[bool(wide)]
+    txt = DIRECTOR
+    for k in ("FORMAT", "CW", "CH", "CAPS"):
+        txt = txt.replace("{" + k + "}", f[k])
+    p = (txt + "\nNOW YOUR VIDEO\nChannel: " + (channel or "-") + "\nTitle: " + str(s.get("title") or "")
+         + "\nLanguage of voice and on-screen words: " + str(s.get("lang") or "en")
+         + (f"\nThis is part {part[0] + 1} of {part[1]} of a long video. Storyboard only the shots of this part, but keep the same recurring "
+            "character/object and look through all parts. The whole voice-over, for context:\n" + whole[:6000] if part else "")
+         + f"\nSHOT LIST ({len(pl)} shots, word@time inside the shot)\n" + _shot_list(pl)
+         + f"\n\nWrite the storyboard now: VIDEO THREAD, then exactly {len(pl)} SHOT blocks.")
+    try:
+        out = ai.ask(p, "kino-plan", kind="cheap", system=DIR_SYSTEM, raw=True, model=db.get_setting("kino_model", "") or None,
+                     effort=db.get_setting("kino_plan_effort", "medium") or "medium", timeout=900)
+    except Exception as e:
+        print("kino: režisér zlyhal:", e)
+        return ""
+    out = (out or "").strip()
+    return out if out.count("SHOT ") >= len(pl) else ""
+
 
 
 # ---------- kód od AI ----------
@@ -279,8 +343,12 @@ def _write(s, pl, words, total, acc, channel, wide, cut, part):
     model = db.get_setting("kino_model", "") or None
     effort = db.get_setting("kino_effort", "low") or "low"   # 3.12.: pri „medium“ išlo 80 % výstupu na premýšľanie
     sub = pl[cut[0]:cut[1]]
-    p0 = prompt(s, sub, channel, acc, wide, part)
-    code = clean(ai.ask(p0, "kino", kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=900))
+    board = ""
+    only = db.get_setting("kino_storyboard_projects", []) or []   # prázdne = režisér pre všetky kanály
+    if db.get_setting("kino_storyboard", True) and (not only or s.get("project_id") in only):
+        board = storyboard(s, sub, channel, wide, part, " ".join(w["w"] for w in words))
+    p0 = prompt(s, sub, channel, acc, wide, part, board)
+    code = clean(ai.ask(p0, "kino", kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=2400 if board else 900))
     for attempt in range(3):
         errs = test(code, pl, words, total, acc, wide, cut)
         if not errs:
@@ -290,7 +358,7 @@ def _write(s, pl, words, total, acc, channel, wide, cut, part):
             break
         fix = (p0 + "\n\nYOUR PREVIOUS CODE\n" + code + "\n\nIt has these problems:\n- " + "\n- ".join(e[:200] for e in errs[:8])
                + "\nReturn the complete corrected code (all helper functions and all shots).")
-        code = clean(ai.ask(fix, "kino-fix", kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=900))
+        code = clean(ai.ask(fix, "kino-fix", kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=2400 if board else 900))
     return None
 
 
