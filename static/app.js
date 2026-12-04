@@ -193,7 +193,6 @@ function sidebar() {
     <div class="logo"><div class="mark">${I('play')}</div>Social Manager</div>
     ${nav('', 'home', 'Prehľad', !cur)}
     ${nav('plan', 'calendar', 'Mesačný plán', cur === 'plan')}
-    <a class="nav" href="/clip">${I('layers')}Clipper</a>
     <div class="sec-t">Projekty <a href="#/novy" title="Nový projekt">${I('plus', 's')}</a></div>
     ${sideProjects(inP, sub) || `<a class="nav" href="#/novy">${I('plus')}Nový projekt</a>`}
     <div class="sec-t">Nastavenie</div>
