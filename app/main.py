@@ -2464,6 +2464,32 @@ def _kd_has(aid, day):
                           AND p.status!='failed' AND v.qa LIKE '%"style": "kino"%' LIMIT 1""", (aid, day)))
 
 
+def _kd_teaser(pid, aid, used):
+    """Krátke ako návnada na dlhé video (Oliver 4.12.): kúsok z najnovšieho dlhého kino videa, ktoré je na tomto kanáli
+    (zverejnené alebo naplánované). Popis krátkeho potom dostane odkaz na celé video (youtube.full_video_line). 0 = nie je z čoho."""
+    try:
+        lg = db.one("""SELECT i.id FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id JOIN posts p ON p.video_id=v.id
+                       WHERE i.project_id=? AND i.format='long' AND p.account_id=? AND p.status NOT IN ('failed','cancelled')
+                       AND v.qa LIKE '%"style": "kino"%' AND substr(COALESCE(p.scheduled_at,''),1,10) <= date('now','localtime','+1 day')
+                       ORDER BY p.id DESC LIMIT 1""", (pid, aid))
+        if not lg:
+            return 0
+        q = ("SELECT i.id FROM ideas i WHERE i.project_id=? AND i.parent_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND "
+             + used + " ORDER BY i.id LIMIT 1")
+        r = db.one(q, (pid, lg["id"], aid))
+        if not r and (db.one("SELECT COUNT(*) n FROM ideas WHERE parent_id=?", (lg["id"],)) or {}).get("n", 0) < 6:
+            content.run_task("teasers", {"idea_id": lg["id"], "count": 3})
+            r = db.one(q, (pid, lg["id"], aid))
+        if not r:
+            return 0
+        if not db.one("SELECT 1 x FROM scripts WHERE idea_id=? AND is_source=1", (r["id"],)):
+            content.run_task("scripts", {"idea_ids": [r["id"]]})
+        return r["id"]
+    except Exception as e:
+        print("kino_daily: návnada na dlhé video:", e)
+        return 0
+
+
 def _kd_pick(pid, aid):
     """Vráti (nápad, hotové kino video alebo 0). Poradie: hotové kino video bez termínu > scenár s hlasom > scenár > schválený nápad > nové nápady."""
     used = """NOT EXISTS (SELECT 1 FROM posts p JOIN videos v ON v.id=p.video_id JOIN scripts s2 ON s2.id=v.script_id
@@ -2474,6 +2500,9 @@ def _kd_pick(pid, aid):
                   AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used + " ORDER BY v.id LIMIT 1", (pid, aid))
     if r:
         return r["id"], r["vid"]
+    t = _kd_teaser(pid, aid, used)
+    if t:
+        return t, 0
     r = db.one("SELECT i.id " + base + """ AND EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id AND s.is_source=1)
                ORDER BY (SELECT MAX(s.voice_path!='') FROM scripts s WHERE s.idea_id=i.id) DESC, COALESCE(i.score,0) DESC, i.id DESC LIMIT 1""", (pid, aid))
     if r:
