@@ -18,7 +18,8 @@ function flushLabels(){const q=DEFER||[],put=[];DEFER=null;q.forEach(o=>{const m
  // dva nápisy sa nikdy neprekryjú: neskorší uhne pod (alebo nad) skorší
  for(let n=0;n<4;n++){const c=put.find(r=>Math.abs(r.x-x)<r.hw+hw&&Math.abs(r.y-y)<r.hh+hh);if(!c)break;const dn=c.y+c.hh+hh+12,up=c.y-c.hh-hh-12;y=dn<=bot?dn:up>=top?up:y;if(y!=dn&&y!=up)break}
  put.push({x,y,hw,hh});g.save();g.setTransform(m.a*f,m.b*f,m.c*f,m.d*f,x,y);g.globalAlpha=o.al;try{o.fn()}catch(e){}g.restore()})}
-function txt(s,x,y,px,o={}){s=String(s);g.save();g.font=F(px,o.w||900);const mw=o.max||W-80;let tw=g.measureText(s).width;if(tw>mw){px*=mw/tw;tw=mw}g.restore();
+let THUMBFN=null,NOTXT=0;
+function txt(s,x,y,px,o={}){if(NOTXT)return;s=String(s);g.save();g.font=F(px,o.w||900);const mw=o.max||W-80;let tw=g.measureText(s).width;if(tw>mw){px*=mw/tw;tw=mw}g.restore();
  const al=o.al||'center',cx=al=='left'?x+tw/2:al=='right'?x-tw/2:x;label(cx,y,tw/2+px*.1,px*.62,()=>{g.font=F(px,o.w||900);g.textAlign='center';g.textBaseline='middle';g.globalAlpha*=o.a==null?1:o.a;
   if(o.st!==0){g.lineJoin='round';g.lineWidth=o.st||px*.16;g.strokeStyle=o.sc||'#000';g.strokeText(s,0,0)}g.fillStyle=o.c||'#fff';g.fillText(s,0,0)})}
 function glow(x,y,r,col,a=1){if(!(r>0)||!(a>0))return;if(typeof col!='string'||!CSS.supports('color',col))col='rgba(255,255,255,.6)';const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalAlpha*=cl(a);g.globalCompositeOperation='lighter';g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
@@ -32,10 +33,10 @@ function arrow(x0,y0,x1,y1,w,col){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x
 function vignette(a=.55){const q=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.75);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,`rgba(0,0,0,${a})`);g.fillStyle=q;g.fillRect(0,0,W,H)}
 function shake(t,amp){g.translate(Math.sin(t*61)*amp,Math.cos(t*53)*amp)}
 // ---- nápisy
-function stamp(s,x,y,px,col,p,rot=-.04){if(!(p>0))return;s=String(s);g.save();g.font=F(px,900);let w=g.measureText(s).width+px*.7;if(w>W-80){px*=(W-80)/w;w=W-80}g.restore();
+function stamp(s,x,y,px,col,p,rot=-.04){if(!(p>0)||NOTXT)return;s=String(s);g.save();g.font=F(px,900);let w=g.measureText(s).width+px*.7;if(w>W-80){px*=(W-80)/w;w=W-80}g.restore();
  label(x,y,w/2+px*.1,px*.8,()=>{g.rotate(rot);const k=1+.9*(1-EB(p));g.scale(k,k);g.globalAlpha*=cl(p*3);g.font=F(px,900);g.fillStyle='rgba(0,0,0,.74)';rr(-w/2,-px*.72,w,px*1.44,px*.22);g.fill();g.strokeStyle=col;g.lineWidth=px*.09;g.stroke();
   g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(s,0,px*.04)})}
-function counter(t,t0,t1,from,to,x,y,px,o={}){if(t<t0-.1)return;const p=ph(t,t0,t1),v=lerp(from,to,E(p)),dec=o.dec||0,s=(o.pre||'')+(dec?v.toFixed(dec):Math.round(v).toLocaleString('en-US'))+(o.suf||'');
+function counter(t,t0,t1,from,to,x,y,px,o={}){if(t<t0-.1||NOTXT)return;const p=ph(t,t0,t1),v=lerp(from,to,E(p)),dec=o.dec||0,s=(o.pre||'')+(dec?v.toFixed(dec):Math.round(v).toLocaleString('en-US'))+(o.suf||'');
  g.save();g.translate(x,y);const k=(.7+.3*EB(ph(t,t0-.1,t0+.15)))*(1+.05*Math.sin(t*30)*ph(t,t1,t1+.1)*(1-ph(t,t1+.1,t1+.6)));g.scale(k,k);if(o.glow)glow(0,0,px*2,o.glow,.5);txt(s,0,0,px,{c:o.c||'#fff',st:px*.14,max:o.max||980});g.restore()}
 // ---- prostredia (kresli ako prvé v zábere; presahujú okraje, aby kamera nikdy neukázala prázdno)
 function bgSky(t,night=1){g.fillStyle=night?vgrad(0,H,[[0,'#05070d'],[.45,'#0b1524'],[.62,'#14263a'],[1,'#05080c']]):vgrad(0,H,[[0,'#2a6fb5'],[.6,'#8fc3ea'],[1,'#d9ecf7']]);g.fillRect(-200,-200,W+400,H+400);
@@ -120,5 +121,11 @@ function frame(t){if(g.reset)g.reset();g.setTransform(1,0,0,1,0,0);g.globalAlpha
  runShots(t,SHOTS);vignette(.3);capStrip();if(!window.NOCAP){captions(t,WORDS,ACC);bar(t,TOTAL,ACC)}grain(t);if(LOGO)try{g.globalAlpha=.95;g.drawImage(LOGO,36,WIDE?30:60,LOGO.width*((WIDE?70:96)/LOGO.height),WIDE?70:96);g.globalAlpha=1}catch(e){}}
 window.renderAt=frame;window.ovl=()=>({bad:ERRS.slice(),zones:{}});
 // náhľad: záber bez titulkov + veľký krátky text
-window.thumbMode=(i,text)=>{window.NOCAP=1;const s=SHOTS[Math.min(i||0,SHOTS.length-1)];frame(s?s.a+(s.b-s.a)*.72:1);window.NOCAP=0;if(text){const ws=String(text).toUpperCase().split(/\s+/),ls=[];let c='';ws.forEach(w=>{if((c+' '+w).trim().length>12&&c){ls.push(c);c=w}else c=(c+' '+w).trim()});if(c)ls.push(c);
- ls.slice(0,3).forEach((l,k)=>txt(l,W/2,(WIDE?700:1480)+k*(WIDE?130:150),WIDE?130:150,{c:k%2?ACC:'#fff',st:30,max:W-100}))}};
+// Náhľad: vlastná kresba THUMB od AI (jedna veľká vec vpravo), inak záber bez nápisov; text veľký vľavo, posledný riadok na pruhu vo farbe kanála.
+window.thumbMode=(i,text)=>{window.NOCAP=1;NOTXT=1;let ok=0;if(THUMBFN){try{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);g.save();THUMBFN();g.restore();ok=1}catch(e){try{g.restore()}catch(_){}}}
+ if(!ok){const s=SHOTS[Math.min(i||0,SHOTS.length-1)];frame(s?s.a+(s.b-s.a)*.72:1)}NOTXT=0;window.NOCAP=0;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;if(!text)return;
+ const ws=String(text).toUpperCase().split(/\s+/).filter(Boolean),ls=[],mx=WIDE?11:12;let c='';ws.forEach(w=>{if((c+' '+w).trim().length>mx&&c){ls.push(c);c=w}else c=(c+' '+w).trim()});if(c)ls.push(c);const L=ls.slice(0,3);
+ if(WIDE){g.fillStyle=hgrad(0,W*.62,[[0,'rgba(0,0,0,.82)'],[.55,'rgba(0,0,0,.55)'],[1,'rgba(0,0,0,0)']]);g.fillRect(0,0,W*.62,H);const px=L.length>2?170:200,lh=px*1.12,y0=H/2-(L.length-1)*lh/2,mw=W*.5;
+  L.forEach((l,k)=>{const y=y0+k*lh,last=k==L.length-1&&L.length>1;if(last){g.save();g.font=F(px,900);const tw=Math.min(mw,g.measureText(l).width);g.restore();g.save();g.translate(70+tw/2+20,y);g.rotate(-.02);g.fillStyle=ACC;rr(-tw/2-30,-px*.56,tw+60,px*1.1,22);g.fill();g.restore();txt(l,90,y,px,{c:'#0b0b0b',st:0,max:mw,al:'left'})}
+   else txt(l,90,y,px,{c:'#fff',st:px*.2,max:mw,al:'left'})})}
+ else L.forEach((l,k)=>txt(l,W/2,1480+k*150,150,{c:k%2?ACC:'#fff',st:30,max:W-100}))};

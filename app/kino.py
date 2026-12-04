@@ -174,7 +174,19 @@ def prompt(s, pl, channel="", acc="#FF6B00", wide=False, part=None, board=""):
                "details, every timeline event at its time, text, camera as fx/fy/z). Do not simplify it and do not replace things with simpler symbols. "
                "Ignore the 60-130 line limit of rule 8: write as much code as the storyboard needs (usually 25-60 lines per shot), "
                "with your own helper functions for every object that is not a ready-made THING.\n" + board if board else "")
+            + (THUMB_CODE if wide and (not part or part[0] == 0) else "")
             + f"\n\nWrite the code now: helper functions, then const SHOTS=[...] with exactly {len(pl)} entries.")
+
+
+THUMB_CODE = ("\n\nTHUMBNAIL: after the helper functions also write function THUMB(){...} that draws the YouTube thumbnail of this video on the same canvas "
+              "(static, no time, no text: the engine adds the title words on the LEFT half). One huge, instantly readable hero object or scene on the RIGHT "
+              "(x from 900 to 1880, 80-95 % of the frame height), the most dramatic picture of the video (the thing at its extreme: exploding, glowing, "
+              "towering, overflowing), a bright saturated background that covers the whole frame, strong glow and contrast, 2-3 colours, nothing small. "
+              "The left 45 % stays calm (only background) so the text is readable. Reuse your helper functions and the ready THINGS at a large scale.")
+THUMB_PLAN = ("\nAfter the last SHOT block add one more block:\nTHUMBNAIL\nIDEA: the single most dramatic, curiosity-raising picture of the whole video, "
+              "readable at the size of a postage stamp\nBACKGROUND: bright saturated colours (hex), covers the whole frame\n"
+              "HERO: one huge thing on the right half (exact look, colours, what extreme state it is in), 80-95 % of the frame height\n"
+              "The left 45 % stays calm for the title words. No text in the picture.")
 
 
 # ---------- režisér: podrobné zadanie každého záberu (Oliver 4.12.: „potrebuje lepšie, dlhšie a detailnejšie zadania“) ----------
@@ -225,6 +237,7 @@ def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
          + (f"\nThis is part {part[0] + 1} of {part[1]} of a long video. Storyboard only the shots of this part, but keep the same recurring "
             "character/object and look through all parts. The whole voice-over, for context:\n" + whole[:6000] if part else "")
          + f"\nSHOT LIST ({len(pl)} shots, word@time inside the shot)\n" + _shot_list(pl)
+         + (THUMB_PLAN if wide and (not part or part[0] == 0) else "")
          + f"\n\nWrite the storyboard now: VIDEO THREAD, then exactly {len(pl)} SHOT blocks.")
     try:
         out = ai.ask(p, "kino-plan", kind="cheap", system=DIR_SYSTEM, raw=True, model=db.get_setting("kino_model", "") or None,
@@ -277,9 +290,9 @@ def page(codes, pl, words, total, acc, logo=None, font=None, wide=False, cuts=No
     cuts = cuts or [(0, len(pl))]
     fcss = explainer._font_face("BrandF", font)
     js = lambda x: json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
-    boot = ("const CODES=" + js([None if c is None else c + "\n;return SHOTS;" for c in codes]) + ",CUTS=" + js([list(c) for c in cuts]) + ",P=PLAN;"
+    boot = ("const CODES=" + js([None if c is None else c + "\n;if(typeof THUMB=='function')SHOTS.thumb=THUMB;return SHOTS;" for c in codes]) + ",CUTS=" + js([list(c) for c in cuts]) + ",P=PLAN;"
             "CODES.forEach((c,k)=>{const [i0,i1]=CUTS[k];let S=[];if(c!=null){try{S=new Function(c)();"
-            "if(!Array.isArray(S)||S.length<i1-i0){ERRS.push('expected '+(i1-i0)+' shots in SHOTS, got '+(S&&S.length));S=Array.isArray(S)?S:[]}}"
+            "if(S&&S.thumb&&!THUMBFN)THUMBFN=S.thumb;if(!Array.isArray(S)||S.length<i1-i0){ERRS.push('expected '+(i1-i0)+' shots in SHOTS, got '+(S&&S.length));S=Array.isArray(S)?S:[]}}"
             "catch(e){ERRS.push('code does not run: '+e.message);S=[]}}"
             "for(let i=i0;i<i1;i++){const s=S[i-i0]||{fb:1};SHOTS.push(Object.assign({},s,{a:P[i][0],b:P[i][1],"
             "draw:s.fb?(lt,d,t)=>fallback(i,lt,d,t):typeof s.draw=='function'?s.draw:()=>{throw new Error('draw() missing')}}))}});"
