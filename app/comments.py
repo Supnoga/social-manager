@@ -7,6 +7,7 @@
 - spam a komentáre bez potreby odpovede AI označí na preskočenie.
 """
 import json
+import re
 import threading
 import time
 import traceback
@@ -40,6 +41,7 @@ CREATE TABLE IF NOT EXISTS comments (
   reply_sk TEXT DEFAULT '',
   error TEXT DEFAULT '',
   fetched_at TEXT DEFAULT (datetime('now','localtime')),
+  sent_at TEXT DEFAULT '',
   UNIQUE(platform, external_id)
 );
 CREATE INDEX IF NOT EXISTS idx_comments_status ON comments(status, account_id);
@@ -52,6 +54,8 @@ def _db():
     if not _ready:
         with db._lock:
             db.con().executescript(SCHEMA)
+            if "sent_at" not in [r[1] for r in db.con().execute("PRAGMA table_info(comments)")]:
+                db.con().execute("ALTER TABLE comments ADD COLUMN sent_at TEXT DEFAULT ''")
             db.con().commit()
         _ready = True
 
@@ -60,7 +64,80 @@ def settings():
     return {"auto_fetch": db.get_setting("comments_auto_fetch", True),
             "days": int(db.get_setting("comments_days", 14) or 14),
             "auto_draft": db.get_setting("comments_auto_draft", False),
+            "auto_reply": db.get_setting("comments_auto_reply", True),
             "tiktok": db.get_setting("comments_tiktok", False)}
+
+
+# ---------------- automatické odpovede ----------------
+# Oliver (4.12.2026): AI má odpisovať sama. Strážené tak, aby to nebrzdilo videá ani nemíňalo veľa limitu Max:
+# - odpovedá len na čerstvé komentáre (AUTO_DAYS), staré nechá tak,
+# - smeti (len emoji, jedno slovo, odkazy) vyradí kód bez AI,
+# - na kolo najviac AUTO_PER_RUN komentárov pre AI (lacný model, po dávkach) a na kanál najviac AUTO_PER_ACC odpovedí denne,
+# - YouTube odpoveď (50 jednotiek) ide len z voľných jednotiek, ktoré nepotrebujú dnešné videá; inak počká na ďalšie kolo.
+AUTO_DAYS = 7
+AUTO_PER_RUN = 75
+AUTO_PER_ACC = 15
+_URL = re.compile(r"https?://|www\.|t\.me/|wa\.me/", re.I)
+
+
+def _junk(text):
+    """Komentár, na ktorý netreba odpovedať ani pýtať AI: len emoji/znaky, jedno slovíčko, odkaz (spam)."""
+    t = (text or "").strip()
+    letters = re.sub(r"[\W\d_]", "", t)
+    if len(letters) < 3 or _URL.search(t):
+        return True
+    return len(t.split()) == 1 and len(letters) < 12  # „wow“, „first“, „nice“
+
+
+def _prefilter():
+    """Smeti označí na preskočenie bez AI (šetrí tokeny)."""
+    n = 0
+    for r in db.q("SELECT id, text FROM comments WHERE status='new' LIMIT 2000"):
+        if _junk(r["text"]):
+            db.run("UPDATE comments SET status='skip' WHERE id=? AND status='new'", (r["id"],))
+            n += 1
+    return n
+
+
+def _fresh_since():
+    return (datetime.utcnow() - timedelta(days=AUTO_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _sent_today(acc_id):
+    day = datetime.now().strftime("%Y-%m-%d")
+    return db.one("SELECT COUNT(*) n FROM comments WHERE account_id=? AND status='sent' AND sent_at>=?", (acc_id, day))["n"]
+
+
+def auto_reply():
+    """Jedno kolo: návrhy od AI pre čerstvé komentáre a ich odoslanie v rámci limitov."""
+    _db()
+    if not settings()["auto_reply"] or db.get_setting("paused", False):
+        return {"drafted": 0, "sent": 0}
+    _prefilter()
+    since = _fresh_since()
+    ids = [r["id"] for r in db.q("SELECT id FROM comments WHERE status='new' AND created>=? "
+                                 "ORDER BY likes DESC, created DESC LIMIT ?", (since, AUTO_PER_RUN))]
+    d = draft(ids) if ids else {"drafted": 0, "skipped": 0}
+    from .platforms import youtube
+    per_acc, s = {}, {"sent": 0, "failed": 0}
+    for c in db.q("SELECT id, account_id, platform FROM comments WHERE status='draft' AND reply!='' "
+                  "AND created>=? ORDER BY likes DESC, created ASC", (since,)):
+        aid = c["account_id"]
+        if aid not in per_acc:
+            per_acc[aid] = _sent_today(aid)
+        if per_acc[aid] >= AUTO_PER_ACC:
+            continue
+        if c["platform"] == "youtube":
+            acc = db.one("SELECT * FROM accounts WHERE id=?", (aid,))
+            if not acc or not youtube.spare_ok(acc, youtube.U_COMMENT):
+                continue  # jednotky dnes potrebujú videá: počká na ďalšie kolo
+        r = send([c["id"]])
+        s["sent"] += r["sent"]
+        s["failed"] += r["failed"]
+        per_acc[aid] += 1
+    if d.get("drafted") or s.get("sent"):
+        print(f"Komentáre automaticky: návrhy {d.get('drafted', 0)}, odoslané {s.get('sent', 0)}, chyby {s.get('failed', 0)}")
+    return {**d, **s}
 
 
 # ---------------- zber ----------------
@@ -103,7 +180,7 @@ def fetch_all():
         state["last_fetch"] = datetime.now().strftime("%Y-%m-%d %H:%M")
         if new:
             _translate_new()
-            if settings()["auto_draft"] and not db.get_setting("paused", False):
+            if not settings()["auto_reply"] and settings()["auto_draft"] and not db.get_setting("paused", False):
                 try:
                     draft()
                 except Exception:
@@ -142,9 +219,11 @@ def _prompt(project, items):
     info = ((project or {}).get("strategy_short") or (project or {}).get("description") or "")[:500]
     tone = ((project or {}).get("tone") or "friendly, warm")[:120]
     return (f"Write replies to social media comments as the creator of '{brand}'. About: {info}\nTone: {tone}.\n"
-            "Rules: reply in the SAME language as the comment; 1-2 short sentences; natural, human, no hashtags, "
-            "max 1 emoji; never invent facts, prices or promises; questions you cannot answer -> invite to follow/DM. "
-            "Set s=1 (skip) for spam, hate, bots, single emoji or comments needing no reply.\n"
+            "Rules: reply in the SAME language as the comment; 1-2 short sentences (max 200 chars); natural, human, "
+            "no hashtags, max 1 emoji; answer topic questions briefly and correctly, never invent facts, prices or promises; "
+            "if unsure, say so and thank them; thank for corrections; stay calm with critics; sometimes end with a short "
+            "question to keep the talk going; never say you are an AI or a bot.\n"
+            "Set s=1 (skip) for spam, ads, self-promotion, hate, insults, flamewars, bots, or comments needing no reply.\n"
             'Return JSON {"r":[{"i":<id>,"t":"<reply>","s":0}]}\nComments (v=video title):\n'
             + json.dumps(items, ensure_ascii=False, separators=(",", ":")))
 
@@ -236,9 +315,17 @@ def send(ids):
             if not acc:
                 raise RuntimeError("Účet už neexistuje")
             comments_api.reply(acc, c, c["reply"].strip())
-            db.run("UPDATE comments SET status='sent', error='' WHERE id=?", (cid,))
+            db.run("UPDATE comments SET status='sent', error='', sent_at=? WHERE id=?",
+                   (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), cid))
+            if acc["platform"] == "youtube":
+                from .platforms import youtube
+                youtube.count_units(acc, youtube.U_COMMENT)
             ok += 1
         except Exception as e:
+            if acc and acc["platform"] == "youtube" and "quota" in str(e).lower():
+                from .platforms import youtube
+                youtube.units_block(acc)
+                continue  # ostane návrh, pošle sa po obnovení limitu
             db.run("UPDATE comments SET status='failed', error=? WHERE id=?", (str(e)[:500], cid))
             fail += 1
         time.sleep(1.5)  # nech to siete neberú ako spam
@@ -256,6 +343,8 @@ def _loop():
             if (time.time() - last >= 2 * 3600 or gday() != last_day) and settings()["auto_fetch"]:  # len čítanie, beží aj pri pozastavenej výrobe
                 last, last_day = time.time(), gday()
                 fetch_all()
+                if settings()["auto_reply"]:
+                    auto_reply()
         except Exception:
             traceback.print_exc()
         time.sleep(600)
@@ -351,7 +440,7 @@ def api_update(cid: int, data: dict = Body(...)):
 
 @router.post("/api/comments/settings")
 def api_settings(data: dict = Body(...)):
-    for k in ("auto_fetch", "days", "auto_draft", "tiktok"):
+    for k in ("auto_fetch", "days", "auto_draft", "auto_reply", "tiktok"):
         if k in data:
             db.set_setting("comments_" + k, data[k])
     if "tiktok" in data:
