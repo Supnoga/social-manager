@@ -3330,19 +3330,9 @@ try:
 except Exception as _e:
     print("oprava R290:", _e)
 app.include_router(brand.router)
-try:  # Clipper (platený clipping) je oddelená časť: keby sa nenačítal, Social Manager beží ďalej
-    from clipper import api as _clip_api
-    app.include_router(_clip_api.router)
-except Exception as _e:
-    print("Clipper sa nenačítal:", _e)
-
-
 def _clip_worker():
-    try:
-        from clipper import worker
-        return worker
-    except Exception:
-        return None
+    """Clipper (platený clipping) bol 4.12.2026 na Oliverov pokyn z appky odstránený."""
+    return None
 
 
 def main():
