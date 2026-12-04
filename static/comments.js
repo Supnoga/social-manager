@@ -53,7 +53,8 @@ function cmCard(c) {
 function cmSettings(st) {
   return `<div class="card" style="margin-top:18px"><h2>${I('settings')}Nastavenie komentárov</h2>
     <label class="row" style="margin:6px 0"><input type="checkbox" ${st.auto_fetch ? 'checked' : ''} onchange="cmSet({auto_fetch:this.checked})">Načítavať komentáre samé každé 3 hodiny (zadarmo, bez AI)</label>
-    <label class="row" style="margin:6px 0"><input type="checkbox" ${st.auto_draft ? 'checked' : ''} onchange="cmSet({auto_draft:this.checked})">Hneď pripraviť návrhy odpovedí od AI (míňa trochu Claude limitu, odoslanie aj tak schvaľuješ ty)</label>
+    <label class="row" style="margin:6px 0"><input type="checkbox" ${st.auto_reply ? 'checked' : ''} onchange="cmSet({auto_reply:this.checked}).then(render)"><b>AI odpisuje sama</b>&nbsp;(len na komentáre z posledného týždňa, najviac 15 odpovedí na kanál denne, spam a emoji preskočí; YouTube len z voľného limitu, videá majú prednosť)</label>
+    ${st.auto_reply ? '' : `<label class="row" style="margin:6px 0"><input type="checkbox" ${st.auto_draft ? 'checked' : ''} onchange="cmSet({auto_draft:this.checked})">Hneď pripraviť návrhy odpovedí od AI (míňa trochu Claude limitu, odoslanie aj tak schvaľuješ ty)</label>`}
     <label class="row" style="margin:6px 0"><input type="checkbox" ${st.tiktok ? 'checked' : ''} onchange="cmSet({tiktok:this.checked})">TikTok komentáre (zapni až keď ich TikTok v Business portáli schváli, potom účty pripoj znova)</label>
     <div class="row" style="margin:6px 0">Sledovať videá zverejnené za posledných <input type="number" min="1" max="90" value="${st.days}" style="width:70px" onchange="cmSet({days:+this.value})"> dní</div>
     <div class="hint" style="margin-top:12px">${I('alert')}<div>Čo treba, aby to fungovalo:<br>
