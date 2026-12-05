@@ -2448,7 +2448,9 @@ KDAILY = {"running": False, "log": [], "done": 0, "fail": 0, "step": [], "last":
 def _kd_cfg():
     c = db.get_setting("kino_daily", {}) or {}
     return {"on": c.get("on", True), "hour": int(c.get("hour", 16)), "projects": c.get("projects") or [], "match": c.get("match", "xplained"),
-            "workers": int(c.get("workers", 3))}
+            "workers": int(c.get("workers", 3)),
+            # 5.12.2026 (Oliver): najlepšie kanály dostanú 2 krátke denne (druhé o hour2), slabé sa z "projects" vynechajú
+            "twice": c.get("twice") or [], "hour2": int(c.get("hour2", int(c.get("hour", 16)) + 3))}
 
 
 def _kd_accounts(cfg):
@@ -2459,9 +2461,17 @@ def _kd_accounts(cfg):
     return out
 
 
-def _kd_has(aid, day):
-    return bool(db.one("""SELECT 1 x FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.account_id=? AND substr(p.scheduled_at,1,10)=?
-                          AND p.status!='failed' AND v.qa LIKE '%"style": "kino"%' LIMIT 1""", (aid, day)))
+def _kd_count(aid, day):
+    return db.one("""SELECT COUNT(*) n FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.account_id=? AND substr(p.scheduled_at,1,10)=?
+                     AND p.status!='failed' AND v.qa LIKE '%"style": "kino"%'""", (aid, day))["n"]
+
+
+def _kd_need(a, cfg):
+    return 2 if a["project_id"] in cfg["twice"] else 1
+
+
+def _kd_has(aid, day, need=1):
+    return _kd_count(aid, day) >= need
 
 
 def _kd_teaser(pid, aid, used):
@@ -2522,12 +2532,12 @@ def _kd_pick(pid, aid):
     return 0, 0
 
 
-def _kd_one(a, day, cfg):
-    """Jedno kino krátke pre účet na daný deň. Vráti True, keď je naplánované."""
+def _kd_one(a, day, cfg, slot=0):
+    """Jedno kino krátke pre účet na daný deň (slot 1 = druhé video dňa o hour2). Vráti True, keď je naplánované."""
     import datetime as _dt
     import random
     pid, aid = a["project_id"], a["id"]
-    if _kd_has(aid, day):
+    if _kd_has(aid, day, slot + 1):
         return True
     for attempt in range(2):   # keď prvý nápad nevyjde v štýle kino, skúsi sa ešte jeden
         iid, vid = _kd_pick(pid, aid)
@@ -2546,7 +2556,7 @@ def _kd_one(a, day, cfg):
                 continue
             vid = r["video_id"]
         now = _dt.datetime.now()
-        when = _dt.datetime.combine(_dt.date.fromisoformat(day), _dt.time(cfg["hour"])) + _dt.timedelta(minutes=random.randint(0, 25))
+        when = _dt.datetime.combine(_dt.date.fromisoformat(day), _dt.time(min(23, cfg["hour2"] if slot else cfg["hour"]))) + _dt.timedelta(minutes=random.randint(0, 25))
         if when < now + _dt.timedelta(minutes=20):
             when = now + _dt.timedelta(minutes=25 + random.randint(0, 10))
         status = "review" if db.get_setting("require_approval", True) else "queued"
@@ -2565,7 +2575,7 @@ def _kd_run():
     days = [now.date().isoformat()] if now.hour < 23 else []
     if now.hour >= 15:   # popoludní sa pripraví aj zajtrajšok, aby ráno nič nechýbalo
         days.append((now.date() + _dt.timedelta(days=1)).isoformat())
-    todo = [(a, d) for d in days for a in _kd_accounts(cfg) if not _kd_has(a["id"], d)]
+    todo = [(a, d, k) for d in days for k in (0, 1) for a in _kd_accounts(cfg) if k < _kd_need(a, cfg) and _kd_count(a["id"], d) <= k]   # najprv všetkým prvé, potom druhé
     if not todo:
         return
     KDAILY.update(running=True, done=0, fail=0, total=len(todo), log=KDAILY["log"][-30:])
@@ -2576,10 +2586,10 @@ def _kd_run():
             with lock:
                 if not todo or db.get_setting("paused", False) or not _kd_cfg()["on"]:
                     return
-                a, d = todo.pop(0)
+                a, d, k = todo.pop(0)
             KDAILY["step"].append(a["name"])
             try:
-                ok = _kd_one(a, d, cfg)
+                ok = _kd_one(a, d, cfg, k)
             except Exception as e:
                 ok = False
                 KDAILY["log"].append(f"{a['name']}: {str(e)[:150]}")
@@ -2613,8 +2623,8 @@ def kino_daily_status():
     import datetime as _dt
     cfg, day = _kd_cfg(), _dt.date.today().isoformat()
     accs = _kd_accounts(cfg)
-    return {"cfg": cfg, "state": KDAILY, "channels": len(accs), "today": sum(1 for a in accs if _kd_has(a["id"], day)),
-            "missing": [a["name"] for a in accs if not _kd_has(a["id"], day)]}
+    return {"cfg": cfg, "state": KDAILY, "channels": len(accs), "today": sum(1 for a in accs if _kd_has(a["id"], day, _kd_need(a, cfg))),
+            "missing": [a["name"] for a in accs if not _kd_has(a["id"], day, _kd_need(a, cfg))]}
 
 
 @app.post("/api/kino/daily/run")
