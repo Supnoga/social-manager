@@ -1469,7 +1469,7 @@ def _capture(job):
     cmd, n, fps, check_only, wide = job["cmd"], job["n"], job["fps"], job["check_only"], job["wide"]
     vw, vh, html, thumb = job["vw"], job["vh"], job["html"], job["thumb"]
     probe, probe2, zo0 = job["probe"], job["probe2"], job["zo0"]
-    cover, over = {}, {}
+    cover, over, sheet = {}, {}, {}
     with sync_playwright() as pw:
         exe = os.environ.get("SM_CHROMIUM")
         b = pw.chromium.launch(executable_path=exe, args=CANVAS_ARGS) if exe else pw.chromium.launch(args=CANVAS_ARGS)
@@ -1502,6 +1502,8 @@ def _capture(job):
                 shot = pg.screenshot(type="jpeg", quality=90)
                 if i in probe:   # jedna snímka z každej scény na kontrolu pred zverejnením
                     cover[probe[i]] = _coverage(shot, wide)
+                    if job.get("sheet"):   # kino: jedna snímka z každého záberu do prehľadu, na ktorý sa pozrie AI
+                        sheet[probe[i]] = shot
                 if (i in probe or i in probe2) and i / fps < zo0:   # dve snímky z každej scény: neleží niečo cez seba?
                     _overlap(pg, over, probe.get(i, probe2.get(i)))
                 if proc:
@@ -1511,11 +1513,35 @@ def _capture(job):
                 err = proc.stderr.read().decode(errors="ignore")
                 if proc.wait() != 0:
                     raise RuntimeError("ffmpeg: " + err[-400:])
+            if job.get("sheet") and sheet:
+                _contact_sheet(sheet, wide, job["sheet"], job.get("sheet_from", 0))
         finally:
             if proc and proc.poll() is None:
                 proc.kill()
             b.close()
     return cover, over
+
+
+def _contact_sheet(frames, wide, path, first=0):
+    """Prehľad záberov v jednom obrázku (mriežka s číslami záberov): AI ho pozrie za cenu jedného obrázka."""
+    import io
+    from PIL import Image, ImageDraw, ImageFont
+    try:
+        font = ImageFont.load_default(size=20)
+    except Exception:
+        font = None
+    keys = sorted(frames)
+    cw, ch = (384, 216) if wide else (216, 384)
+    cols = 4 if wide else 6
+    rows = -(-len(keys) // cols)
+    out = Image.new("RGB", (cols * cw + (cols - 1) * 6, rows * ch + (rows - 1) * 6), (60, 60, 60))
+    d = ImageDraw.Draw(out)
+    for n, k in enumerate(keys):
+        x, y = (n % cols) * (cw + 6), (n // cols) * (ch + 6)
+        out.paste(Image.open(io.BytesIO(frames[k])).convert("RGB").resize((cw, ch)), (x, y))
+        d.rectangle((x, y, x + 34, y + 24), fill=(255, 255, 0))
+        d.text((x + 5, y + 1), str(k - first + 1), fill=(0, 0, 0), font=font)
+    out.save(path, "JPEG", quality=85)
 
 
 def _render_dir():
