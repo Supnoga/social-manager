@@ -88,10 +88,24 @@ def ideas_prompt(params):
         prv = radar.proven_prompt(p["id"], fmt)
     except Exception:
         prv = ""
+    win = ""
+    if fmt == "short":
+        try:
+            from . import stats
+            gw = stats.group_winners(p["id"])
+        except Exception:
+            gw = ""
+        win = ("WHAT WINS ON OUR CHANNELS (follow strictly): Shorts about one concrete, physical thing the viewer can picture at once, tied to a famous name "
+               "(a known athlete, car, plane, ship, train, animal, city, brand) and one surprising number, go 10x further than abstract topics. "
+               "If this channel's subject is abstract (money, software, AI, law), tell it through an object you can hold or see: a coin, a vault, "
+               "a cash machine, a receipt, a chip, a robot arm, a cable. Never a topic that needs a diagram to understand."
+               + (("\nOur best Shorts of the last 14 days across all our channels (title, views): " + gw
+                   + ". Make close relatives and follow-ups of these for THIS channel's subject (same kind of object, name or question), never a copy.") if gw else ""))
     return f"""{_ctx(p)}
 {tpl}
 {qtxt}
 {prv}
+{win}
 Pillars: {pillars or 'choose yourself'}
 {('Focus for this batch: ' + focus) if focus else ''}
 {('Our real results so far (build on what worked, avoid what flopped): ' + p['learnings']) if p.get('learnings') else ''}
@@ -165,8 +179,11 @@ WRITING = (
     "- Long videos: 3-5 parts announced with a count ('It comes down to three things... That's number one.'), each part ends on a new fact, not a summary.\n"
     "- News-like topics (aviation, military, energy, money, countries): start with the concrete event, date or number, more numbers, almost no questions. "
     "Machines, digital, inventions: start with 'This is X' or a real everyday situation. Physics and nature: start with the myth or the puzzle everyone gets wrong.\n"
-    "- Titles: one plain sentence that is a paradox, stakes or a promise, about 7 words in a Short, no colon pattern 'Keyword: explanation' "
-    "(good: 'The Tires That Won't Crush You', 'Airbnb Almost Died Until Cereal Paid the Rent').\n")
+    "- Titles: one plain sentence that is a paradox, stakes or a promise, no colon pattern 'Keyword: explanation' "
+    "(good: 'The Tires That Won't Crush You', 'Airbnb Almost Died Until Cereal Paid the Rent'). "
+    "SHORTS TITLES (our own numbers: short titles get twice the views): at most 40 characters, built on the concrete thing or famous name plus "
+    "a number when there is one ('Bolt Won With Only 41 Steps', 'One Ship Does the Work of 1,500 Jets', 'A Steel Nail Sinks, a Ship Floats'); "
+    "never start with Why, How or What, never a riddle that hides the subject ('Two Dots Can Rebuild a Whole Line' is bad).\n")
 
 
 # ---------- 3. SCENÁRE (dávkovo viac nápadov naraz) ----------
@@ -181,19 +198,19 @@ def scripts_prompt(params):
 Write production-ready video scripts for these ideas:
 {items}
 
-Rules: short = 65-80 spoken words (25-30 s; shorter Shorts are watched to the end far more often). long = 1900-2200 words for a horizontal YouTube video (it MUST run longer than 8 minutes, so never fewer than 1900 words).
+Rules: short = 55-65 spoken words (18-22 s; our own numbers: shorter Shorts are watched to the end and get about twice the views). long = 1900-2200 words for a horizontal YouTube video (it MUST run longer than 8 minutes, so never fewer than 1900 words).
 STYLE (most important): tell it like a great popular-science storyteller, not like a datasheet. Talk to one curious person with no technical background. Describe what actually happens, step by step, in plain everyday words, so the viewer can picture it. Use comparisons from daily life (a fridge, a bicycle pump, a bathtub, a sponge). Explain every technical word the moment you first use it, or do not use it. Never list specs. Sound warm, calm and a little amazed by how things work.
 {WRITING}{_long_rules(p, ideas)}Long videos: open with the strongest fact, answer the main question within 60 s, then go deeper in 3-5 counted parts that flow into each other (what really happens inside, what it means in real life, the surprising cases); end on the strongest final fact or consequence, not a recap; take your time, never rush, never pad.
 {_cta_rule(p)}
-Start with the hook verbatim (max 14 words, no greeting), deliver value fast,
+Start with the hook verbatim (Short: max 8 words, and it names a famous person, brand, machine, animal or place or a surprising number; long video: max 14 words; no greeting), deliver value fast,
 at least one concrete number, and make the key number visual with an everyday comparison ("as heavy as 3 cars", "a mirror the size of a football pitch"), a new visual every 2-4 s.
 SHORTS (follow strictly): 0-1 s = the most surprising fact or question together with the strongest moving visual (never a title card, logo or empty scene);
-every scene changes the picture, never keep one picture longer than 4 s; second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer, with a new picture on it; end on the payoff, a loop back to the first sentence, or a dry joke; no goodbye, no subscribe and no "full video" line (the link is in the description).
+every scene changes the picture, never keep one picture longer than 4 s; second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer, with a new picture on it; END AS A LOOP: the last sentence is the payoff and its final words lead straight back into the first sentence, so the Short replays seamlessly (first: "Usain Bolt won with fewer steps." last: "...and that is why the fastest man alive took fewer steps." or an unfinished "...which is exactly why"); nothing after the payoff; no goodbye, no subscribe and no "full video" line (the link is in the description).
 Long videos: at most one short natural line asking to subscribe, placed after the final fact (follow the channel call to action rule above). Spoken text must sound natural for voice-over (TTS),
 no emojis or symbols in voiceover. It will be machine-translated to many languages: clear sentences, no puns or rhymes
 tied to one language, numbers as digits, brand/product names exact. Post texts: no emojis, no clickbait lies, never banned claims.
-Return JSON: {{"scripts":[{{"idea_id":0,"title":"YouTube title max 60 chars: one plain sentence with the main search keyword, paradox, stakes or promise, no colon","voiceover":"full spoken text",
-"scenes":[{{"visual":"what to show","onscreen":"short headline for the scene (max 6 words)","q":"2-5 English words to search stock footage","fox":"mascot reaction in this scene, one of surprised|thinking|worried|happy|no|point or empty (4-6 scenes per Short, first scene always has one)","anim":{{}}}}] (short: 6-8 scenes, long: 32-42 scenes; scene 1 = hook with the strongest visual; onscreen headlines in plain words, not jargon; SHOW, do not just tell: every scene shows the exact thing being described (animated mechanism or own "svg" cutaway, map or diagram, see PRIORITY; "svg" at most 3 scenes in a short, 6 in a long video);
+Return JSON: {{"scripts":[{{"idea_id":0,"title":"YouTube title: one plain sentence with the main search keyword, paradox, stakes or promise, no colon; long video max 60 chars, Short max 40 chars (see SHORTS TITLES)","voiceover":"full spoken text",
+"scenes":[{{"visual":"what to show","onscreen":"short headline for the scene (max 6 words)","q":"2-5 English words to search stock footage","fox":"mascot reaction in this scene, one of surprised|thinking|worried|happy|no|point or empty (4-6 scenes per Short, first scene always has one)","anim":{{}}}}] (short: 5-7 scenes, long: 32-42 scenes; scene 1 = hook with the strongest visual; onscreen headlines in plain words, not jargon; SHOW, do not just tell: every scene shows the exact thing being described (animated mechanism or own "svg" cutaway, map or diagram, see PRIORITY; "svg" at most 3 scenes in a short, 6 in a long video);
 scenes follow the voiceover in order, each covers about 10 spoken words (one sentence or half of a long one); EVERY scene gets {explainer.spec(p)}),
 "description":"YouTube description: first sentence = what viewer learns incl. main search keyword, 2-4 sentences total",
 "caption":"first line of the post = scroll-stopping hook, max 90 chars, contains the main search keyword, no hashtags",
@@ -283,15 +300,15 @@ def teasers_prompt(params):
     return f"""{_ctx(p)}
 Below is the script of our long YouTube video "{src['title']}". Write {n} Shorts that make people want to watch that full video.
 Each Short takes ONE different small part of the long video (one surprising fact, one mistake, one "how it works" moment) and tells it on its own.
-Rules for each Short: 65-80 spoken words (25-30 s; shorter Shorts are watched to the end far more often). First sentence = scroll-stopping hook, max 12 words, no greeting, different opening style in each Short; the first scene shows the strongest moving visual right away (never a title card). Put a second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer, with a new picture on it.
-The Short must fully pay off its own small question, so the viewer feels they learned something real. End on that payoff, a loop back to the first sentence or a dry joke.
+Rules for each Short: 55-65 spoken words (18-22 s; our own numbers: shorter Shorts are watched to the end and get about twice the views). First sentence = scroll-stopping hook, max 8 words, naming a famous person, brand, machine, animal or place or a surprising number, no greeting, different opening style in each Short; the first scene shows the strongest moving visual right away (never a title card). Put a second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer, with a new picture on it.
+The Short must fully pay off its own small question, so the viewer feels they learned something real. END AS A LOOP: the last sentence is the payoff and its final words lead straight back into the first sentence, so the Short replays seamlessly (first: "Usain Bolt won with fewer steps." last: "...and that is why the fastest man alive took fewer steps." or an unfinished "...which is exactly why"); nothing after the payoff.
 Only the LAST of the {n} Shorts may end with one short line pointing to the full video ("Full video linked."); the others never mention it (the link is in the description).
 No goodbye, no subscribe line, never read the long video's title aloud.
 Never stop mid-sentence, never promise something the long video does not contain, never repeat the same closing words in two Shorts.
 Same style as the long video: simple everyday words, warm storyteller, numbers as digits, no emojis or symbols in voiceover.
 {WRITING}
-Return JSON: {{"scripts":[{{"title":"Shorts title, one plain sentence of about 7 words with the main search keyword, paradox or promise, no colon","hook":"first sentence","voiceover":"full spoken text",
-"scenes":[{{"visual":"what to show","onscreen":"short headline (max 6 words)","q":"2-5 English words","fox":"mascot reaction in this scene, one of surprised|thinking|worried|happy|no|point or empty (4-6 scenes per Short, first scene always has one)","anim":{{}}}}] (6-8 scenes of about 10 spoken words each in voiceover order, never one picture longer than 4 s; EVERY scene gets {explainer.spec(p)}),
+Return JSON: {{"scripts":[{{"title":"Shorts title, max 40 characters, the concrete thing or famous name plus a number, never starting with Why/How/What, no colon","hook":"first sentence","voiceover":"full spoken text",
+"scenes":[{{"visual":"what to show","onscreen":"short headline (max 6 words)","q":"2-5 English words","fox":"mascot reaction in this scene, one of surprised|thinking|worried|happy|no|point or empty (4-6 scenes per Short, first scene always has one)","anim":{{}}}}] (5-7 scenes of about 10 spoken words each in voiceover order, never one picture longer than 4 s; EVERY scene gets {explainer.spec(p)}),
 "description":"1-2 sentences incl. main search keyword","caption":"hook line max 90 chars, no hashtags",
 "post":{{"body":"1 sentence of value","question":"one easy question for comments","save":"reason to save, max 60 chars","keywords":["2-4 search phrases"]}},
 "hashtags":"#a #b #c"}}]}}
@@ -648,28 +665,53 @@ Return JSON with the same shape: {{"<lang>":{{"<field>":"fixed text"}}}}"""
                     db.run(f"UPDATE scripts SET {f}=?, qa='' WHERE idea_id=? AND lang=?", (v, src["idea_id"], lang))
 
 
+def bad_short_title(t):
+    """Názov krátkeho videa proti našim číslam (6.12.): dlhší než 40 znakov, začína Why/How/What alebo má dvojbodku."""
+    t = (t or "").strip()
+    return len(t) > 40 or ":" in t or t.lower().split(" ")[0] in ("why", "how", "what")
+
+
 def shorten_short(idea_id):
-    """18.11. (Oliver): staré scenáre Shorts (~45 s) skráti na nové pravidlá (25-30 s, 1 veta na scénu, krátky koniec).
-    Lacný model, AI len vyberie scény a vety (obraz scén ostáva rovnaký, nič sa nekreslí nanovo). Vráti True, keď skrátil."""
-    sc = db.one("SELECT id, voiceover, scenes FROM scripts WHERE idea_id=? AND is_source=1", (idea_id,))
-    if not sc or len((sc["voiceover"] or "").split()) <= 95:
+    """Scenár krátkeho videa podľa pravidiel zo 6.12. (Oliver: body 1 a 2 analýzy): 55-65 slov (18-22 s), koniec nadviaže na začiatok,
+    názov do 40 znakov. Jedno volanie lacného modelu a len keď treba; AI vyberie scény a vety (opis scén ostáva). Vráti True, keď niečo zmenil."""
+    sc = db.one("SELECT id, title, voiceover, scenes FROM scripts WHERE idea_id=? AND is_source=1", (idea_id,))
+    if not sc:
+        return False
+    idea = db.one("SELECT format FROM ideas WHERE id=?", (idea_id,)) or {}
+    if (idea.get("format") or "short") == "long":
         return False
     scenes = json.loads(sc["scenes"] or "[]")
-    if len(scenes) < 3:
+    long_ = len((sc["voiceover"] or "").split()) > 70 and len(scenes) >= 3
+    title_ = bad_short_title(sc["title"])
+    if not long_ and not title_:
         return False
-    items = {str(i): (x.get("visual") or x.get("onscreen") or "")[:120] for i, x in enumerate(scenes)}
-    data = ai.ask(f"""Shorten this YouTube Short voiceover to 65-80 words (25-30 s). Keep the hook as the first sentence and the main fact. Keep or add a second hook at about 5-7 s (words 13-18): a twist or a bigger, unexpected fact ("But here's the strange part...", "And that's not even the weird bit") that makes the viewer stay for the answer.
-Pick 5-8 of the existing scenes (by number, in order) and write exactly ONE spoken sentence for each picked scene that matches what that scene shows.
-End on the payoff or loop back to the first sentence; no "full video" line, no greeting, no goodbye. Natural sentences with contractions (it's, that's, don't), no chains of fragments, at most 1 question.
+    TT = ('"title":"new title, at most 40 characters: the concrete thing or famous name plus a number when there is one '
+          "('Bolt Won With Only 41 Steps', 'One Ship Does the Work of 1,500 Jets'), never starting with Why/How/What, no colon, no riddle that hides the subject\"")
+    if long_:
+        items = {str(i): (x.get("visual") or x.get("onscreen") or "")[:120] for i, x in enumerate(scenes)}
+        ask = f"""Shorten this YouTube Short voiceover to 55-65 words (18-22 s). First sentence = the hook, max 8 words, a finished fact that names the famous person, brand, machine, animal or place or a surprising number. Keep the main fact and a second hook at about 4-6 s: a twist or a bigger, unexpected fact that makes the viewer stay for the answer.
+Pick 5-7 of the existing scenes (by number, in order) and write exactly ONE spoken sentence for each picked scene that matches what that scene shows.
+END AS A LOOP: the last sentence is the payoff and its final words lead straight back into the first sentence, so the Short replays seamlessly; nothing after it, no "full video" line, no greeting, no goodbye. Natural sentences with contractions (it's, that's, don't), no chains of fragments, at most 1 question.
+Current title: {sc["title"]}
 Voiceover: {sc["voiceover"]}
 Scenes: {json.dumps(items, ensure_ascii=False)}
-Return JSON: {{"scenes":[<scene numbers>],"say":["sentence for each picked scene"]}}""", "shorten_short", "cheap")
-    keep, say = (data or {}).get("scenes") or [], (data or {}).get("say") or []
-    keep = [int(k) for k in keep if str(k).isdigit() and int(k) < len(scenes)]
-    if len(keep) < 3 or len(keep) != len(say) or not (50 <= len(" ".join(say).split()) <= 95):
-        return False
-    new = [scenes[k] for k in keep]
-    db.run("UPDATE scripts SET voiceover=?, scenes=? WHERE id=?",
-           (" ".join(str(x).strip() for x in say), json.dumps(new, ensure_ascii=False), sc["id"]))
-    return True
+Return JSON: {{"scenes":[<scene numbers>],"say":["sentence for each picked scene"],{TT}}}"""
+    else:
+        ask = f"""Rewrite the title of this YouTube Short. Current title: {sc["title"]}
+What the Short says: {(sc["voiceover"] or "")[:500]}
+Return JSON: {{{TT}}}"""
+    data = ai.ask(ask, "shorten_short", "cheap") or {}
+    done = False
+    if long_:
+        keep, say = data.get("scenes") or [], data.get("say") or []
+        keep = [int(k) for k in keep if str(k).isdigit() and int(k) < len(scenes)]
+        if len(keep) >= 3 and len(keep) == len(say) and 42 <= len(" ".join(say).split()) <= 75:
+            db.run("UPDATE scripts SET voiceover=?, scenes=?, voice_path='' WHERE id=?",
+                   (" ".join(str(x).strip() for x in say), json.dumps([scenes[k] for k in keep], ensure_ascii=False), sc["id"]))
+            done = True
+    t = str(data.get("title") or "").strip().strip('"')
+    if title_ and 8 <= len(t) <= 44 and not bad_short_title(t[:40] if len(t) <= 40 else t):
+        db.run("UPDATE scripts SET title=? WHERE id=?", (t, sc["id"]))
+        done = True
+    return done
 
