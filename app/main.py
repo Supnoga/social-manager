@@ -1100,9 +1100,14 @@ def script_translate(sid: int, data: dict = Body(...)):
 def script_voice(sid: int, data: dict = Body(default={})):
     s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
     p = db.one("SELECT * FROM projects WHERE id=?", (s["project_id"],)) or {}
+    rate = float(data.get("rate") or voices.project_rate(p))
+    if not data.get("rate") and ((db.one("SELECT format FROM ideas WHERE id=?", (s.get("idea_id") or 0,)) or {}).get("format") or "short") != "long":
+        try:   # 6.12. (Oliver, bod 1 analýzy): krátke videá hovoria rýchlejšie, asi 3 slová za sekundu
+            rate = max(0.7, min(1.4, rate * float(db.get_setting("short_voice_speed", 1.12) or 1.0)))
+        except Exception:
+            pass
     path, engine, note = voices.synth(s["voiceover"], s["lang"], data.get("voice") or voices.project_voice(p, s["lang"]),
-                                      data.get("gender") or p.get("voice_gender", "F"),
-                                      float(data.get("rate") or voices.project_rate(p)), fresh=bool(data.get("fresh")))
+                                      data.get("gender") or p.get("voice_gender", "F"), rate, fresh=bool(data.get("fresh")))
     db.run("UPDATE scripts SET voice_path=?, voice_engine=? WHERE id=?", (path, engine, sid))
     return {"voice_path": path, "engine": engine, "note": note}
 

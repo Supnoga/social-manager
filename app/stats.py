@@ -201,6 +201,20 @@ def ideas_perf(pid, days=90):
     return out
 
 
+def group_winners(pid, n=8, days=14):
+    """Najlepšie krátke videá celej skupiny kanálov (napr. Xplained) za posledné dni: text pre vymýšľanie tém (bez AI). Prázdne = nie sú čísla."""
+    try:
+        rows = db.q("""SELECT v.title, ps.views FROM post_stats ps JOIN posts p ON p.id=ps.post_id JOIN videos v ON v.id=p.video_id
+                       JOIN projects pr ON pr.id=v.project_id
+                       WHERE pr.grp!='' AND pr.grp=(SELECT grp FROM projects WHERE id=?) AND ps.error='' AND p.scheduled_at>=?
+                       AND COALESCE(v.duration,0)<=70 AND ps.views>0 ORDER BY ps.views DESC LIMIT ?""", (pid, _ago(days), n))
+    except Exception:
+        return ""
+    if len(rows) < 4 or rows[0]["views"] < 300:
+        return ""
+    return "; ".join(f'"{r["title"][:60]}" {r["views"]}' for r in rows)
+
+
 def winners(pid, min_ratio=1.8):
     return [x for x in ideas_perf(pid) if x["ratio"] >= min_ratio and x["posts"] >= 1]
 

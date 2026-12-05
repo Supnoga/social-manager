@@ -553,6 +553,9 @@ def _look(code, s, pl, sub, words, total, acc, wide, cut):
                        + " video, numbered in the yellow corner. The word captions near the bottom belong to the video and are fine. "
                        "The words the voice says during each shot:\n"
                        + "\n".join(f"{i + 1}. " + " ".join(w["w"] for w in ws) for i, (_, _, ws) in enumerate(sub))
+                       + ('' if wide else '\n\nSHOT 1 IS THE HOOK, judge it hardest: a stranger scrolling past must stop. It fails (list it as bad, '
+                          'with the fix) when the thing the first words name is not the biggest object in the frame, is not recognisable in half '
+                          'a second with the sound off, or the frame looks like a calm establishing view, a diagram or a title card.')
                        + '\n\nList the shots that are clearly BAD by the QUALITY BAR, worst first. Be strict but fair: only real problems '
                        'a viewer would notice. Reply JSON: {"bad":[{"shot":n,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine).')
             res = ai.ask(ask_txt, "kino-review", kind="cheap", image=str(sheet), system=REVIEW_SYSTEM,
