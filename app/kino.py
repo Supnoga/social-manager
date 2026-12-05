@@ -47,7 +47,7 @@ RULES
 3. FILL THE FRAME: {SUBJECT}. Things stand ON the ground line of the place (the y you pass to the environment, default {FLOOR}), they do not float. Captions occupy {CAPS}: draw nothing important there. Build depth: place, far things small, the main thing big in front, effects (glow, smoke, sparks) on top. The picture must still look full when paused at any moment.
 4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something big must already move at lt=0 of every shot (never start from a still picture that waits for the first word) and something new must happen at least every second; the hero itself keeps moving the whole shot (bobbing, turning, shaking, driving, breathing), not only the background. This is measured automatically: a shot whose picture stands still gets rejected. Things enter with motion (drop in, slide, grow with EB) instead of just being there.
 5. On-screen words: stamps of 1-3 short words, at most 2 visible at once, placed in free space (not over the subject). A number the voice says appears big (counter or stamp) exactly on that word, and it is exactly that number: never show a number the voice does not say in this shot. Text is in the language of the voice.
-6. Two consecutive shots must look clearly different (other subject, scale or background). SCALE RHYTHM: at least every third shot is a CLOSE-UP where the hero or its key detail fills 80-100 % of the frame width (it may run past the frame edges on purpose); never three medium or wide shots in a row. When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
+6. The engine cuts every shot longer than 3 s to a second, closer camera angle at its middle (zoom 1.3 towards fx,fy), so put the most important detail of the shot AT fx,fy and make sure the scene still looks good and full when zoomed in there. Two consecutive shots must look clearly different (other subject, scale or background). SCALE RHYTHM: at least every third shot is a CLOSE-UP where the hero or its key detail fills 80-100 % of the frame width (it may run past the frame edges on purpose); never three medium or wide shots in a row. When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
 7. Prefer the ready-made THINGS below (they look good) and combine them into a scene; draw anything else yourself with paths, gradients and glow (metal = hgrad of greys, glass = pale fill + white outline). Check proportions: parts must touch and line up.
 8. Use ACC (channel colour) for highlights. Keep the code compact: about 60-130 lines, long lines are fine.
 
@@ -146,6 +146,15 @@ def plan(words, total):
         b = round(merged[i + 1][0]["s"] - .04, 2) if i + 1 < len(merged) else round(float(total), 2)
         out.append((a, b, p))
     return out
+
+
+def sub_cuts(a, b):
+    """Časy strihov vnútri dlhšieho záberu (jadro engine.js subCuts počíta to isté): obraz sa mení najneskôr každých ~2,5 s."""
+    d = b - a
+    if not d > 3.1:
+        return []
+    n = -(-d // 2.5)
+    return [round(a + k * d / n, 2) for k in range(1, int(n))]
 
 
 def _shot_list(pl):
@@ -602,7 +611,7 @@ def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="
     if explainer._all_black(out, length):
         raise RuntimeError("Video vyšlo celé čierne")
     errs = _problems(pl, cover, over)
-    CUTS[str(out)] = [a for a, _, _ in pl][1:]
+    CUTS[str(out)] = sorted([a for a, _, _ in pl][1:] + [x for a, b, _ in pl for x in sub_cuts(a, min(b, total))])
     # zvuk čísla presne vtedy, keď hlas číslo povie (na obraze vtedy naskočí)
     explainer.EVENTS[str(out)] = [("num", w["s"]) for w in words if re.search(r"\d", w["w"])][:40]
     bad = len(errs) > (0 if not wide else max(1, len(pl) // 12))   # dlhé video: pár záberov s náhradným obrazom ho nezadrží
