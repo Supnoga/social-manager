@@ -51,6 +51,7 @@ RULES
 7. Prefer the ready-made THINGS below (they look good) and combine them into a scene; draw anything else yourself with paths, gradients and glow (metal = hgrad of greys, glass = pale fill + white outline). Check proportions: parts must touch and line up.
 8. Use ACC (channel colour) for highlights. Keep the code compact: about 60-130 lines, long lines are fine.
 
+{QUALITY}
 ENGINE API (globals, ready to use)
 W={CW},H={CH},g (context), ACC
 math: cl(x,a=0,b=1) clamp | lerp(a,b,p) | ph(t,a,b) 0..1 progress | E(p) ease-out | EI(p) ease-in-out | EB(p) overshoot pop | rnd(i) fixed pseudo-random 0..1 | tri(v,m) bounce v inside 0..m
@@ -73,8 +74,15 @@ FMT = {False: {"FORMAT": "vertical short", "CW": "1080", "CH": "1920", "CX": "54
               "CAPS": "y=860-1040"}}
 
 
+# Vzor kvality (5.12.2026): čo je dobrý a zlý záber. Ide do zadania kresliarovi aj kontrolórovi hotového obrazu.
+QUALITY = """QUALITY BAR (a frame is judged when paused at 70 % of its shot)
+GOOD frame: a bright, colourful real place fills the whole frame; ONE big hero (the thing the voice names) stands on the ground in the middle third, clearly recognisable in half a second even as a tiny thumbnail; 2-3 depth layers; a short label or big number sits in free space next to the thing it describes; strong contrast between hero and background; the frame differs clearly from its neighbours.
+BAD frame (each of these got earlier videos rejected): mostly black or one flat colour with a small object; the hero is tiny, cut off by the frame edge or hidden behind text; text cut off at the edge, overlapping another text or covering the hero; a shape nobody can name (blob, ring, rectangle) instead of the real thing; things floating in the air; a person drawn as sticks; the picture does not show what the words of the shot say; two neighbouring frames that look the same; a slide that is only text or only a chart.
+"""
+
+
 def rules(wide=False):
-    r = RULES
+    r = RULES.replace("{QUALITY}", QUALITY)
     for k, v in FMT[bool(wide)].items():
         r = r.replace("{" + k + "}", v)
     return r
@@ -338,17 +346,28 @@ def _problems(pl, cover, over):
     return out
 
 
-def test(code, pl, words, total, acc, wide=False, cut=None):
-    """Skúška kódu jednej kapitoly bez skladania videa (pár snímok z každého záberu). Vráti zoznam chýb."""
+def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=None):
+    """Skúška kódu jednej kapitoly bez skladania videa (pár snímok z každého záberu). Vráti zoznam chýb.
+    sheet = cesta, kam uložiť prehľad snímok (jedna z každého záberu) pre kontrolu obrazu AI.
+    shots = množina, do ktorej sa doplnia čísla záberov s chybou (od 1 v rámci kapitoly); pri chybe celého kódu ostane prázdna."""
     from . import explainer
     errs = static_errors(code)
     if errs:
         return errs
     cut = cut or (0, len(pl))
     html = page([code], pl, words, total, acc, wide=wide, cuts=[cut])
+    job = _job(html, pl, total, 30, wide=wide, only=cut)
+    if sheet:
+        job.update(sheet=str(sheet), sheet_from=cut[0])
     with explainer._lock:
-        cover, over = explainer.capture_job(_job(html, pl, total, 30, wide=wide, only=cut))
-    return _problems(pl, cover, over)
+        cover, over = explainer.capture_job(job)
+    errs = _problems(pl, cover, over)
+    if shots is not None and errs:
+        broken = any("code does not run" in e or "expected " in e or "draw() missing" in e for e in errs) or not (cover or over)
+        if not broken:
+            shots.update(k - cut[0] + 1 for k, c in (cover or {}).items() if c < FILL_MIN)
+            shots.update(k - cut[0] + 1 for k, bad in (over or {}).items() if bad)
+    return errs
 
 
 def _write(s, pl, words, total, acc, channel, wide, cut, part):
@@ -361,18 +380,98 @@ def _write(s, pl, words, total, acc, channel, wide, cut, part):
     if db.get_setting("kino_storyboard", True) and (not only or s.get("project_id") in only):
         board = storyboard(s, sub, channel, wide, part, " ".join(w["w"] for w in words))
     p0 = prompt(s, sub, channel, acc, wide, part, board)
-    code = clean(ai.ask(p0, "kino", kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=2400 if board else 900))
+    tmo = 2400 if board else 900
+    ask = lambda txt, why: clean(ai.ask(txt, why, kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=tmo))
+    code = ask(p0, "kino")
     for attempt in range(3):
-        errs = test(code, pl, words, total, acc, wide, cut)
+        bad = set()
+        errs = test(code, pl, words, total, acc, wide, cut, shots=bad)
         if not errs:
-            return code
+            return _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask)
         print(f"kino: scenár {s['id']}, zábery {cut[0] + 1}-{cut[1]}, pokus {attempt + 1}:", "; ".join(errs)[:300])
         if attempt == 2:
             break
+        if bad and len(bad) <= max(3, len(sub) // 3):   # 5.12.: chyba len v pár záberoch = prekreslia sa len tie (lacnejšie než celé video)
+            fixed = _patch(code, p0, sorted(bad), errs, ask, attempt + 1)
+            if fixed and not test(fixed, pl, words, total, acc, wide, cut):
+                return _review(fixed, s, pl, sub, words, total, acc, wide, cut, p0, ask)
+            if fixed:
+                code = fixed
+                continue
         fix = (p0 + "\n\nYOUR PREVIOUS CODE\n" + code + "\n\nIt has these problems:\n- " + "\n- ".join(e[:200] for e in errs[:8])
                + "\nReturn the complete corrected code (all helper functions and all shots).")
-        code = clean(ai.ask(fix, "kino-fix", kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=2400 if board else 900))
+        code = ask(fix, "kino-fix")
     return None
+
+
+# ---------- 5.12.2026: oprava len zlých záberov a kontrola hotového obrazu (AI pozrie prehľad snímok) ----------
+PATCH = """
+
+YOUR CODE (it runs, keep it as it is)
+{CODE}
+
+Shots {NUMS} must be redrawn. Problems:
+- {WHY}
+
+Write ONLY an addition that is appended after your code:
+// new helper functions, every name starts with {PFX}_ (never redefine or redeclare an existing name)
+const {PFX}_FIX={{n:{{fx:..,fy:..,draw(lt,d,t){{...}}}}, ...}};   // keys = shot numbers {NUMS}
+for(const k in {PFX}_FIX)SHOTS[k-1]={PFX}_FIX[k];
+Each new shot follows all RULES and the QUALITY BAR, keeps the meaning and timing of its words, and may reuse your existing helper functions. Return only this addition."""
+
+
+def _patch(code, p0, nums, why, ask, round_=1):
+    """Prekreslí len vybrané zábery: AI napíše doplnok, ktorý sa pripojí za pôvodný kód. None = nepodarilo sa."""
+    pfx = f"fx{round_}"
+    nums_txt = ", ".join(map(str, nums))
+    txt = PATCH.replace("{{", "\x00").replace("}}", "\x01")
+    txt = (txt.replace("{CODE}", code).replace("{NUMS}", nums_txt).replace("{PFX}", pfx)
+           .replace("{WHY}", "\n- ".join(w[:240] for w in why[:8])).replace("\x00", "{").replace("\x01", "}"))
+    try:
+        add = ask(p0 + txt, "kino-patch")
+    except Exception as e:
+        print("kino: oprava záberov zlyhala:", e)
+        return None
+    if not add or f"{pfx}_FIX" not in add or static_errors(add + "\nSHOTS"):
+        return None
+    return code + "\n// oprava záberov " + nums_txt + "\n" + add
+
+
+REVIEW_SYSTEM = ("You are a strict art director checking frames of an animated explainer before it is published. "
+                 "Answer ONLY with JSON.")
+
+
+def _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask):
+    """AI pozrie jednu snímku z každého záberu (jeden obrázok) a zlé zábery sa prekreslia (najviac kino_review_max).
+    Keď čokoľvek zlyhá, ostane pôvodný kód, ktorý už prešiel kontrolou."""
+    if not db.get_setting("kino_review", True) or (wide and not db.get_setting("kino_review_long", False)):
+        return code
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        sheet = Path(d) / "zabery.jpg"
+        try:
+            if test(code, pl, words, total, acc, wide, cut, sheet=sheet) or not sheet.exists():
+                return code
+            ask_txt = (QUALITY + "\nThe image shows one frame of every shot of a " + ("landscape" if wide else "vertical")
+                       + " video, numbered in the yellow corner. The word captions near the bottom belong to the video and are fine. "
+                       "The words the voice says during each shot:\n"
+                       + "\n".join(f"{i + 1}. " + " ".join(w["w"] for w in ws) for i, (_, _, ws) in enumerate(sub))
+                       + '\n\nList the shots that are clearly BAD by the QUALITY BAR, worst first. Be strict but fair: only real problems '
+                       'a viewer would notice. Reply JSON: {"bad":[{"shot":n,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine).')
+            res = ai.ask(ask_txt, "kino-review", kind="cheap", image=str(sheet), system=REVIEW_SYSTEM,
+                         model=db.get_setting("kino_review_model", "") or db.get_setting("kino_model", "") or None, effort="low", timeout=600)
+        except Exception as e:
+            print("kino: kontrola obrazu zlyhala:", e)
+            return code
+    bad = [b for b in (res or {}).get("bad", []) if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(sub)]
+    bad = bad[:int(db.get_setting("kino_review_max", 4) or 4)]
+    if not bad:
+        return code
+    print(f"kino: scenár {s['id']}, kontrola obrazu, prekresľujem zábery", [int(b["shot"]) for b in bad])
+    fixed = _patch(code, p0, sorted({int(b["shot"]) for b in bad}), [f"shot {b['shot']}: {b.get('why', '')}" for b in bad], ask, 9)
+    if fixed and not test(fixed, pl, words, total, acc, wide, cut):
+        return fixed
+    return code
 
 
 def codes_for(s, pl, words, total, acc, channel="", wide=False):
