@@ -18,8 +18,8 @@ function flushLabels(){const q=DEFER||[],put=[];DEFER=null;q.forEach(o=>{const m
  // dva nápisy sa nikdy neprekryjú: neskorší uhne pod (alebo nad) skorší
  for(let n=0;n<4;n++){const c=put.find(r=>Math.abs(r.x-x)<r.hw+hw&&Math.abs(r.y-y)<r.hh+hh);if(!c)break;const dn=c.y+c.hh+hh+12,up=c.y-c.hh-hh-12;y=dn<=bot?dn:up>=top?up:y;if(y!=dn&&y!=up)break}
  put.push({x,y,hw,hh});g.save();g.setTransform(m.a*f,m.b*f,m.c*f,m.d*f,x,y);g.globalAlpha=o.al;try{o.fn()}catch(e){}g.restore()})}
-let THUMBFN=null,NOTXT=0;
-function txt(s,x,y,px,o={}){if(NOTXT)return;s=String(s);g.save();g.font=F(px,o.w||900);const mw=o.max||W-80;let tw=g.measureText(s).width;if(tw>mw){px*=mw/tw;tw=mw}g.restore();
+let THUMBFN=null,NOTXT=0,NUMLOG=null,INCNT=0;
+function txt(s,x,y,px,o={}){if(NOTXT)return;s=String(s);if(NUMLOG&&!INCNT)NUMLOG.push(s);g.save();g.font=F(px,o.w||900);const mw=o.max||W-80;let tw=g.measureText(s).width;if(tw>mw){px*=mw/tw;tw=mw}g.restore();
  const al=o.al||'center',cx=al=='left'?x+tw/2:al=='right'?x-tw/2:x;label(cx,y,tw/2+px*.1,px*.62,()=>{g.font=F(px,o.w||900);g.textAlign='center';g.textBaseline='middle';g.globalAlpha*=o.a==null?1:o.a;
   if(o.st!==0){g.lineJoin='round';g.lineWidth=o.st||px*.16;g.strokeStyle=o.sc||'#000';g.strokeText(s,0,0)}g.fillStyle=o.c||'#fff';g.fillText(s,0,0)})}
 function glow(x,y,r,col,a=1){if(!(r>0)||!(a>0))return;if(typeof col!='string'||!CSS.supports('color',col))col='rgba(255,255,255,.6)';const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalAlpha*=cl(a);g.globalCompositeOperation='lighter';g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
@@ -33,10 +33,11 @@ function arrow(x0,y0,x1,y1,w,col){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x
 function vignette(a=.55){const q=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.75);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,`rgba(0,0,0,${a})`);g.fillStyle=q;g.fillRect(0,0,W,H)}
 function shake(t,amp){g.translate(Math.sin(t*61)*amp,Math.cos(t*53)*amp)}
 // ---- nápisy
-function stamp(s,x,y,px,col,p,rot=-.04){if(!(p>0)||NOTXT)return;s=String(s);g.save();g.font=F(px,900);let w=g.measureText(s).width+px*.7;if(w>W-80){px*=(W-80)/w;w=W-80}g.restore();
+function stamp(s,x,y,px,col,p,rot=-.04){if(!(p>0)||NOTXT)return;s=String(s);if(NUMLOG)NUMLOG.push(s);g.save();g.font=F(px,900);let w=g.measureText(s).width+px*.7;if(w>W-80){px*=(W-80)/w;w=W-80}g.restore();
  label(x,y,w/2+px*.1,px*.8,()=>{g.rotate(rot);const k=1+.9*(1-EB(p));g.scale(k,k);g.globalAlpha*=cl(p*3);g.font=F(px,900);g.fillStyle='rgba(0,0,0,.74)';rr(-w/2,-px*.72,w,px*1.44,px*.22);g.fill();g.strokeStyle=col;g.lineWidth=px*.09;g.stroke();
   g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(s,0,px*.04)})}
-function counter(t,t0,t1,from,to,x,y,px,o={}){if(t<t0-.1||NOTXT)return;const p=ph(t,t0,t1),v=lerp(from,to,E(p)),dec=o.dec||0,s=(o.pre||'')+(dec?v.toFixed(dec):Math.round(v).toLocaleString('en-US'))+(o.suf||'');
+function counter(t,t0,t1,from,to,x,y,px,o={}){if(t<t0-.1||NOTXT)return;if(NUMLOG)NUMLOG.push((o.dec?(+to).toFixed(o.dec):String(Math.round(to))));INCNT++;try{_counter(t,t0,t1,from,to,x,y,px,o)}finally{INCNT--}}
+function _counter(t,t0,t1,from,to,x,y,px,o={}){const p=ph(t,t0,t1),v=lerp(from,to,E(p)),dec=o.dec||0,s=(o.pre||'')+(dec?v.toFixed(dec):Math.round(v).toLocaleString('en-US'))+(o.suf||'');
  g.save();g.translate(x,y);const k=(.7+.3*EB(ph(t,t0-.1,t0+.15)))*(1+.05*Math.sin(t*30)*ph(t,t1,t1+.1)*(1-ph(t,t1+.1,t1+.6)));g.scale(k,k);if(o.glow)glow(0,0,px*2,o.glow,.5);txt(s,0,0,px,{c:o.c||'#fff',st:px*.14,max:o.max||980});g.restore()}
 // ---- prostredia (kresli ako prvé v zábere; presahujú okraje, aby kamera nikdy neukázala prázdno)
 function bgSky(t,night=1){g.fillStyle=night?vgrad(0,H,[[0,'#05070d'],[.45,'#0b1524'],[.62,'#14263a'],[1,'#05080c']]):vgrad(0,H,[[0,'#2a6fb5'],[.6,'#8fc3ea'],[1,'#d9ecf7']]);g.fillRect(-200,-200,W+400,H+400);
@@ -105,25 +106,36 @@ function grain(t){g.save();g.globalAlpha=.05;const f=Math.floor(t*24);for(let i=
 // ---- kamera: nikdy nestojí. Každý záber priletí iným spôsobom, stále sa pomaly približuje a každých ~1,4 s „skočí“ bližšie (strih v zábere).
 function runShots(t,shots){let i=shots.findIndex(s=>t<s.b);if(i<0)i=shots.length-1;const s=shots[i],lt=t-s.a,d=Math.max(.2,s.b-s.a),fx=s.fx||W/2,fy=s.fy||MIDY;
  const p=ph(t,s.a,s.a+.28),e=1-E(p),out=i<shots.length-1?Math.pow(ph(t,s.b-.2,s.b),2):0,mode=i==0?-1:i%4;
- const n=Math.floor(lt/1.4),punch=n<1?0:.055*(Math.min(n,4)-1+E(ph(lt,n*1.4,n*1.4+.09))),side=n%2?1:-1;
- let k=(s.z||1)*(1+.045*lt/d+punch)*(1+.24*out),tx=Math.sin(t*.9)*6+side*punch*(WIDE?260:160),ty=Math.cos(t*.7)*6;
+ // 6.12.2026: dlhší záber sa sám „prestrihne“ na iný uhol (bližšie a bokom, potom späť), aby sa obraz menil najneskôr každých ~2,5 s
+ const sg=subCuts(s.a,Math.min(s.b,TOTAL)),si=sg.length?sg.filter(x=>t>=x).length:0,st=si?sg[si-1]:s.a,e2=si?1-E(ph(t,st,st+.22)):0,ZS=[1,1.3,1.1,1.38,1.16],side=si%2?1:-1;
+ const n=sg.length?0:Math.floor(lt/1.4),punch=n<1?0:.055*(Math.min(n,4)-1+E(ph(lt,n*1.4,n*1.4+.09)));
+ let k=(s.z||1)*(1+.045*lt/d+punch)*(1+.24*out)*ZS[si%5]*(1+.1*e2),tx=Math.sin(t*.9)*6+(n%2?1:-1)*punch*(WIDE?260:160)+(si?side*(WIDE?150:90)*(ZS[si%5]-1)*2+side*e2*90:0),ty=Math.cos(t*.7)*6-(si?(ZS[si%5]-1)*(WIDE?60:120):0);
  if(i==0)k*=1+.2*(1-E(ph(t,0,.5)));   // 5.12.: prvá polsekunda nikdy nestojí (rýchly odjazd kamery), tam sa divák rozhoduje
  if(mode==0)k*=1+.16*e;else if(mode==1)tx+=e*160;else if(mode==2)ty+=e*160;else if(mode==3)k*=1-.1*e;
  g.save();g.translate(fx+tx,fy+ty);g.scale(k,k);g.rotate(Math.sin(t*.7)*.005+(mode==1?e*.03:0));g.translate(-fx,-fy);
  DEFER=[];if(i==0)hook(t);try{s.draw(lt,d,t)}catch(err){try{g.setTransform(1,0,0,1,0,0);fallback(i,lt,d,t)}catch(e2){}const m='shot '+(i+1)+' at '+t.toFixed(2)+'s: '+err.message;if(ERRS.length<12&&!ERRS.includes(m))ERRS.push(m)}
  g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);g.shadowBlur=0;bokeh(t);flushLabels();if(i>0&&p<1){g.save();g.globalAlpha=(1-p)*.5;speedLines(t*3,.5,i%2);g.restore()}
- const fl=Math.max(i>0?e*e*.3:0,out*.28);if(fl>0){g.fillStyle=`rgba(255,244,225,${fl})`;g.fillRect(0,0,W,H)}return i}
+ const fl=Math.max(i>0?e*e*.3:0,out*.28,e2*e2*.26);if(fl>0){g.fillStyle=`rgba(255,244,225,${fl})`;g.fillRect(0,0,W,H)}return i}
 function bokeh(t){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const x=((rnd(i+40)*(W+400)+t*(30+rnd(i)*50))%(W+400))-200,y=rnd(i+50)*H*.8+Math.sin(t*.6+i)*40,r=60+rnd(i+60)*90;glow(x,y,r,'rgba(255,255,255,.09)')}g.restore()}
 // náhradný záber (keď kresba od AI spadne): kľúčové slová vety ako veľký pohyblivý nápis, nikdy prázdny obraz
 function fallback(i,lt,d,t){bgGrid(t);const s=SHOTS[i],ws=WORDS.filter(w=>w.s>=s.a-.05&&w.s<s.b).filter(w=>w.w.replace(/\W/g,'').length>3||/\d/.test(w.w)).slice(0,4);glow(W/2,MIDY,500,ACC,.25+.1*Math.sin(t*3));
  ws.forEach((w,k)=>{const p=ph(lt,w.s-s.a,w.s-s.a+.25);if(p>0)txt(w.w.replace(/[.,:;!?]/g,'').toUpperCase(),W/2+(k%2?60:-60)*(1-E(p)),MIDY-(ws.length-1)*(WIDE?70:95)+k*(WIDE?140:190),WIDE?120:170,{c:k%2?ACC:'#fff',st:26,a:p})})}
 let SHOTS=[],ACC='#FF6B00',LOGO=null,HOOKTXT='';
+// časy strihov vnútri záberu (rovnaký výpočet je v kino.py sub_cuts kvôli zvuku strihu)
+function subCuts(a,b){const d=b-a;if(!(d>3.1))return[];const n=Math.ceil(d/2.5),o=[];for(let k=1;k<n;k++)o.push(a+k*d/n);return o}
 // háčik (5.12.2026): 2-4 slová hore v prvých ~1,8 s (AI ich dá ako const HOOK). Kreslí sa ako prvý nápis, ostatné nápisy mu uhnú.
 function hook(t){if(!HOOKTXT||WIDE||NOTXT||t>2)return;const p=ph(t,0,.16),a=1-ph(t,1.7,2);if(a<=0)return;const m=g.getTransform();g.setTransform(1,0,0,1,0,0);const al=g.globalAlpha;g.globalAlpha=a;
  stamp(HOOKTXT,W/2,300,118,'#fff',Math.max(.35,p),-.025);g.globalAlpha=al;g.setTransform(m)}
 // Pohyb v záberoch (5.12.2026, kontrola bez AI): kresba záberu bez kamery a titulkov v krokoch 0,4 s, koľko obrazu sa zmenilo.
 // Vráti {číslo záberu od 1: dôvod} pre zábery i0..i1-1, kde obraz stojí (na začiatku, alebo dlhšie ako ~1,6 s v kuse).
-window.kinoMotion=(i0,i1)=>{const out={},w=54,h=WIDE?30:96,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),y1=Math.round(h*(WIDE?.78:.7));
+const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,thousand:1e3,million:1e6,billion:1e9,half:.5,double:2,twice:2,triple:3,dozen:12,quarter:.25};
+// čísla, ktoré hlas vo videu povie (číslice aj anglické slová, „5 million“ = 5 000 000, „twenty-five“ = 25)
+function spokenNums(){const S=new Set(),add=v=>{if(isFinite(v)){S.add(String(+(+v).toFixed(4)));if(v>0&&v<1)S.add(String(+(v*100).toFixed(2)))}},ws=WORDS.map(w=>String(w.w).toLowerCase());
+ ws.forEach((w,i)=>{const nx=(ws[i+1]||'').replace(/[^a-z]/g,''),ds=w.match(/\d[\d.,]*/g)||[];ds.forEach(x=>{const v=parseFloat(x.replace(/,(?=\d{3})/g,'').replace(/[.,]$/,'').replace(',','.'));add(v);const m=/[\d.]k\b/.test(w)?1e3:/[\d.]m\b/.test(w)?1e6:NUMW[nx]>=100?NUMW[nx]:0;if(m)add(v*m)});
+  w.split(/[^a-z]+/).filter(Boolean).forEach((p,j,a)=>{const v=NUMW[p];if(v==null)return;add(v);const q=NUMW[a[j+1]]??NUMW[nx];if(v>=20&&v<100&&q>0&&q<10)add(v+q);if(v<100&&q>=100){add(v*q)}})});return S}
+function badNums(list,S){const bad=[];list.forEach(s=>{(String(s).match(/\d[\d.,\s]*\d|\d/g)||[]).forEach(x=>{const c=x.replace(/[\s,](?=\d{3}\b)/g,'').replace(/\s/g,'').replace(',','.'),v=parseFloat(c);if(!isFinite(v)||(Math.abs(v)<10&&Number.isInteger(v)))return;
+  if(!S.has(String(+v.toFixed(4)))&&!bad.includes(x.trim()))bad.push(x.trim())})});return bad}
+window.kinoMotion=(i0,i1)=>{const SP=spokenNums(),out={},w=54,h=WIDE?30:96,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),y1=Math.round(h*(WIDE?.78:.7));
  const snap=(s,lt,d)=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);g.save();DEFER=[];try{s.draw(lt,d,s.a+lt)}catch(e){}g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';try{flushLabels()}catch(e){DEFER=null}
   x.drawImage(cv,0,0,w,h);return x.getImageData(0,0,w,y1).data};
  const diff=(a,b)=>{let n=0;for(let k=0;k<a.length;k+=4)if(Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])>60)n++;return n/(a.length/4)};
@@ -131,6 +143,8 @@ window.kinoMotion=(i0,i1)=>{const out={},w=54,h=WIDE?30:96,c=document.createElem
   for(let lt=.43;lt<d-.02;lt+=.4){const cur=snap(s,lt,d),f=diff(prev,cur);if(first===null)first=f;if(f<.02){if(!run)from=T;run+=lt-T;if(run>worst)worst=run}else run=0;prev=cur;T=lt}
   const why=[];if(i==0&&first!==null&&first<.05)why.push('the FIRST shot of the video must grab the eye: almost nothing moves in the first 0.4 s (let the hero already be in fast motion at 0.0 s: flying in, falling, spinning, growing)');
   if(worst>=1.55)why.push('the picture stands still for '+worst.toFixed(1)+' s (from about '+from.toFixed(1)+' s): add a new event every second (things enter, break, fill, count, change colour) and keep the hero itself moving');
+  NUMLOG=[];snap(s,Math.max(.03,d-.06),d);const bn=badNums(NUMLOG,SP).slice(0,3);NUMLOG=null;   // len čísla na konci záberu: počítadlá už dobehli
+  if(bn.length)why.push('it shows the number '+bn.map(x=>'"'+x+'"').join(', ')+' that the voice never says: show only numbers the voice says in this video, with exactly the same value');
   if(window.MOTDBG)window.MOTDBG.push([i+1,first,worst]);if(why.length)out[i-i0+1]=why.join('; ')}
  frame(0);return out};
 function frame(t){if(g.reset)g.reset();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);if(!SHOTS.length)return;
