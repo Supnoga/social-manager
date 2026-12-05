@@ -234,13 +234,68 @@ Be concrete and visual in every line (never "something relevant", "appropriate i
 """
 
 
+# ---------- 5.12.2026: štýl podľa kanála a recepty záberov pre režiséra ----------
+# Vlastné krátke popisy (inšpirované katalógmi štýlov a receptov záberov na GitHube: lemomo-ai/lemo-opuscar = len nápady,
+# jeho texty sú nekomerčné, preto nič neskopírované; Vincentwei1021/video-shotcraft, Apache-2.0). Stoja ~300 tokenov na video.
+STYLES = (
+    (("engine", "machine", "arsenal", "tool", "flight", "racing", "chip", "car", "rail", "ship"),
+     "PRECISE MECHANISM: cutaway views of the real machine, every part in its true place and proportion, brushed-metal greys with ONE hot "
+     "accent for the part that matters, parts move exactly as physics says (pistons, gears, airflow arrows), thin leader lines from parts to "
+     "short labels, slow push-in to the working part, then pull back to show the whole machine."),
+    (("medic", "body", "anatomy", "brain", "health", "food", "bio"),
+     "MICROSCOPE: we fly inside the body; soft rounded organic shapes, translucent pinks, reds and teals on a deep wine ground, a round "
+     "lens vignette when we go small, cells and molecules drawn big and alive (wobble, pulse, flow), scale jumps from person to organ to cell."),
+    (("cosmos", "space", "atom", "physics", "science"),
+     "SCALE ZOOM: flat solid shapes with one shade step on a deep night-blue ground, glows as two hard concentric rings, one continuous zoom "
+     "through orders of magnitude, a small scale readout in a corner, sun-yellow marks the next point the camera dives into."),
+    (("nation", "trade", "ocean", "climate", "empire", "border", "cities", "geo", "energy", "sea"),
+     "MAP BRIEFING: top-down terrain and sea in natural colours, routes and currents drawn as animated glowing lines, pins and labels on "
+     "real places, zoom from continent to city and back, ships, planes and trucks moving along the routes, borders and areas filling with colour."),
+    (("cash", "coin", "wallet", "tax", "brand", "stock", "price", "scam", "money", "digital", "ai", "tech"),
+     "PHYSICAL DATA: every number becomes a real pile of things (stacks of coins, bills, boxes, phones, barrels) that grows, falls or "
+     "overflows on a bright coloured studio floor, comparisons stand side by side at true ratio, big counters pop on the spoken number."),
+    (("sport", "olymp", "football", "athlet"),
+     "STADIUM BROADCAST: bright arena light, speed lines and motion trails, freeze-frames at the key moment with telestrator circles and "
+     "arrows drawn over the action, then the action continues."),
+    (("battle", "history", "war"),
+     "DARK DOCUMENTARY: dramatic silhouettes against fire-orange and smoke-grey skies, low warm light, drifting embers and dust, slow heavy "
+     "camera moves, old-map textures for places and dates."),
+)
+
+
+def channel_style(channel):
+    words = re.findall(r"[a-z]+", str(channel or "").lower())   # celé slová: „ai“ nesmie sadnúť na „xplAIned“
+    for keys, txt in STYLES:
+        if any(w.startswith(k) for w in words for k in keys):
+            return txt
+    return ""
+
+
+SHOT_RECIPES = """CAMERA AND SHOT RECIPES (pick one per shot, vary them, write its name in CAMERA)
+- PARALLAX SLIDE: 3 layers moving sideways at 0.35x / 0.7x / 1.4x speed (far blurred and paler, middle sharp = hero, near passes in front), the slide stops with the hero centred and the hero lifts slightly.
+- CRASH ZOOM: a hard fast push (0.2 s) into the hero on the key word, tiny shake and white flash, then hold.
+- CRANE REVEAL: start low on a detail, rise and pull back to reveal how huge the whole thing is.
+- TOP-DOWN: camera straight above, things move across like on a map or game board.
+- SPEED RAMP FREEZE: action runs fast, freezes on the key word (everything stops, one label pops), then continues.
+- IMPACT: on a hit or big number: 3-frame squash of the hero, ring burst, short shake, numbers slam in with overshoot.
+- FOLLOW: the camera travels with a moving thing (car, drop, ship) while the background scrolls.
+- SPLIT COMPARE: two scenes side by side (or top/bottom) at true ratio, the winner grows.
+- CUTAWAY: the outer shell of the hero slides or fades away to show the inside working.
+- COUNT-UP FILL: a container, crowd or pile fills up while a counter runs to the spoken number.
+- MATCH CUT: the last shape of this shot becomes the first shape of the next (wheel -> coin -> sun).
+- PULL-BACK SURPRISE: start on what looks like one thing, pull back to show it is part of something much bigger."""
+
+
 def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
     """Podrobné režisérske zadanie záberov (text). Prázdne = nepodarilo sa, kreslí sa bez neho."""
     f = FMT[bool(wide)]
     txt = DIRECTOR
     for k in ("FORMAT", "CW", "CH", "CAPS"):
         txt = txt.replace("{" + k + "}", f[k])
-    p = (txt + "\nNOW YOUR VIDEO\nChannel: " + (channel or "-") + "\nTitle: " + str(s.get("title") or "")
+    sty = channel_style(channel) if db.get_setting("kino_styles", True) else ""
+    p = (txt + "\n" + SHOT_RECIPES + "\n"
+         + ("\nHOUSE STYLE OF THIS CHANNEL (keep the whole video in it, inside the rules above):\n" + sty + "\n" if sty else "")
+         + "\nNOW YOUR VIDEO\nChannel: " + (channel or "-") + "\nTitle: " + str(s.get("title") or "")
          + "\nLanguage of voice and on-screen words: " + str(s.get("lang") or "en")
          + (f"\nThis is part {part[0] + 1} of {part[1]} of a long video. Storyboard only the shots of this part, but keep the same recurring "
             "character/object and look through all parts. The whole voice-over, for context:\n" + whole[:6000] if part else "")
