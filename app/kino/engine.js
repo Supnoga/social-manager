@@ -107,16 +107,32 @@ function runShots(t,shots){let i=shots.findIndex(s=>t<s.b);if(i<0)i=shots.length
  const p=ph(t,s.a,s.a+.28),e=1-E(p),out=i<shots.length-1?Math.pow(ph(t,s.b-.2,s.b),2):0,mode=i==0?-1:i%4;
  const n=Math.floor(lt/1.4),punch=n<1?0:.055*(Math.min(n,4)-1+E(ph(lt,n*1.4,n*1.4+.09))),side=n%2?1:-1;
  let k=(s.z||1)*(1+.045*lt/d+punch)*(1+.24*out),tx=Math.sin(t*.9)*6+side*punch*(WIDE?260:160),ty=Math.cos(t*.7)*6;
+ if(i==0)k*=1+.2*(1-E(ph(t,0,.5)));   // 5.12.: prvá polsekunda nikdy nestojí (rýchly odjazd kamery), tam sa divák rozhoduje
  if(mode==0)k*=1+.16*e;else if(mode==1)tx+=e*160;else if(mode==2)ty+=e*160;else if(mode==3)k*=1-.1*e;
  g.save();g.translate(fx+tx,fy+ty);g.scale(k,k);g.rotate(Math.sin(t*.7)*.005+(mode==1?e*.03:0));g.translate(-fx,-fy);
- DEFER=[];try{s.draw(lt,d,t)}catch(err){try{g.setTransform(1,0,0,1,0,0);fallback(i,lt,d,t)}catch(e2){}const m='shot '+(i+1)+' at '+t.toFixed(2)+'s: '+err.message;if(ERRS.length<12&&!ERRS.includes(m))ERRS.push(m)}
+ DEFER=[];if(i==0)hook(t);try{s.draw(lt,d,t)}catch(err){try{g.setTransform(1,0,0,1,0,0);fallback(i,lt,d,t)}catch(e2){}const m='shot '+(i+1)+' at '+t.toFixed(2)+'s: '+err.message;if(ERRS.length<12&&!ERRS.includes(m))ERRS.push(m)}
  g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);g.shadowBlur=0;bokeh(t);flushLabels();if(i>0&&p<1){g.save();g.globalAlpha=(1-p)*.5;speedLines(t*3,.5,i%2);g.restore()}
  const fl=Math.max(i>0?e*e*.3:0,out*.28);if(fl>0){g.fillStyle=`rgba(255,244,225,${fl})`;g.fillRect(0,0,W,H)}return i}
 function bokeh(t){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const x=((rnd(i+40)*(W+400)+t*(30+rnd(i)*50))%(W+400))-200,y=rnd(i+50)*H*.8+Math.sin(t*.6+i)*40,r=60+rnd(i+60)*90;glow(x,y,r,'rgba(255,255,255,.09)')}g.restore()}
 // náhradný záber (keď kresba od AI spadne): kľúčové slová vety ako veľký pohyblivý nápis, nikdy prázdny obraz
 function fallback(i,lt,d,t){bgGrid(t);const s=SHOTS[i],ws=WORDS.filter(w=>w.s>=s.a-.05&&w.s<s.b).filter(w=>w.w.replace(/\W/g,'').length>3||/\d/.test(w.w)).slice(0,4);glow(W/2,MIDY,500,ACC,.25+.1*Math.sin(t*3));
  ws.forEach((w,k)=>{const p=ph(lt,w.s-s.a,w.s-s.a+.25);if(p>0)txt(w.w.replace(/[.,:;!?]/g,'').toUpperCase(),W/2+(k%2?60:-60)*(1-E(p)),MIDY-(ws.length-1)*(WIDE?70:95)+k*(WIDE?140:190),WIDE?120:170,{c:k%2?ACC:'#fff',st:26,a:p})})}
-let SHOTS=[],ACC='#FF6B00',LOGO=null;
+let SHOTS=[],ACC='#FF6B00',LOGO=null,HOOKTXT='';
+// háčik (5.12.2026): 2-4 slová hore v prvých ~1,8 s (AI ich dá ako const HOOK). Kreslí sa ako prvý nápis, ostatné nápisy mu uhnú.
+function hook(t){if(!HOOKTXT||WIDE||NOTXT||t>2)return;const p=ph(t,0,.16),a=1-ph(t,1.7,2);if(a<=0)return;const m=g.getTransform();g.setTransform(1,0,0,1,0,0);const al=g.globalAlpha;g.globalAlpha=a;
+ stamp(HOOKTXT,W/2,300,118,'#fff',Math.max(.35,p),-.025);g.globalAlpha=al;g.setTransform(m)}
+// Pohyb v záberoch (5.12.2026, kontrola bez AI): kresba záberu bez kamery a titulkov v krokoch 0,4 s, koľko obrazu sa zmenilo.
+// Vráti {číslo záberu od 1: dôvod} pre zábery i0..i1-1, kde obraz stojí (na začiatku, alebo dlhšie ako ~1,6 s v kuse).
+window.kinoMotion=(i0,i1)=>{const out={},w=54,h=WIDE?30:96,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true}),y1=Math.round(h*(WIDE?.78:.7));
+ const snap=(s,lt,d)=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);g.save();DEFER=[];try{s.draw(lt,d,s.a+lt)}catch(e){}g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';try{flushLabels()}catch(e){DEFER=null}
+  x.drawImage(cv,0,0,w,h);return x.getImageData(0,0,w,y1).data};
+ const diff=(a,b)=>{let n=0;for(let k=0;k<a.length;k+=4)if(Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])>60)n++;return n/(a.length/4)};
+ for(let i=i0;i<Math.min(i1,SHOTS.length);i++){const s=SHOTS[i],d=Math.max(.2,Math.min(s.b,TOTAL)-s.a);if(s.fb||d<.9)continue;let prev=snap(s,.03,d),run=0,worst=0,from=0,first=null,T=.03;
+  for(let lt=.43;lt<d-.02;lt+=.4){const cur=snap(s,lt,d),f=diff(prev,cur);if(first===null)first=f;if(f<.02){if(!run)from=T;run+=lt-T;if(run>worst)worst=run}else run=0;prev=cur;T=lt}
+  const why=[];if(i==0&&first!==null&&first<.05)why.push('the FIRST shot of the video must grab the eye: almost nothing moves in the first 0.4 s (let the hero already be in fast motion at 0.0 s: flying in, falling, spinning, growing)');
+  if(worst>=1.55)why.push('the picture stands still for '+worst.toFixed(1)+' s (from about '+from.toFixed(1)+' s): add a new event every second (things enter, break, fill, count, change colour) and keep the hero itself moving');
+  if(window.MOTDBG)window.MOTDBG.push([i+1,first,worst]);if(why.length)out[i-i0+1]=why.join('; ')}
+ frame(0);return out};
 function frame(t){if(g.reset)g.reset();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);if(!SHOTS.length)return;
  runShots(t,SHOTS);vignette(.3);capStrip();if(!window.NOCAP){captions(t,WORDS,ACC);bar(t,TOTAL,ACC)}grain(t);if(LOGO)try{g.globalAlpha=.95;g.drawImage(LOGO,36,WIDE?30:60,LOGO.width*((WIDE?70:96)/LOGO.height),WIDE?70:96);g.globalAlpha=1}catch(e){}}
 window.renderAt=frame;window.ovl=()=>({bad:ERRS.slice(),zones:{}});

@@ -1515,6 +1515,13 @@ def _capture(job):
                     raise RuntimeError("ffmpeg: " + err[-400:])
             if job.get("sheet") and sheet:
                 _contact_sheet(sheet, wide, job["sheet"], job.get("sheet_from", 0))
+            if job.get("motion"):   # kino: kde obraz stojí (meria stránka sama, bez AI)
+                try:
+                    m = pg.evaluate("([a,b])=>window.kinoMotion?window.kinoMotion(a,b):{}", list(job["motion"]))
+                    if m:
+                        over["motion"] = m
+                except Exception as e:
+                    print("kino: meranie pohybu:", e)
         finally:
             if proc and proc.poll() is None:
                 proc.kill()
