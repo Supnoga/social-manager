@@ -37,7 +37,7 @@ const SHOTS=[
  {fx:{CX},fy:{CY},draw(lt,d,t){ ... }},   // shot 1
  ...
 ];
-Exactly one entry per shot of the SHOT LIST, in the same order. The engine sets the times.
+Exactly one entry per shot of the SHOT LIST, in the same order. The engine sets the times.{HOOKRULE}
 - lt = seconds since this shot started, d = its length, t = global time (use t for endless motion: flicker, waves, spinning).
 - fx,fy = the point the camera pushes towards (the most important thing in the shot). Optional z = extra zoom 1.0-1.3.
 
@@ -45,9 +45,9 @@ RULES
 1. Everything is a pure function of time. No Math.random (use rnd(i)), no Date, no state kept between frames, no while loops, no DOM, no window, no network, no images.
 2. Every draw() starts with a PLACE that covers the whole frame: one of the ready environments below (bgCity, bgNature, bgSea, bgFactory, bgLab, bgHome, bgStorm, bgStadium, bgStudio, bgSky, bgSpace, bgRoom) or your own. Choose the place that fits the sentence; change the place from shot to shot; at least half of the shots must be bright and colourful (not dark). Use bgStudio(t,color) with different colours for things with no natural place (money, numbers, comparisons).
 3. FILL THE FRAME: {SUBJECT}. Things stand ON the ground line of the place (the y you pass to the environment, default {FLOOR}), they do not float. Captions occupy {CAPS}: draw nothing important there. Build depth: place, far things small, the main thing big in front, effects (glow, smoke, sparks) on top. The picture must still look full when paused at any moment.
-4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something must already move in the first 0.3 s of every shot and something new must happen at least every 1.5 s. Things enter with motion (drop in, slide, grow with EB) instead of just being there.
-5. On-screen words: stamps of 1-3 short words, at most 2 visible at once, placed in free space (not over the subject). A number the voice says appears big (counter or stamp) exactly on that word. Text is in the language of the voice.
-6. Two consecutive shots must look clearly different (other subject, scale or background). When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
+4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something big must already move at lt=0 of every shot (never start from a still picture that waits for the first word) and something new must happen at least every second; the hero itself keeps moving the whole shot (bobbing, turning, shaking, driving, breathing), not only the background. This is measured automatically: a shot whose picture stands still gets rejected. Things enter with motion (drop in, slide, grow with EB) instead of just being there.
+5. On-screen words: stamps of 1-3 short words, at most 2 visible at once, placed in free space (not over the subject). A number the voice says appears big (counter or stamp) exactly on that word, and it is exactly that number: never show a number the voice does not say in this shot. Text is in the language of the voice.
+6. Two consecutive shots must look clearly different (other subject, scale or background). SCALE RHYTHM: at least every third shot is a CLOSE-UP where the hero or its key detail fills 80-100 % of the frame width (it may run past the frame edges on purpose); never three medium or wide shots in a row. When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
 7. Prefer the ready-made THINGS below (they look good) and combine them into a scene; draw anything else yourself with paths, gradients and glow (metal = hgrad of greys, glass = pale fill + white outline). Check proportions: parts must touch and line up.
 8. Use ACC (channel colour) for highlights. Keep the code compact: about 60-130 lines, long lines are fine.
 
@@ -68,16 +68,17 @@ globe(x,y,r,t) Earth (centre) | sun(x,y,r,t) (centre) | mol(x,y,r,color) ball | 
 """
 
 FMT = {False: {"FORMAT": "vertical short", "CW": "1080", "CH": "1920", "CX": "540", "CY": "800", "FLOOR": "1330",
-               "SUBJECT": "the main thing is 600-950 px wide and the whole scene uses the area from y=200 down to y=1330 and from x=60 to x=1020", "CAPS": "y=1380-1620"},
+               "SUBJECT": "the main thing is 600-950 px wide and the whole scene uses the area from y=200 down to y=1330 and from x=60 to x=1020 (the top third is never just empty sky: the hero, a second thing or a big label reaches into it)", "CAPS": "y=1380-1620",
+               "HOOKRULE": "\nFIRST SECOND: before the helper functions write const HOOK='...'; = 2-4 words in the voice language that make a stranger stop scrolling (the paradox or question of the title, e.g. 'STEEL FLOATS?'); the engine shows it big at the top (y=220-380) during the first 1.8 s, so keep that band free of your own labels in shot 1. Shot 1 opens ON the most dramatic moment: at lt=0 the hero is already big (700+ px), in fast motion and in its extreme state."},
        True: {"FORMAT": "landscape long-form", "CW": "1920", "CH": "1080", "CX": "960", "CY": "450", "FLOOR": "800",
               "SUBJECT": "the scene uses the full width from x=100 to x=1820 and from y=80 down to y=800, the main thing 500-700 px tall",
-              "CAPS": "y=860-1040"}}
+              "CAPS": "y=860-1040", "HOOKRULE": ""}}
 
 
 # Vzor kvality (5.12.2026): čo je dobrý a zlý záber. Ide do zadania kresliarovi aj kontrolórovi hotového obrazu.
 QUALITY = """QUALITY BAR (a frame is judged when paused at 70 % of its shot)
 GOOD frame: a bright, colourful real place fills the whole frame; ONE big hero (the thing the voice names) stands on the ground in the middle third, clearly recognisable in half a second even as a tiny thumbnail; 2-3 depth layers; a short label or big number sits in free space next to the thing it describes; strong contrast between hero and background; the frame differs clearly from its neighbours.
-BAD frame (each of these got earlier videos rejected): mostly black or one flat colour with a small object; the hero is tiny, cut off by the frame edge or hidden behind text; text cut off at the edge, overlapping another text or covering the hero; a shape nobody can name (blob, ring, rectangle) instead of the real thing; things floating in the air; a person drawn as sticks; the picture does not show what the words of the shot say; two neighbouring frames that look the same; a slide that is only text or only a chart.
+BAD frame (each of these got earlier videos rejected): mostly black or one flat colour with a small object; the hero is tiny (under a third of the frame width) or hidden behind text, or the top third of the frame is empty; text cut off at the edge, overlapping another text or covering the hero; a shape nobody can name (blob, ring, rectangle) instead of the real thing; things floating in the air; a person drawn as sticks; the picture does not show what the words of the shot say; two neighbouring frames that look the same; a slide that is only text or only a chart.
 """
 
 
@@ -181,7 +182,8 @@ def prompt(s, pl, channel="", acc="#FF6B00", wide=False, part=None, board=""):
             + ("\n\nSTORYBOARD FROM THE DIRECTOR. This is your brief: draw EVERY line of it (place, background, hero with its exact look and size, "
                "details, every timeline event at its time, text, camera as fx/fy/z). Do not simplify it and do not replace things with simpler symbols. "
                "Ignore the 60-130 line limit of rule 8: write as much code as the storyboard needs (usually 25-60 lines per shot), "
-               "with your own helper functions for every object that is not a ready-made THING.\n" + board if board else "")
+               "with your own helper functions for every object that is not a ready-made THING."
+               + ("" if wide else " Use the director's HOOK TEXT as const HOOK.") + "\n" + board if board else "")
             + (THUMB_CODE if wide and (not part or part[0] == 0) else "")
             + f"\n\nWrite the code now: helper functions, then const SHOTS=[...] with exactly {len(pl)} entries.")
 
@@ -210,7 +212,10 @@ WHAT MAKES A SHOT GOOD
 - Numbers and names the voice says appear as big text exactly on that word, next to the thing they describe (measuring line, price tag, gauge, sign), never floating alone.
 - Each shot has its own camera idea: push in on the hero, slow pan following a moving thing, pull back to reveal scale, low angle looking up, close-up of a detail, top-down map. Two neighbouring shots never share the same place, scale AND colour mood.
 - The video has a visual thread: one recurring character or object the viewer follows from the first shot to the last, and a colour arc (for example calm blue -> danger red -> relief green).
-- The first shot is the hook: the most dramatic, surprising picture of the whole video, readable in half a second. The last shot is the payoff of that same picture.
+- The first shot is the hook: the most dramatic, surprising picture of the whole video, readable in half a second, and it starts IN the action: at 0.00 s the hero is already big, in fast motion and in its extreme state (no calm establishing view, no waiting for the first word). The last shot is the payoff of that same picture.
+- SCALE RHYTHM: wide, medium and close-up shots alternate. At least every third shot is a CLOSE-UP: the hero or its key detail fills 80-100 % of the frame width and may run past the frame edges. Never three medium or wide shots in a row, never a small hero in the middle with empty sky above it.
+- NOTHING STANDS STILL: besides the events on key words, the hero itself moves during the whole shot (drives, spins, shakes, breathes, sways) and a new event happens at least every second. The TIMELINE of a 3 s shot has at least 4 entries.
+- A number shown on screen is exactly the number the voice says in that shot.
 
 READY-MADE ASSETS the animator has (prefer them, combine them, and describe anything else you need in shapes and colours)
 Places: city skyline with street (day/night), nature with hills and mountains, sea with horizon (day/night), factory hall, bright laboratory, home room with window, storm sky with rain, stadium with crowd, coloured studio backdrop, open sky, space with stars, dark tiled room, technical blueprint grid.
@@ -218,7 +223,7 @@ Things: person (stand, walk, run, cheer, point, sit, think), crowd, house, bank,
 Effects: clouds/steam, smoke, embers, flame, jet plume, sparks, impact rays, explosion, speed lines, lightning, rain, glow, camera shake.
 
 OUTPUT FORMAT (plain text, exactly this block for EVERY shot of the shot list, in order, nothing skipped or merged)
-VIDEO THREAD: recurring character/object, colour arc, overall look (3 lines, once at the top)
+VIDEO THREAD: recurring character/object, colour arc, overall look (3 lines, once at the top){HOOKLINE}
 SHOT n | a.aa-b.bb s | "the words of the shot"
 IDEA: the one picture that proves this sentence (one sentence)
 PLACE: environment, time of day, 2-3 main colours (hex), light source
@@ -227,7 +232,7 @@ HERO: what it is, exact look (shape, colours, parts), size and position in the f
 FOREGROUND/DETAILS: 3-5 small living details
 TIMELINE: 0.00 ... | word@time ... | word@time ...  (every key word of the shot gets an event: something enters, breaks, fills, counts, changes colour; give seconds inside the shot)
 TEXT: on-screen words or number (1-3 words, in the voice language), where, on which word; or "none"
-CAMERA: start framing -> end framing, what it follows, zoom
+CAMERA: WIDE, MEDIUM or CLOSE-UP + start framing -> end framing, what it follows, zoom
 CHANGE: how this shot differs from the previous one and what carries over
 
 Be concrete and visual in every line (never "something relevant", "appropriate icon", "a graphic of"). Use the times of the SHOT LIST for the TIMELINE. Captions occupy {CAPS}, keep the hero out of that band.
@@ -292,6 +297,8 @@ def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
     txt = DIRECTOR
     for k in ("FORMAT", "CW", "CH", "CAPS"):
         txt = txt.replace("{" + k + "}", f[k])
+    txt = txt.replace("{HOOKLINE}", "" if wide else "\nHOOK TEXT: 2-4 words in the voice language, shown big at the top during the first 1.8 s, that make a stranger stop scrolling "
+                      "(the paradox or question of the title, e.g. STEEL FLOATS?)")
     sty = channel_style(channel) if db.get_setting("kino_styles", True) else ""
     p = (txt + "\n" + SHOT_RECIPES + "\n"
          + ("\nHOUSE STYLE OF THIS CHANNEL (keep the whole video in it, inside the rules above):\n" + sty + "\n" if sty else "")
@@ -353,9 +360,9 @@ def page(codes, pl, words, total, acc, logo=None, font=None, wide=False, cuts=No
     cuts = cuts or [(0, len(pl))]
     fcss = explainer._font_face("BrandF", font)
     js = lambda x: json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
-    boot = ("const CODES=" + js([None if c is None else c + "\n;if(typeof THUMB=='function')SHOTS.thumb=THUMB;return SHOTS;" for c in codes]) + ",CUTS=" + js([list(c) for c in cuts]) + ",P=PLAN;"
+    boot = ("const CODES=" + js([None if c is None else c + "\n;if(typeof THUMB=='function')SHOTS.thumb=THUMB;if(typeof HOOK=='string')SHOTS.hook=HOOK;return SHOTS;" for c in codes]) + ",CUTS=" + js([list(c) for c in cuts]) + ",P=PLAN;"
             "CODES.forEach((c,k)=>{const [i0,i1]=CUTS[k];let S=[];if(c!=null){try{S=new Function(c)();"
-            "if(S&&S.thumb&&!THUMBFN)THUMBFN=S.thumb;if(!Array.isArray(S)||S.length<i1-i0){ERRS.push('expected '+(i1-i0)+' shots in SHOTS, got '+(S&&S.length));S=Array.isArray(S)?S:[]}}"
+            "if(S&&S.thumb&&!THUMBFN)THUMBFN=S.thumb;if(k==0&&S&&S.hook&&!HOOKTXT)HOOKTXT=String(S.hook).toUpperCase().slice(0,30);if(!Array.isArray(S)||S.length<i1-i0){ERRS.push('expected '+(i1-i0)+' shots in SHOTS, got '+(S&&S.length));S=Array.isArray(S)?S:[]}}"
             "catch(e){ERRS.push('code does not run: '+e.message);S=[]}}"
             "for(let i=i0;i<i1;i++){const s=S[i-i0]||{fb:1};SHOTS.push(Object.assign({},s,{a:P[i][0],b:P[i][1],"
             "draw:s.fb?(lt,d,t)=>fallback(i,lt,d,t):typeof s.draw=='function'?s.draw:()=>{throw new Error('draw() missing')}}))}});"
@@ -401,10 +408,11 @@ def _problems(pl, cover, over):
     return out
 
 
-def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=None):
+def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=None, still=None):
     """Skúška kódu jednej kapitoly bez skladania videa (pár snímok z každého záberu). Vráti zoznam chýb.
     sheet = cesta, kam uložiť prehľad snímok (jedna z každého záberu) pre kontrolu obrazu AI.
-    shots = množina, do ktorej sa doplnia čísla záberov s chybou (od 1 v rámci kapitoly); pri chybe celého kódu ostane prázdna."""
+    shots = množina, do ktorej sa doplnia čísla záberov s chybou (od 1 v rámci kapitoly); pri chybe celého kódu ostane prázdna.
+    still = slovník, do ktorého sa doplnia zábery, kde obraz stojí (meranie pohybu bez AI, 5.12.2026)."""
     from . import explainer
     errs = static_errors(code)
     if errs:
@@ -414,8 +422,13 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
     job = _job(html, pl, total, 30, wide=wide, only=cut)
     if sheet:
         job.update(sheet=str(sheet), sheet_from=cut[0])
+    if still is not None:
+        job["motion"] = [cut[0], cut[1]]
     with explainer._lock:
         cover, over = explainer.capture_job(job)
+    mot = (over or {}).pop("motion", None) or {}   # {číslo záberu v kapitole: prečo obraz stojí}; nie je to chyba, len podnet na prekreslenie
+    if still is not None:
+        still.update({int(k): str(v) for k, v in mot.items()})
     errs = _problems(pl, cover, over)
     if shots is not None and errs:
         broken = any("code does not run" in e or "expected " in e or "draw() missing" in e for e in errs) or not (cover or over)
@@ -427,8 +440,10 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
 
 def _write(s, pl, words, total, acc, channel, wide, cut, part):
     """Jedna kapitola: kód od AI s kontrolou a najviac 2 opravami. None = nepodarilo sa."""
-    model = db.get_setting("kino_model", "") or None
+    # 5.12.: kreslenie zjedlo ~70 % limitu; kino_draw_model = lacnejší model len na kreslenie (režisér ostáva na kino_model)
+    model = db.get_setting("kino_draw_model", "") or db.get_setting("kino_model", "") or None
     effort = db.get_setting("kino_effort", "low") or "low"   # 3.12.: pri „medium“ išlo 80 % výstupu na premýšľanie
+    want_motion = bool(db.get_setting("kino_motion", True))
     sub = pl[cut[0]:cut[1]]
     board = ""
     only = db.get_setting("kino_storyboard_projects", []) or []   # prázdne = režisér pre všetky kanály
@@ -439,10 +454,10 @@ def _write(s, pl, words, total, acc, channel, wide, cut, part):
     ask = lambda txt, why: clean(ai.ask(txt, why, kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=tmo))
     code = ask(p0, "kino")
     for attempt in range(3):
-        bad = set()
-        errs = test(code, pl, words, total, acc, wide, cut, shots=bad)
+        bad, still = set(), ({} if want_motion else None)
+        errs = test(code, pl, words, total, acc, wide, cut, shots=bad, still=still)
         if not errs:
-            return _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask)
+            return _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask, still or {})
         print(f"kino: scenár {s['id']}, zábery {cut[0] + 1}-{cut[1]}, pokus {attempt + 1}:", "; ".join(errs)[:300])
         if attempt == 2:
             break
@@ -496,17 +511,35 @@ REVIEW_SYSTEM = ("You are a strict art director checking frames of an animated e
                  "Answer ONLY with JSON.")
 
 
-def _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask):
+def _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask, still=None):
     """AI pozrie jednu snímku z každého záberu (jeden obrázok) a zlé zábery sa prekreslia (najviac kino_review_max).
+    still = zábery, kde obraz stojí (zmerané bez AI): prekreslia sa v tej istej oprave, aj keď je kontrola AI vypnutá.
     Keď čokoľvek zlyhá, ostane pôvodný kód, ktorý už prešiel kontrolou."""
-    if not db.get_setting("kino_review", True) or (wide and not db.get_setting("kino_review_long", False)):
+    still = dict(sorted((still or {}).items())[:int(db.get_setting("kino_motion_max", 4) or 4)]) if not wide or db.get_setting("kino_review_long", False) else {}
+    res = None
+    if db.get_setting("kino_review", True) and not (wide and not db.get_setting("kino_review_long", False)):
+        res = _look(code, s, pl, sub, words, total, acc, wide, cut)
+    bad = [b for b in (res or {}).get("bad", []) if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(sub)]
+    bad = [b for b in bad[:int(db.get_setting("kino_review_max", 4) or 4)] if int(b["shot"]) not in still]
+    if not bad and not still:
         return code
+    nums = sorted({int(b["shot"]) for b in bad} | set(still))
+    print(f"kino: scenár {s['id']}, prekresľujem zábery", nums, "(stojaci obraz:", sorted(still), ")")
+    why = [f"shot {k}: {w}" for k, w in still.items()] + [f"shot {b['shot']}: {b.get('why', '')}" for b in bad]
+    fixed = _patch(code, p0, nums, why, ask, 9)
+    if fixed and not test(fixed, pl, words, total, acc, wide, cut):
+        return fixed
+    return code
+
+
+def _look(code, s, pl, sub, words, total, acc, wide, cut):
+    """Kontrola hotového obrazu AI: vráti {"bad": [...]} alebo None."""
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         sheet = Path(d) / "zabery.jpg"
         try:
             if test(code, pl, words, total, acc, wide, cut, sheet=sheet) or not sheet.exists():
-                return code
+                return None
             ask_txt = (QUALITY + "\nThe image shows one frame of every shot of a " + ("landscape" if wide else "vertical")
                        + " video, numbered in the yellow corner. The word captions near the bottom belong to the video and are fine. "
                        "The words the voice says during each shot:\n"
@@ -517,16 +550,8 @@ def _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask):
                          model=db.get_setting("kino_review_model", "") or db.get_setting("kino_model", "") or None, effort="low", timeout=600)
         except Exception as e:
             print("kino: kontrola obrazu zlyhala:", e)
-            return code
-    bad = [b for b in (res or {}).get("bad", []) if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(sub)]
-    bad = bad[:int(db.get_setting("kino_review_max", 4) or 4)]
-    if not bad:
-        return code
-    print(f"kino: scenár {s['id']}, kontrola obrazu, prekresľujem zábery", [int(b["shot"]) for b in bad])
-    fixed = _patch(code, p0, sorted({int(b["shot"]) for b in bad}), [f"shot {b['shot']}: {b.get('why', '')}" for b in bad], ask, 9)
-    if fixed and not test(fixed, pl, words, total, acc, wide, cut):
-        return fixed
-    return code
+            return None
+    return res if isinstance(res, dict) else None
 
 
 def codes_for(s, pl, words, total, acc, channel="", wide=False):

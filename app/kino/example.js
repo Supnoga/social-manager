@@ -1,4 +1,5 @@
 // Example: 'A Teaspoon of Water Becomes 8 Liters' (voice 24 s). Own helpers first, then SHOTS.
+const HOOK='8 LITERS?';
 const BLUE='#3fb4ff';
 function spoon(x,y,s,water=1,t=0){g.save();g.translate(x,y);g.scale(s,s);g.strokeStyle='#e9eef2';g.lineWidth=7;g.lineJoin='round';
  g.fillStyle=hgrad(-200,420,[[0,'#aeb8c0'],[1,'#6f7a83']]);g.beginPath();g.moveTo(120,-8);g.lineTo(470,-34);g.quadraticCurveTo(500,-20,470,-4);g.lineTo(120,24);g.closePath();g.fill();g.stroke();
