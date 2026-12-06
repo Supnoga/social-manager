@@ -262,7 +262,10 @@ FULL = {"en": "Watch the full video", "sk": "Celé video", "cs": "Celé video", 
 
 
 def full_video_line(video, account):
-    """Short vyrobený z dlhého videa: prvý riadok popisu je odkaz na celé video (ak už je na tomto kanáli)."""
+    """Short vyrobený z dlhého videa: prvý riadok popisu bol odkaz na celé video. Recept 6.12.: v Shorts je neklikateľný
+    a „Watch the full video“ sa nepoužíva -> vypnuté (nastavenie short_full_link = true ho vráti)."""
+    if not db.get_setting("short_full_link", False):
+        return ""
     try:
         r = db.one("""SELECT COALESCE(NULLIF(p.external_id,''), p.stash_id) external_id FROM scripts s JOIN ideas i ON i.id=s.idea_id JOIN scripts ps ON ps.idea_id=i.parent_id
                       JOIN videos pv ON pv.script_id=ps.id JOIN posts p ON p.video_id=pv.id

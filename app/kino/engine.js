@@ -92,14 +92,16 @@ function box3(x,y,w,h,col,d=40){g.fillStyle=col;g.fillRect(x,y,w,h);g.fillStyle=
 function wheel(x,y,r,a,col='#2a3138'){g.save();g.translate(x,y);g.fillStyle=col;g.strokeStyle='#c9d3db';g.lineWidth=r*.07;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();g.rotate(a);for(let i=0;i<4;i++){g.rotate(Math.PI/2);g.fillStyle='rgba(255,255,255,.22)';g.fillRect(-r*.05,0,r*.1,r*.9)}g.fillStyle='#c9d3db';g.beginPath();g.arc(0,0,r*.14,0,7);g.fill();g.restore()}
 // ---- titulky: 1–3 slová, veľké, práve hovorené slovo farbou kanála
 function chunks(words){const out=[];let cur=[];words.forEach((w,i)=>{cur.push(w);const end=/[.,:?!…]$/.test(w.w),nx=words[i+1];
- if(cur.length>=(WIDE?5:3)||end||(nx&&nx.s-w.e>.25)||cur.map(x=>x.w).join(' ').length>(WIDE?26:14)){out.push(cur);cur=[]}});if(cur.length)out.push(cur);
+ if(cur.length>=(WIDE?5:2)||end||(nx&&nx.s-w.e>.25)||cur.map(x=>x.w).join(' ').length>(WIDE?26:13)){out.push(cur);cur=[]}});if(cur.length)out.push(cur);
  return out.map((c,i)=>({w:c,s:c[0].s,e:(out[i+1]?out[i+1][0].s:c[c.length-1].e+.4)}))}
 let CH=null;
+// recept 6.12.: práve hovorené slovo musí mať kontrast aspoň 4,5:1 voči čiernemu obrysu, inak žltá
+function capColor(c){const m=String(c||'').match(/^#?([0-9a-f]{6})$/i);if(!m)return '#FFD60A';const v=[0,2,4].map(k=>{const x=parseInt(m[1].substr(k,2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)}),L=.2126*v[0]+.7152*v[1]+.0722*v[2];return (L+.05)/.05>=4.5?'#'+m[1]:'#FFD60A'}
 function captions(t,words,acc,y=CAPY){CH=CH||chunks(words);const c=CH.find(c=>t>=c.s-.03&&t<c.e);if(!c)return;
- g.save();let px=WIDE?74:104;g.font=F(px,900);const str=c.w.map(x=>x.w.toUpperCase());let tw=g.measureText(str.join(' ')).width;if(tw>W-180){px*=(W-180)/tw;g.font=F(px,900);tw=g.measureText(str.join(' ')).width}
- const pop=EB(ph(t,c.s-.03,c.s+.12));g.translate(W/2,y);g.scale(.86+.14*pop,.86+.14*pop);let x=-tw/2;const sp=g.measureText(' ').width;
+ g.save();let px=WIDE?74:76;g.font=F(px,900);const str=c.w.map(x=>x.w.toUpperCase()),MW=WIDE?W-180:780;let tw=g.measureText(str.join(' ')).width;if(tw>MW){px*=MW/tw;g.font=F(px,900);tw=g.measureText(str.join(' ')).width}
+ g.translate(W/2,y);let x=-tw/2;const hot=capColor(acc);const sp=g.measureText(' ').width;
  str.forEach((s,i)=>{const w=g.measureText(s).width,on=t>=c.w[i].s-.03,cur=on&&(i==c.w.length-1||t<c.w[i+1].s-.03);g.lineJoin='round';g.lineWidth=px*.2;g.strokeStyle='#000';g.textAlign='center';g.textBaseline='middle';
-  g.strokeText(s,x+w/2,0);g.fillStyle=cur?acc:on?'#fff':'rgba(255,255,255,.55)';g.fillText(s,x+w/2,0);x+=w+sp});g.restore()}
+  g.strokeText(s,x+w/2,0);g.fillStyle=cur?hot:on?'#fff':'rgba(255,255,255,.55)';g.fillText(s,x+w/2,0);x+=w+sp});g.restore()}
 function capStrip(y=CAPY){const h=WIDE?110:170;g.fillStyle=vgrad(y-h,y+h,[[0,'rgba(0,0,0,0)'],[.5,'rgba(0,0,0,.5)'],[1,'rgba(0,0,0,0)']]);g.fillRect(0,y-h,W,h*2)}
 function bar(t,total,acc){g.fillStyle='rgba(255,255,255,.12)';g.fillRect(0,H-10,W,10);g.fillStyle=acc;g.fillRect(0,H-10,W*cl(t/total),10)}
 function grain(t){g.save();g.globalAlpha=.05;const f=Math.floor(t*24);for(let i=0;i<260;i++){g.fillStyle=rnd(i+f*.37)<.5?'#fff':'#000';g.fillRect(rnd(i*3.1+f)*W,rnd(i*7.7+f)*H,2,2)}g.restore()}
@@ -108,21 +110,21 @@ function runShots(t,shots){let i=shots.findIndex(s=>t<s.b);if(i<0)i=shots.length
  const p=ph(t,s.a,s.a+.28),e=1-E(p),out=i<shots.length-1?Math.pow(ph(t,s.b-.2,s.b),2):0,mode=i==0?-1:i%4;
  // 6.12.2026: dlhší záber sa sám „prestrihne“ na iný uhol (bližšie a bokom, potom späť), aby sa obraz menil najneskôr každých ~2,5 s
  const sg=subCuts(s.a,Math.min(s.b,TOTAL)),si=sg.length?sg.filter(x=>t>=x).length:0,st=si?sg[si-1]:s.a,e2=si?1-E(ph(t,st,st+.22)):0,ZS=[1,1.3,1.1,1.38,1.16],side=si%2?1:-1;
- const n=sg.length?0:Math.floor(lt/1.4),punch=n<1?0:.055*(Math.min(n,4)-1+E(ph(lt,n*1.4,n*1.4+.09)));
+ const n=0,punch=0;   // recept 6.12.: pravidelné skoky každých 1,4 s zrušené (metronóm)
  let k=(s.z||1)*(1+.045*lt/d+punch)*(1+.24*out)*ZS[si%5]*(1+.1*e2),tx=Math.sin(t*.9)*6+(n%2?1:-1)*punch*(WIDE?260:160)+(si?side*(WIDE?150:90)*(ZS[si%5]-1)*2+side*e2*90:0),ty=Math.cos(t*.7)*6-(si?(ZS[si%5]-1)*(WIDE?60:120):0);
  if(i==0)k*=1+.2*(1-E(ph(t,0,.5)));   // 5.12.: prvá polsekunda nikdy nestojí (rýchly odjazd kamery), tam sa divák rozhoduje
  if(mode==0)k*=1+.16*e;else if(mode==1)tx+=e*160;else if(mode==2)ty+=e*160;else if(mode==3)k*=1-.1*e;
  g.save();g.translate(fx+tx,fy+ty);g.scale(k,k);g.rotate(Math.sin(t*.7)*.005+(mode==1?e*.03:0));g.translate(-fx,-fy);
- DEFER=[];if(i==0)hook(t);try{s.draw(lt,d,t)}catch(err){try{g.setTransform(1,0,0,1,0,0);fallback(i,lt,d,t)}catch(e2){}const m='shot '+(i+1)+' at '+t.toFixed(2)+'s: '+err.message;if(ERRS.length<12&&!ERRS.includes(m))ERRS.push(m)}
- g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);g.shadowBlur=0;bokeh(t);flushLabels();if(i>0&&p<1){g.save();g.globalAlpha=(1-p)*.5;speedLines(t*3,.5,i%2);g.restore()}
- const fl=Math.max(i>0?e*e*.3:0,out*.28,e2*e2*.26);if(fl>0){g.fillStyle=`rgba(255,244,225,${fl})`;g.fillRect(0,0,W,H)}return i}
+ DEFER=[];try{s.draw(lt,d,t)}catch(err){try{g.setTransform(1,0,0,1,0,0);fallback(i,lt,d,t)}catch(e2){}const m='shot '+(i+1)+' at '+t.toFixed(2)+'s: '+err.message;if(ERRS.length<12&&!ERRS.includes(m))ERRS.push(m)}
+ g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);g.shadowBlur=0;bokeh(t);flushLabels();if(i>0&&p<1&&i%4==1){g.save();g.globalAlpha=(1-p)*.5;speedLines(t*3,.5,i%2);g.restore()}   // pohybový prechod len na ~25 % strihov
+ return i}
 function bokeh(t){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const x=((rnd(i+40)*(W+400)+t*(30+rnd(i)*50))%(W+400))-200,y=rnd(i+50)*H*.8+Math.sin(t*.6+i)*40,r=60+rnd(i+60)*90;glow(x,y,r,'rgba(255,255,255,.09)')}g.restore()}
 // náhradný záber (keď kresba od AI spadne): kľúčové slová vety ako veľký pohyblivý nápis, nikdy prázdny obraz
 function fallback(i,lt,d,t){bgGrid(t);const s=SHOTS[i],ws=WORDS.filter(w=>w.s>=s.a-.05&&w.s<s.b).filter(w=>w.w.replace(/\W/g,'').length>3||/\d/.test(w.w)).slice(0,4);glow(W/2,MIDY,500,ACC,.25+.1*Math.sin(t*3));
  ws.forEach((w,k)=>{const p=ph(lt,w.s-s.a,w.s-s.a+.25);if(p>0)txt(w.w.replace(/[.,:;!?]/g,'').toUpperCase(),W/2+(k%2?60:-60)*(1-E(p)),MIDY-(ws.length-1)*(WIDE?70:95)+k*(WIDE?140:190),WIDE?120:170,{c:k%2?ACC:'#fff',st:26,a:p})})}
 let SHOTS=[],ACC='#FF6B00',LOGO=null,HOOKTXT='';
 // časy strihov vnútri záberu (rovnaký výpočet je v kino.py sub_cuts kvôli zvuku strihu)
-function subCuts(a,b){const d=b-a;if(!(d>3.1))return[];const n=Math.ceil(d/2.5),o=[];for(let k=1;k<n;k++)o.push(a+k*d/n);return o}
+function subCuts(a,b){if(WIDE)return[];const o=[];let s=a;if(a<.05&&b-a>1.8){o.push(1.1);s=1.1}const d=b-s;if(d>3.1){const n=Math.ceil(d/2.5);for(let k=1;k<n;k++)o.push(s+k*d/n)}return o}
 // háčik (5.12.2026): 2-4 slová hore v prvých ~1,8 s (AI ich dá ako const HOOK). Kreslí sa ako prvý nápis, ostatné nápisy mu uhnú.
 function hook(t){if(!HOOKTXT||WIDE||NOTXT||t>2)return;const p=ph(t,0,.16),a=1-ph(t,1.7,2);if(a<=0)return;const m=g.getTransform();g.setTransform(1,0,0,1,0,0);const al=g.globalAlpha;g.globalAlpha=a;
  stamp(HOOKTXT,W/2,300,118,'#fff',Math.max(.35,p),-.025);g.globalAlpha=al;g.setTransform(m)}
@@ -148,7 +150,7 @@ window.kinoMotion=(i0,i1)=>{const SP=spokenNums(),out={},w=54,h=WIDE?30:96,c=doc
   if(window.MOTDBG)window.MOTDBG.push([i+1,first,worst]);if(why.length)out[i-i0+1]=why.join('; ')}
  frame(0);return out};
 function frame(t){if(g.reset)g.reset();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);if(!SHOTS.length)return;
- runShots(t,SHOTS);vignette(.3);capStrip();if(!window.NOCAP){captions(t,WORDS,ACC);bar(t,TOTAL,ACC)}grain(t);if(LOGO)try{g.globalAlpha=.95;g.drawImage(LOGO,36,WIDE?30:60,LOGO.width*((WIDE?70:96)/LOGO.height),WIDE?70:96);g.globalAlpha=1}catch(e){}}
+ runShots(t,SHOTS);vignette(.3);if(!WIDE)capStrip();if(!window.NOCAP&&!WIDE)captions(t,WORDS,ACC);grain(t);if(LOGO)try{g.globalAlpha=.95;g.drawImage(LOGO,36,WIDE?30:60,LOGO.width*((WIDE?70:96)/LOGO.height),WIDE?70:96);g.globalAlpha=1}catch(e){}}
 window.renderAt=frame;window.ovl=()=>({bad:ERRS.slice(),zones:{}});
 // náhľad: záber bez titulkov + veľký krátky text
 // Náhľad: vlastná kresba THUMB od AI (jedna veľká vec vpravo), inak záber bez nápisov; text veľký vľavo, posledný riadok na pruhu vo farbe kanála.

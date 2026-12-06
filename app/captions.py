@@ -324,6 +324,14 @@ def _country_of(account, lang):
     return (languages.COUNTRIES.get(lang) or [""])[0]
 
 
+def _is_long(video):
+    try:
+        from . import crosslink
+        return crosslink.is_long(video)
+    except Exception:
+        return False
+
+
 def build(video, platform, account=None):
     """Vráti {"title", "text", "tags"} pre danú sieť. Bez AI."""
     pr = db.one("SELECT * FROM projects WHERE id=?", (video.get("project_id"),)) or {"id": 0, "name": ""}
@@ -343,18 +351,15 @@ def build(video, platform, account=None):
         title = _cut(re.sub(r"[<>]", "", k["title"] or hook or "Video"), 100)
         desc = k["desc"] or "\n\n".join(x for x in (hook, body) if x)
         # vzor popisu: čo sa divák dozvie, kapitoly (dlhé video), otázka, odber kanála, hľadané výrazy, 3 hashtagy
+        # recept 6.12.: bez riadku hľadaných fráz (pôsobí ako spam); Short = 1-2 vety + 3 hashtagy, dlhé = popis, kapitoly, otázka, odber
         parts = [desc]
         ch = chapters(video)
         if ch:
             parts.append(ch)
-        if q and q not in desc:
-            parts.append(q)
-        parts.append(_sub_line(video, account, lang))
-        if k["keywords"]:
-            low = desc.lower()
-            miss = [w for w in k["keywords"] if w.lower() not in low]
-            if miss:
-                parts.append(" · ".join(miss[:4]))
+        if ch or _is_long(video):
+            if q and q not in desc:
+                parts.append(q)
+            parts.append(_sub_line(video, account, lang))
         parts.append(" ".join(tags))
         text = "\n\n".join(p for p in parts if p)
     else:
@@ -375,7 +380,7 @@ def build(video, platform, account=None):
         title = _clean_banned(title, ban) or _cut(k["hook"], 100)
     yt_tags = []
     if platform == "youtube":
-        yt_tags = list(dict.fromkeys([w for w in k["keywords"]] + [t.lstrip("#") for t in tags]))
+        yt_tags = list(dict.fromkeys([w for w in k["keywords"]] + [t.lstrip("#") for t in tags]))[:5]  # recept: 3-5 tagov
         while len(",".join(yt_tags)) > 480:
             yt_tags.pop()
     return {"title": title, "text": text[:r["max"]], "tags": yt_tags}
