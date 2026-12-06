@@ -85,12 +85,10 @@ def long_for_short(account, video, before):
 
 
 def line(account, video, before, seed=0):
+    """Recept 6.12.: odkazy v popise a komentári Shorts sú od 8/2023 neklikateľné a komentár s odkazom vyzerá ako spam,
+    preto Short nedostane nič (most na dlhé video je len „Súvisiace video“ v Studiu). Dlhé video ďalej odkazuje na príbuzné dlhé."""
     if account and account.get("platform") == "youtube" and not is_long(video):
-        r = long_for_short(account, video, before)
-        if not r:
-            return ""
-        lab = FULL.get((video.get("lang") or "en")[:2], FULL["en"])
-        return f"{lab}: {r[0]} https://youtu.be/{r[1]}" if r[0] else f"{lab}: https://youtu.be/{r[1]}"
+        return ""
     r = pick(account, video, before, seed)
     if not r:
         return ""

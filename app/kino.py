@@ -22,7 +22,7 @@ CUTS = {}   # cesta videa -> časy strihov (pre zvuk prechodu)
 SYSTEM = ("You are a motion designer who writes compact JavaScript canvas animation code. "
           "Answer ONLY with JavaScript code. No markdown fences, no explanations.")
 
-RULES = """Write the picture for a {FORMAT} video (canvas {CW}x{CH}, 2D context `g`). A small engine already exists: it keeps the camera moving, cuts between shots, draws the word-by-word captions, the progress bar and the logo. You only write what each shot SHOWS.
+RULES = """Write the picture for a {FORMAT} video (canvas {CW}x{CH}, 2D context `g`). A small engine already exists: it keeps the camera moving, cuts between shots, draws the word captions and the logo. You only write what each shot SHOWS.
 
 GOAL: a viewer with zero patience must want to watch to the end. Every shot is a small SCENE from the real world that shows exactly what the voice says at that moment: a real place, real things in it, something happening (things drive in, fall, grow, fill, heat up, break, spin, count up).
 
@@ -43,13 +43,13 @@ Exactly one entry per shot of the SHOT LIST, in the same order. The engine sets 
 
 RULES
 1. Everything is a pure function of time. No Math.random (use rnd(i)), no Date, no state kept between frames, no while loops, no DOM, no window, no network, no images.
-2. Every draw() starts with a PLACE that covers the whole frame: one of the ready environments below (bgCity, bgNature, bgSea, bgFactory, bgLab, bgHome, bgStorm, bgStadium, bgStudio, bgSky, bgSpace, bgRoom) or your own. Choose the place that fits the sentence; change the place from shot to shot; at least half of the shots must be bright and colourful (not dark). Use bgStudio(t,color) with different colours for things with no natural place (money, numbers, comparisons).
+2. Every draw() starts with a PLACE that covers the whole frame: one of the ready environments below (bgCity, bgNature, bgSea, bgFactory, bgLab, bgHome, bgStorm, bgStadium, bgStudio, bgSky, bgSpace, bgRoom) or your own. Choose the place that fits the sentence; use 2-4 different places per short video (a long video changes place with the story); at least 85 % of the shots must be bright and colourful (average brightness like daylight, never mostly black). Use bgStudio(t,color) with different colours for things with no natural place (money, numbers, comparisons).
 3. FILL THE FRAME: {SUBJECT}. Things stand ON the ground line of the place (the y you pass to the environment, default {FLOOR}), they do not float. Captions occupy {CAPS}: draw nothing important there. Build depth: place, far things small, the main thing big in front, effects (glow, smoke, sparks) on top. The picture must still look full when paused at any moment.
 4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something big must already move at lt=0 of every shot (never start from a still picture that waits for the first word) and something new must happen at least every second; the hero itself keeps moving the whole shot (bobbing, turning, shaking, driving, breathing), not only the background. This is measured automatically: a shot whose picture stands still gets rejected. Things enter with motion (drop in, slide, grow with EB) instead of just being there.
-5. On-screen words: stamps of 1-3 short words, at most 2 visible at once, placed in free space (not over the subject). A number the voice says appears big (counter or stamp) exactly on that word, and it is exactly that number: never show a number the voice does not say in this shot. Text is in the language of the voice.
-6. The engine cuts every shot longer than 3 s to a second, closer camera angle at its middle (zoom 1.3 towards fx,fy), so put the most important detail of the shot AT fx,fy and make sure the scene still looks good and full when zoomed in there. Two consecutive shots must look clearly different (other subject, scale or background). SCALE RHYTHM: at least every third shot is a CLOSE-UP where the hero or its key detail fills 80-100 % of the frame width (it may run past the frame edges on purpose); never three medium or wide shots in a row. When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
+5. On-screen words: {LABELS} Never write words the voice is saying right now (the captions already show them). A number the voice says appears big (counter or stamp) exactly on that word, and it is exactly that number: never show a number the voice does not say in this shot. Text is in the language of the voice.
+6. {SUBCUT} Put the most important detail of the shot AT fx,fy and make sure the scene still looks good and full when zoomed in there. Two consecutive shots must look clearly different (other subject, scale or background). SCALE RHYTHM: at least every third shot is a CLOSE-UP where the hero or its key detail fills 80-100 % of the frame width (it may run past the frame edges on purpose); never three medium or wide shots in a row. When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
 7. Prefer the ready-made THINGS below (they look good) and combine them into a scene; draw anything else yourself with paths, gradients and glow (metal = hgrad of greys, glass = pale fill + white outline). Check proportions: parts must touch and line up.
-8. Use ACC (channel colour) for highlights. Keep the code compact: about 60-130 lines, long lines are fine.
+8. People: when the topic involves people, show a person with a visible face (human() has eyes and a mouth) in about half of the shots, big enough to read the expression. Use ACC (channel colour) for highlights. Keep the code compact: about 60-130 lines, long lines are fine.
 
 {QUALITY}
 ENGINE API (globals, ready to use)
@@ -60,7 +60,7 @@ text: txt(str,x,y,px,{c:color,st:strokeWidth,max:maxWidth,al:'center'|'left'|'ri
 PLACES (call first; y = ground line, default {FLOOR}): bgCity(t,y,night=0) skyline + street | bgNature(t,y) hills, trees, mountains | bgSea(t,y,night=0) sea with horizon at y | bgFactory(t,y) industrial hall | bgLab(t,y) bright laboratory | bgHome(t,y) room with window and wooden floor | bgStorm(t,y) storm clouds + rain | bgStadium(t,y) running track + crowd | bgStudio(t,color) coloured studio backdrop with spotlight | bgSky(t,night=1) open sky (night=0 day) | bgSpace(t) stars | bgRoom(t,y,warm=0) dark tiled room | bgGrid(t) technical grid (only for a true blueprint moment) | extra: ground(y,t,{heat,hx}) metal deck/road, water(y,t,h) water strip
 effects: cloud(x,y,r,t,a=1,n=26,seed=0) steam/cloud | smoke(x,y,t,n=18,spread=300,r=120,a=.22) | embers(x,y,width,t) | flame(x,y,w,h,t,blue=0) base at y | plume(x,y0,y1,w,t,hot=1) jet/exhaust beam | splash(x,y,r,t,a=1) sparks | burst(x,y,r,p,color) impact rays p 0->1 | explosion(x,y,r,p) p 0->1 | speedLines(t,a=.35,dir=0) | lightning(x0,y0,x1,y1,t,color) | rain(t,a=.5)
 THINGS (x,y = bottom centre where the thing stands, s = scale, s=1 is about 300 px wide; use s=1.5-3 for the main subject):
-human(x,y,h,t,{pose:'stand'|'walk'|'run'|'cheer'|'point'|'sit'|'think',col:shirt}) a person, h = height (250-450 for a main character) | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
+human(x,y,h,t,{pose:'stand'|'walk'|'run'|'cheer'|'point'|'sit'|'think',col:shirt,mood:'calm'|'happy'|'surprised'|'worried'|'angry'}) a person with a face, h = height (250-450 for a main character, 600+ for a close-up of the face) | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
 car(x,y,s,color,t) | truck(x,y,s,color,t) | ship(x,y,s,t) | rocket(x,y,s,t,fire=1) | plane(x,y,s,rot) (x,y = its centre, side view flying right)
 coin(x,y,r,t) spinning (x,y centre) | bill(x,y,w,rot) banknote (centre) | phone(x,y,h) | chip(x,y,s,t) | battery(x,y,w,h,v) v 0..1 | bulb(x,y,r,on) | gear(x,y,r,angle,teeth) (centre) | wheel(x,y,r,angle) (centre)
 tank(x,y,w,h,v,color,t) glass container filled to v 0..1 | pipe(x0,y0,x1,y1,w,flow,t,color) | gauge(x,y,r,v,{label}) dial | thermo(x,y0,y1,v,{marks:[[v,'100 C']]}) | vbar(x,baseY,w,h,col0,col1,label,value) | lineChart(x,y,w,h,[values],p) line drawn as p goes 0->1 (x,y = bottom left)
@@ -68,17 +68,21 @@ globe(x,y,r,t) Earth (centre) | sun(x,y,r,t) (centre) | mol(x,y,r,color) ball | 
 """
 
 FMT = {False: {"FORMAT": "vertical short", "CW": "1080", "CH": "1920", "CX": "540", "CY": "800", "FLOOR": "1330",
-               "SUBJECT": "the main thing is 600-950 px wide and the whole scene uses the area from y=200 down to y=1330 and from x=60 to x=1020 (the top third is never just empty sky: the hero, a second thing or a big label reaches into it)", "CAPS": "y=1380-1620",
-               "HOOKRULE": "\nFIRST SECOND: before the helper functions write const HOOK='...'; = 2-4 words in the voice language that make a stranger stop scrolling (the paradox or question of the title, e.g. 'STEEL FLOATS?'); the engine shows it big at the top (y=220-380) during the first 1.8 s, so keep that band free of your own labels in shot 1. Shot 1 opens ON the most dramatic moment: at lt=0 the hero is already big (700+ px), in fast motion and in its extreme state."},
+               "SUBJECT": "the hero fills at least 60 % of the frame width (650-950 px) in at least 60 % of the shots and the whole scene uses the area from y=200 down to y=1330 and from x=60 to x=1020 (the top third is never just empty sky: the hero, a second thing or a big label reaches into it)", "CAPS": "y=1380-1620",
+               "HOOKRULE": "\nFIRST FRAME: no big text in shot 1 (no title, no question, no label before 1 s). At lt=0 the thing the first sentence names is already big (700+ px), bright, recognisable with the sound off and in motion.",
+               "LABELS": "at most 1 label visible at a time and at most 8 labels per minute, each 1-3 words, at least 77 px tall, inside x=60-880 and y=290-1250 (never under the YouTube buttons on the right or the caption band), placed next to the thing it names.",
+               "SUBCUT": "The engine makes the first cut of the video at 1.1 s and cuts every later shot longer than 3 s to a second, closer camera angle (zoom 1.1-1.4 towards fx,fy), so"},
        True: {"FORMAT": "landscape long-form", "CW": "1920", "CH": "1080", "CX": "960", "CY": "450", "FLOOR": "800",
               "SUBJECT": "the scene uses the full width from x=100 to x=1820 and from y=80 down to y=800, the main thing 500-700 px tall",
-              "CAPS": "y=860-1040", "HOOKRULE": ""}}
+              "CAPS": "y=860-1040 (no burned-in captions in long videos, keep it calm)", "HOOKRULE": "\nFIRST SHOT: speech starts at once, so at lt=0 the hero of the title is already on screen, big and moving.",
+              "LABELS": "only 1-2 word labels, at least 52 px tall, at most 1 at a time, next to the thing they name (no burned-in captions in long videos).",
+              "SUBCUT": "The engine does not add extra cuts in long videos: each shot moves by itself, nothing stands still longer than 1.5 s, the mechanism is shown in close-up, so"}}
 
 
 # Vzor kvality (5.12.2026): čo je dobrý a zlý záber. Ide do zadania kresliarovi aj kontrolórovi hotového obrazu.
 QUALITY = """QUALITY BAR (a frame is judged when paused at 70 % of its shot)
-GOOD frame: a bright, colourful real place fills the whole frame; ONE big hero (the thing the voice names) stands on the ground in the middle third, clearly recognisable in half a second even as a tiny thumbnail; 2-3 depth layers; a short label or big number sits in free space next to the thing it describes; strong contrast between hero and background; the frame differs clearly from its neighbours.
-BAD frame (each of these got earlier videos rejected): mostly black or one flat colour with a small object; the hero is tiny (under a third of the frame width) or hidden behind text, or the top third of the frame is empty; text cut off at the edge, overlapping another text or covering the hero; a shape nobody can name (blob, ring, rectangle) instead of the real thing; things floating in the air; a person drawn as sticks; the picture does not show what the words of the shot say; two neighbouring frames that look the same; a slide that is only text or only a chart.
+GOOD frame: a bright, colourful real place fills the whole frame (daylight brightness); ONE big hero (the thing the voice names, at least 60 % of the frame width) stands on the ground in the middle third, clearly recognisable in half a second even as a tiny thumbnail; 2-3 depth layers; at most one short label or big number sits in free space next to the thing it describes; people have faces; strong contrast between hero and background; the frame differs clearly from its neighbours.
+BAD frame (each of these got earlier videos rejected): mostly black, dark or one flat colour with a small object; a big text on the very first frame; the hero is tiny (under a third of the frame width) or hidden behind text, or the top third of the frame is empty; text cut off at the edge, overlapping another text or covering the hero; a shape nobody can name (blob, ring, rectangle) instead of the real thing; things floating in the air; a person drawn as sticks; the picture does not show what the words of the shot say; two neighbouring frames that look the same; a slide that is only text or only a chart.
 """
 
 
@@ -148,13 +152,20 @@ def plan(words, total):
     return out
 
 
-def sub_cuts(a, b):
-    """Časy strihov vnútri dlhšieho záberu (jadro engine.js subCuts počíta to isté): obraz sa mení najneskôr každých ~2,5 s."""
-    d = b - a
-    if not d > 3.1:
+def sub_cuts(a, b, wide=False):
+    """Časy strihov vnútri záberu (engine.js subCuts počíta to isté): prvý strih videa do 1,2 s, potom obraz najneskôr každých ~2,5 s.
+    Dlhé video bez umelých strihov (recept 6.12.)."""
+    if wide:
         return []
-    n = -(-d // 2.5)
-    return [round(a + k * d / n, 2) for k in range(1, int(n))]
+    o, s = [], a
+    if a < .05 and b - a > 1.8:
+        o.append(1.1)
+        s = 1.1
+    d = b - s
+    if d > 3.1:
+        n = -(-d // 2.5)
+        o += [round(s + k * d / n, 2) for k in range(1, int(n))]
+    return o
 
 
 def _shot_list(pl):
@@ -192,7 +203,7 @@ def prompt(s, pl, channel="", acc="#FF6B00", wide=False, part=None, board=""):
                "details, every timeline event at its time, text, camera as fx/fy/z). Do not simplify it and do not replace things with simpler symbols. "
                "Ignore the 60-130 line limit of rule 8: write as much code as the storyboard needs (usually 25-60 lines per shot), "
                "with your own helper functions for every object that is not a ready-made THING."
-               + ("" if wide else " Use the director's HOOK TEXT as const HOOK.") + "\n" + board if board else "")
+               + "\n" + board if board else "")
             + (THUMB_CODE if wide and (not part or part[0] == 0) else "")
             + f"\n\nWrite the code now: helper functions, then const SHOTS=[...] with exactly {len(pl)} entries.")
 
@@ -220,9 +231,11 @@ WHAT MAKES A SHOT GOOD
 - It is alive from the first frame: the hero is already moving at 0.0 s, something new happens on every key word, and small things keep living all the time (waves, steam, blinking lights, birds, people walking, dust, reflections).
 - Numbers and names the voice says appear as big text exactly on that word, next to the thing they describe (measuring line, price tag, gauge, sign), never floating alone.
 - Each shot has its own camera idea: push in on the hero, slow pan following a moving thing, pull back to reveal scale, low angle looking up, close-up of a detail, top-down map. Two neighbouring shots never share the same place, scale AND colour mood.
-- The video has a visual thread: one recurring character or object the viewer follows from the first shot to the last, and a colour arc (for example calm blue -> danger red -> relief green).
-- The first shot is the hook: the most dramatic, surprising picture of the whole video, readable in half a second, and it starts IN the action: at 0.00 s the hero is already big, in fast motion and in its extreme state (no calm establishing view, no waiting for the first word). The last shot is the payoff of that same picture.
-- SCALE RHYTHM: wide, medium and close-up shots alternate. At least every third shot is a CLOSE-UP: the hero or its key detail fills 80-100 % of the frame width and may run past the frame edges. Never three medium or wide shots in a row, never a small hero in the middle with empty sky above it.
+- The video has a visual thread: one recurring real OBJECT (the hero thing of the title) the viewer follows from the first shot to the last, and a colour arc (for example calm blue -> danger red -> relief green). Never invent a named character; people are real people or anonymous everyday people with visible faces.
+- PLACES: 2-4 different real places in a Short, each kept for a few shots (a long video changes place with the story); at least 85 % of the shots bright (daylight).
+- TEXT: at most one short label at a time, never the words the voice is saying; the first shot has NO text at all.
+- The first shot shows exactly the thing the first sentence names, big and bright, readable in half a second with the sound off, and it starts IN the action: at 0.00 s the hero is already big, in fast motion and in its extreme state (no calm establishing view, no waiting for the first word). The last shot returns to that same thing and closes its situation.
+- SCALE RHYTHM: wide, medium and close-up shots alternate. At least every third shot is a CLOSE-UP: the hero or its key detail fills 80-100 % of the frame width and may run past the frame edges. The hero fills at least 60 % of the frame width in at least 60 % of the shots. Never three medium or wide shots in a row, never a small hero in the middle with empty sky above it.
 - NOTHING STANDS STILL: besides the events on key words, the hero itself moves during the whole shot (drives, spins, shakes, breathes, sways) and a new event happens at least every second. The TIMELINE of a 3 s shot has at least 4 entries.
 - A number shown on screen is exactly the number the voice says in that shot.
 
@@ -232,7 +245,7 @@ Things: person (stand, walk, run, cheer, point, sit, think), crowd, house, bank,
 Effects: clouds/steam, smoke, embers, flame, jet plume, sparks, impact rays, explosion, speed lines, lightning, rain, glow, camera shake.
 
 OUTPUT FORMAT (plain text, exactly this block for EVERY shot of the shot list, in order, nothing skipped or merged)
-VIDEO THREAD: recurring character/object, colour arc, overall look (3 lines, once at the top){HOOKLINE}
+VIDEO THREAD: recurring object, the 2-4 places, colour arc, overall look (3 lines, once at the top)
 SHOT n | a.aa-b.bb s | "the words of the shot"
 IDEA: the one picture that proves this sentence (one sentence)
 PLACE: environment, time of day, 2-3 main colours (hex), light source
@@ -306,15 +319,13 @@ def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
     txt = DIRECTOR
     for k in ("FORMAT", "CW", "CH", "CAPS"):
         txt = txt.replace("{" + k + "}", f[k])
-    txt = txt.replace("{HOOKLINE}", "" if wide else "\nHOOK TEXT: 2-4 words in the voice language, shown big at the top during the first 1.8 s, that make a stranger stop scrolling "
-                      "(the paradox or question of the title, e.g. STEEL FLOATS?)")
     sty = channel_style(channel) if db.get_setting("kino_styles", True) else ""
     p = (txt + "\n" + SHOT_RECIPES + "\n"
          + ("\nHOUSE STYLE OF THIS CHANNEL (keep the whole video in it, inside the rules above):\n" + sty + "\n" if sty else "")
          + "\nNOW YOUR VIDEO\nChannel: " + (channel or "-") + "\nTitle: " + str(s.get("title") or "")
          + "\nLanguage of voice and on-screen words: " + str(s.get("lang") or "en")
          + (f"\nThis is part {part[0] + 1} of {part[1]} of a long video. Storyboard only the shots of this part, but keep the same recurring "
-            "character/object and look through all parts. The whole voice-over, for context:\n" + whole[:6000] if part else "")
+            "object and look through all parts. The whole voice-over, for context:\n" + whole[:6000] if part else "")
          + f"\nSHOT LIST ({len(pl)} shots, word@time inside the shot)\n" + _shot_list(pl)
          + (THUMB_PLAN if wide and (not part or part[0] == 0) else "")
          + f"\n\nWrite the storyboard now: VIDEO THREAD, then exactly {len(pl)} SHOT blocks.")
@@ -387,9 +398,9 @@ def page(codes, pl, words, total, acc, logo=None, font=None, wide=False, cuts=No
             + "frame(0);window.READY=true})();</script></body></html>")
 
 
-def _job(html, pl, total, fps, cmd=None, thumb="", thumb_text="", wide=False, only=None, thumb_i=0):
+def _job(html, pl, total, fps, cmd=None, thumb="", thumb_text="", wide=False, only=None, thumb_i=0, tail=.4):
     """only = (prvý, posledný+1) záber: kontrola len jednej kapitoly."""
-    n = int((total + .4) * fps)
+    n = int((total + tail) * fps)
     probe, probe2 = {}, {}
     for k, (a, b, _) in enumerate(pl):
         if only and not (only[0] <= k < only[1]):
@@ -524,9 +535,11 @@ def _review(code, s, pl, sub, words, total, acc, wide, cut, p0, ask, still=None)
     """AI pozrie jednu snímku z každého záberu (jeden obrázok) a zlé zábery sa prekreslia (najviac kino_review_max).
     still = zábery, kde obraz stojí (zmerané bez AI): prekreslia sa v tej istej oprave, aj keď je kontrola AI vypnutá.
     Keď čokoľvek zlyhá, ostane pôvodný kód, ktorý už prešiel kontrolou."""
-    still = dict(sorted((still or {}).items())[:int(db.get_setting("kino_motion_max", 4) or 4)]) if not wide or db.get_setting("kino_review_long", False) else {}
+    # recept 6.12.: pri dlhom videu sa vždy kontroluje prvá kapitola (prvá minúta rozhoduje o udržaní), ostatné len s kino_review_long
+    look = not wide or db.get_setting("kino_review_long", False) or (cut[0] == 0 and db.get_setting("kino_review_long_first", True))
+    still = dict(sorted((still or {}).items())[:int(db.get_setting("kino_motion_max", 4) or 4)]) if look else {}
     res = None
-    if db.get_setting("kino_review", True) and not (wide and not db.get_setting("kino_review_long", False)):
+    if db.get_setting("kino_review", True) and look:
         res = _look(code, s, pl, sub, words, total, acc, wide, cut)
     bad = [b for b in (res or {}).get("bad", []) if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(sub)]
     bad = [b for b in bad[:int(db.get_setting("kino_review_max", 4) or 4)] if int(b["shot"]) not in still]
@@ -555,7 +568,8 @@ def _look(code, s, pl, sub, words, total, acc, wide, cut):
                        + "\n".join(f"{i + 1}. " + " ".join(w["w"] for w in ws) for i, (_, _, ws) in enumerate(sub))
                        + ('' if wide else '\n\nSHOT 1 IS THE HOOK, judge it hardest: a stranger scrolling past must stop. It fails (list it as bad, '
                           'with the fix) when the thing the first words name is not the biggest object in the frame, is not recognisable in half '
-                          'a second with the sound off, or the frame looks like a calm establishing view, a diagram or a title card.')
+                          'a second with the sound off, shows big text, or looks like a calm establishing view, a diagram or a title card.'
+                          '\nTHE LAST SHOT must show the same thing as shot 1 again (it closes the story); list it as bad if it shows something unrelated.')
                        + '\n\nList the shots that are clearly BAD by the QUALITY BAR, worst first. Be strict but fair: only real problems '
                        'a viewer would notice. Reply JSON: {"bad":[{"shot":n,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine).')
             res = ai.ask(ask_txt, "kino-review", kind="cheap", image=str(sheet), system=REVIEW_SYSTEM,
@@ -602,19 +616,20 @@ def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="
     codes, cuts = codes_for(s, pl, words, total, acc, channel, wide)
     if not codes:
         return None
-    fps, length = (25 if total > 90 else 30), total + .4
+    # recept 6.12.: Short končí 0,15 s po hlase (hudba hrá do konca, žiadne ticho); dlhé má 10 s hudby na koncovú obrazovku
+    fps, length = (25 if total > 90 else 30), total + (10.0 if wide else .15)
     cmd = [media.ffmpeg(), "-y", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-", "-i", str(voice),
            "-map", "0:v", "-map", "1:a", "-af", "apad", "-t", f"{length:.2f}", *media.h264(20), "-pix_fmt", "yuv420p", "-r", str(fps),
            "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)]
     ti = cuts[0][0] if codes[0] is not None else next((c[0] for c, k in zip(cuts, codes) if k is not None), 0)
     job = _job(page(codes, pl, words, total, acc, logo, font, wide, cuts), pl, total, fps, cmd, str(thumb) if thumb else "",
-               (thumb_text or "").strip(), wide, thumb_i=min(len(pl) - 1, ti + 1))
+               (thumb_text or "").strip(), wide, thumb_i=min(len(pl) - 1, ti + 1), tail=length - total)
     with explainer._lock:
         cover, over = explainer.capture_job(job)
     if explainer._all_black(out, length):
         raise RuntimeError("Video vyšlo celé čierne")
     errs = _problems(pl, cover, over)
-    CUTS[str(out)] = sorted([a for a, _, _ in pl][1:] + [x for a, b, _ in pl for x in sub_cuts(a, min(b, total))])
+    CUTS[str(out)] = sorted([a for a, _, _ in pl][1:] + [x for a, b, _ in pl for x in sub_cuts(a, min(b, total), wide)])
     # zvuk čísla presne vtedy, keď hlas číslo povie (na obraze vtedy naskočí)
     explainer.EVENTS[str(out)] = [("num", w["s"]) for w in words if re.search(r"\d", w["w"])][:40]
     bad = len(errs) > (0 if not wide else max(1, len(pl) // 12))   # dlhé video: pár záberov s náhradným obrazom ho nezadrží

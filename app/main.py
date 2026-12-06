@@ -1332,10 +1332,12 @@ def script_to_video(sid: int, data: dict = Body(default={})):
             brand.decorate(s["project_id"], out)  # logo v rohu + záverečná karta s logom
     except Exception as e:
         print("logo vo videu:", e)
+    kcuts = None
     try:  # zvuk: hudba pod hlasom, jemné prechody, hlasitosť ako na sieťach
         if not base:
-            audio.finish(out, s["voice_path"], kino.CUTS.pop(str(out), []) if style == "kino" else _scene_cuts(s, scenes, style if done else ""), s["idea_id"], want_music,
-                         events=explainer.EVENTS.pop(str(out), None))
+            kcuts = kino.CUTS.pop(str(out), []) if style == "kino" else None
+            audio.finish(out, s["voice_path"], kcuts if style == "kino" else _scene_cuts(s, scenes, style if done else ""), s["idea_id"], want_music,
+                         events=explainer.EVENTS.pop(str(out), None), long=kwide)
     except Exception as e:
         print("zvuk videa:", e)
     vid = _add_video(s["project_id"], str(out), out.name, s["lang"], s)
@@ -1345,6 +1347,9 @@ def script_to_video(sid: int, data: dict = Body(default={})):
         qa = {"ok": False, "why": ["Animované video sa nepodarilo zložiť, vyšla len náhradná verzia"]}
     if qa:
         db.run("UPDATE videos SET qa=?, status=? WHERE id=?", (json.dumps(qa, ensure_ascii=False), "ready" if qa.get("ok") else "hold", vid))
+    if not base and db.get_setting("recipe_check", True):   # recept 6.12.: povinná kontrola všetkých bodov (bez AI), výsledok vo videos.qa
+        from . import recipe
+        recipe.run(vid, out, s, kwide, media.word_times(s["voice_path"], s["voiceover"]) if s.get("voice_path") else None, kcuts)
     return {"video_id": vid, "style": style if done or style != "broll" else "color", "qa": qa}
 
 
@@ -3360,6 +3365,8 @@ from . import profiles  # noqa: E402
 app.include_router(profiles.router)
 from . import events  # noqa: E402
 app.include_router(events.router)
+from . import recipe as recipe_api  # noqa: E402
+app.include_router(recipe_api.router)
 from . import dashboard as dash_page  # noqa: E402
 app.include_router(dash_page.router)
 from . import inspire  # noqa: E402
