@@ -57,13 +57,40 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 LAST_UI = {"t": 0.0}   # kedy naposledy Oliver niečo robil v appke (klik, písanie) – aktualizácia vtedy nereštartuje
 
 
+MOBILE_COOKIE = "sm_mobil"
+_MOBILE_DENIED = ("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
+                  "<body style='background:#000;color:#fff;font-family:sans-serif;padding:32px'>"
+                  "<h2 style='color:#FF6B00'>Social Manager</h2><p>Tento telefón ešte nemá prístup. "
+                  "Otvor na ňom tajný odkaz z appky (Nastavenia, časť Mobil).</p></body>")
+
+
+def _mobile_key(new=False):
+    """Tajný kľúč pre prístup z mobilu cez tunel (vytvorí sa sám, „nový“ odhlási všetky telefóny)."""
+    k = db.get_setting("mobile_key", "") or ""
+    if new or len(k) < 30:
+        import secrets
+        k = secrets.token_urlsafe(32)
+        db.set_setting("mobile_key", k)
+    return k
+
+
+def _mobile_ok(request):
+    import hmac
+    c = request.cookies.get(MOBILE_COOKIE) or ""
+    k = db.get_setting("mobile_key", "") or ""
+    return bool(c) and len(k) >= 30 and hmac.compare_digest(c, k)
+
+
 @app.middleware("http")
 async def only_local(request: Request, call_next):
     """Ochrana: zvonka (cez tunel) je dostupné len /pub/ (tajné odkazy na videá), návrat z TikToku a overovací súbor."""
     host = (request.headers.get("host") or "").split(":")[0].lower()
     if host not in LOCAL_HOSTS or request.headers.get("cf-connecting-ip"):
         p = request.url.path
-        if not (p.startswith("/pub/") or p.startswith("/oauth/ttb/callback") or (p.count("/") == 1 and p.endswith(".txt"))):
+        if not (p.startswith("/pub/") or p.startswith("/oauth/ttb/callback") or (p.count("/") == 1 and p.endswith(".txt"))
+                or p.startswith("/m/") or _mobile_ok(request)):
+            if p == "/" or p.startswith("/static/"):
+                return HTMLResponse(_MOBILE_DENIED, status_code=403)
             return JSONResponse({"error": "forbidden"}, status_code=403)
     if request.headers.get("x-user"):
         LAST_UI["t"] = time.time()
@@ -123,6 +150,24 @@ def _start():
 
 def _page():
     return HTMLResponse((STATIC / "index.html").read_text(encoding="utf-8"))
+
+
+@app.get("/m/{key}")
+def mobile_login(key: str):
+    """Tajný odkaz pre telefón: raz ho otvorí, dostane prihlasovací cookie na rok."""
+    import hmac
+    k = db.get_setting("mobile_key", "") or ""
+    if not (len(k) >= 30 and hmac.compare_digest(key, k)):
+        return HTMLResponse(_MOBILE_DENIED, status_code=403)
+    r = RedirectResponse("/", status_code=303)
+    r.set_cookie(MOBILE_COOKIE, k, max_age=365 * 86400, httponly=True, secure=True, samesite="lax")
+    return r
+
+
+@app.get("/api/mobile")
+def mobile_info(new: int = 0):
+    base = (db.get_setting("public_base_url", "") or "").rstrip("/")
+    return {"url": f"{base}/m/{_mobile_key(bool(new))}" if base else "", "tunnel": tunnel.status()}
 
 
 # ---------------- OAuth návraty ----------------
