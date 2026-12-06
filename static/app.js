@@ -905,13 +905,24 @@ async function saveLi(org) { await api('/api/accounts/linkedin/creds', { method:
 async function accCountry(id, c) { await api('/api/accounts/' + id, { method: 'PUT', body: { country: c } }); toast('Uložené'); render(); }
 async function accSet(id, tr) { const np = +$('.aP', tr).value; await api('/api/accounts/' + id, { method: 'PUT', body: { project_id: np, lang: $('.aL', tr).value } }); if (np !== S.pf) { toast('Účet presunutý do projektu ' + (S.projects.find(x => x.id === np)?.name || '')); render(); } else toast('Uložené'); }
 
+window.addEventListener('hashchange', () => { const sd = $('#side'); if (sd) sd.classList.remove('open'); });
 // ================= NASTAVENIA =================
+async function mobBox(nw) {
+  const b = $('#mobBox'); if (!b) return;
+  if (nw && !confirm('Nový odkaz odhlási všetky telefóny. Pokračovať?')) return;
+  const r = await api('/api/mobile' + (nw ? '?new=1' : ''));
+  b.innerHTML = r.url ? `<p>Otvor tento odkaz <b>raz</b> na telefóne. Potom appka na ňom funguje ako tu (aj keď je Mac doma). Na iPhone daj v Safari <b>Zdieľať → Pridať na plochu</b>, budeš mať ikonu.</p>
+    <input readonly value="${esc(r.url)}" onclick="this.select()"><div class="row" style="margin-top:8px"><button class="btn sm" onclick="navigator.clipboard.writeText('${esc(r.url)}');toast('Skopírované')">${I('check', 's')}Skopírovať</button><button class="btn sm sec" onclick="mobBox(1)">Nový odkaz</button></div>
+    <p class="dim">Odkaz je tajný ako heslo, nikomu ho neposielaj. Mac musí byť zapnutý.</p>` : 'Chýba verejná adresa (Nastavenia, TikTok Business).';
+}
+
 async function pSettings(m) {
   const ai = S.meta.ai, mo = S.meta.models, st = S.meta.settings;
   const u = await api('/api/ai-usage');
   const opt = cur => ['haiku', 'sonnet', 'opus'].map(x => `<option ${x === cur ? 'selected' : ''}>${x}</option>`).join('');
   m.innerHTML = `<div class="top"><div><h1>Nastavenia</h1></div></div>
   <div class="g2" style="align-items:start"><div>
+  <div class="card"><h2>${I('globe')}Mobil</h2><div id="mobBox" class="small muted">Načítavam…</div></div>
   <div class="card"><h2>${I('bot')}Claude (tvoj Max plán)</h2>
     <div class="hint" style="${ai.cli_found ? '' : 'background:var(--warnSoft);border-color:rgba(245,176,0,.35)'}">${I(ai.cli_found ? 'check' : 'alert')}<div>${ai.cli_found ? `Claude Code nájdený (${esc(ai.version || '')}). AI ide cez Max plán, nič sa neplatí navyše.` : 'Claude Code som nenašiel – appka je v ručnom režime (kopíruješ text do claude.ai).'}</div></div>
     <div class="g2"><div><label class="l">Režim</label><select id="aiMode"><option value="auto" ${st.ai_mode === 'auto' ? 'selected' : ''}>Automaticky</option><option value="manual" ${st.ai_mode === 'manual' ? 'selected' : ''}>Ručne cez claude.ai</option></select></div>
@@ -1010,7 +1021,7 @@ async function pSettings(m) {
     <label class="row" style="margin-top:4px"><input type="checkbox" id="reqApp" ${st.require_approval !== false ? 'checked' : ''} onchange="api('/api/settings',{method:'POST',body:{require_approval:this.checked}}).then(()=>toast('Uložené'))"> Pred zverejnením chcem videá schváliť (Kontrola)</label>
     <label class="l">Verzia Meta API</label><input id="metaV" value="${esc(st.meta_api_version)}" style="max-width:160px"></div>
   </div></div>`;
-  loadUpd(); loadVoiceList(); prLoad();
+  loadUpd(); loadVoiceList(); prLoad(); mobBox();
 }
 async function saveNight() { await api('/api/settings', { method: 'POST', body: { night: { on: $('#nOn').checked, from: +$('#nFrom').value, to: +$('#nTo').value, stash: $('#nStash').checked, clean: $('#nClean').checked } } }); S.meta = await api('/api/meta'); toast('Uložené'); render(); }
 async function saveSettings() { await api('/api/settings', { method: 'POST', body: { ai_mode: $('#aiMode').value, claude_path: $('#cPath').value, model_creative: $('#mC').value, model_cheap: $('#mCh').value, meta_api_version: $('#metaV').value } }); toast('Uložené'); render(); }
