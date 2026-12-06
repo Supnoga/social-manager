@@ -278,8 +278,47 @@ def scripts_apply(params, data):
             db.run("UPDATE scripts SET thumb=? WHERE idea_id=? AND lang=?",
                    (json.dumps({"text": str(th["text"]).strip()[:40], "scene": th.get("scene")}, ensure_ascii=False), idea["id"], p["source_lang"]))
         db.run("UPDATE ideas SET status='scripted' WHERE id=?", (idea["id"],))
+        if idea.get("format") == "long":
+            try:
+                fix_long(idea["id"])
+            except Exception as e:
+                print("recept: oprava dlhého scenára:", e)
         n += 1
     return {"created": n}
+
+
+def fix_long(idea_id):
+    """Recept 6.12.: dlhý scenár, ktorý porušil pravidlá (vymyslená postava, zakázané frázy, výzvy na konci, veľa otázok,
+    odber mimo 2.-3. min), opraví jedno lacné volanie AI. Vráti len zoznam náhrad (šetrí tokeny), nie celý text."""
+    from . import recipe
+    sc = db.one("SELECT * FROM scripts WHERE idea_id=? AND is_source=1", (idea_id,))
+    if not sc:
+        return False
+    bad = [(k, v) for k, ok, v, _ in recipe.script_checks(dict(sc), True)
+           if not ok and k in ("vymyslená postava", "zakázané frázy", "otázky", "odber v 2.-3. min", "koniec bez výzvy a série", "prvá veta slov")]
+    if not bad:
+        return False
+    vo = sc["voiceover"] or ""
+    ask = f"""This long YouTube voice-over breaks some rules: {json.dumps(bad, ensure_ascii=False)}.
+Fix ONLY those places with exact text replacements. Rules: no invented named people (use 'you', 'a customer', 'an engineer');
+none of these phrases: {", ".join(recipe.BANNED)}; at most one question every 4-5 minutes (turn the others into statements);
+exactly one short subscribe line with the channel promise at about 2-3 minutes (about words 300-450), none elsewhere;
+the last 3 sentences: strongest final fact, then one sentence teasing a related topic, no comments call, no recap, no series line;
+first sentence about 13 words. Keep everything else word for word.
+VOICE-OVER:
+{vo}
+Return JSON: {{"edits":[{{"old":"exact text copied from the voice-over","new":"replacement"}}]}}"""
+    data = ai.ask(ask, "fix_long", "cheap") or {}
+    done = 0
+    for e in (data.get("edits") or [])[:40]:
+        old, new = str(e.get("old") or ""), str(e.get("new") or "")
+        if old and vo.count(old) == 1:
+            vo = vo.replace(old, new)
+            done += 1
+    if done and len(vo.split()) >= 1850:
+        db.run("UPDATE scripts SET voiceover=?, voice_path='' WHERE id=?", (vo, sc["id"]))
+        return True
+    return False
 
 
 # ---------- 3b. SHORTS Z DLHÉHO VIDEA (návnada na celé video; jedno volanie, scenár už existuje) ----------
