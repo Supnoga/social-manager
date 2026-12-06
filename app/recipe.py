@@ -19,8 +19,9 @@ from . import db
 router = APIRouter()
 LOG = db.MEDIA_DIR / "recipe-log.jsonl"
 
-BANNED = ("here's the strange part", "here is the strange part", "most people think", "imagine", "think of", "full video linked",
+BANNED = ("here's the strange part", "here is the surprise", "stay with me", "you will understand", "you will learn", "most of us picture", "here is the strange part", "most people think", "imagine", "think of", "full video linked",
           "here's the thing", "tell us in the comments", "next in this series", "in this video")
+INVENTED = re.compile(r"\b(?:Picture|Meet|Say hello to|This is|Take|Consider)\s+([A-Z][a-zà-ž]+)(?:,|\s+(?:standing|sitting|walking|who|in|at|a|an|the))")
 TITLE_BAD = ("you", "your", "you're", "actually", "really", "secret")
 
 
@@ -44,7 +45,16 @@ def script_checks(s, long):
     tags = re.findall(r"#\w+", s.get("hashtags") or "")
     out = []
     if long:
-        out += [("slová", n >= 1900, n, "≥ 1900 (nad 8 min)"),
+        words = vo.split()
+        q = vo.count("?")
+        sub = [i for i, w in enumerate(words) if w.lower().startswith("subscrib")]
+        tail = " ".join(words[-120:]).lower()
+        out += [("vymyslená postava", not INVENTED.search(vo), (INVENTED.search(vo) or [""])[0], "žiadne vymyslené mená"),
+                ("otázky", q <= max(3, n // 500), q, "~1 za 4-5 min"),
+                ("odber v 2.-3. min", bool(sub) and all(260 <= i <= 520 for i in sub), [round(i / 2.6 / 60, 1) for i in sub], "raz, 2.-3. min"),
+                ("koniec bez výzvy a série", not re.search(r"in the comments|next in this series|subscribe|one sentence", tail), "", "bez výzvy na konci"),
+                ("popis slov", 120 <= len(_words(s.get("description") or "")) <= 330, len(_words(s.get("description") or "")), "150-300"),
+                ("slová", n >= 1900, n, "≥ 1900 (nad 8 min)"),
                 ("prvá veta slov", 6 <= first <= 15, first, "~13, max 15"),
                 ("slov v prvých 30 s", len(_words(" ".join(vo.split()[:80]))) <= 80, min(n, 80), "≤ 80"),
                 ("názov znakov", 35 <= len(title) <= 60, len(title), "35-60"),
