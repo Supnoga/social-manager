@@ -131,6 +131,7 @@ async function pDash(m) {
       <div class="seg">${YM.map(([k, n]) => `<button class="${f.ym === k ? 'on' : ''}" onclick="dSet('ym','${k}')">${n}</button>`).join('')}</div></div>
       <p class="small dim" style="margin:6px 0 0">Skutočné denné čísla všetkých videí kanálov z YouTube Analytics (YouTube ich dopĺňa s oneskorením 2 až 3 dni).</p><div id="dYt" class="dline"></div></div>` : ''}
   ${yppCard(ytAcc, f)}
+  ${stayedCard(cur, prev)}
   ${(!proj && S.projects.length > 1) ? `<div class="card"><h2>Porovnanie projektov</h2>${projTable(cur, accs, dCur, growthOf)}</div>` : ''}
   ${accs.length || cur.length ? `<div class="card"><div class="row"><h2 style="margin:0;flex:1">Kanály a účty</h2><span class="small dim">kliknutím na stĺpec zoradíš</span></div>${accTable2(cur, accs, dCur, growthOf)}</div>` : ''}
   ${cur.length ? `
@@ -191,6 +192,23 @@ function prodByProject(P) {
     ${rows.map(r => `<tr><td><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${esc(r.p.color || 'var(--acc)')}"></span> ${esc(r.p.name)}</td><td class="r">${nf(r.x.ideas || 0)}</td><td class="r"><b>${nf(r.x.ready || 0)}</b></td><td class="r">${nf(r.x.scripts_all || 0)}</td><td class="r">${nf(r.x.queued || 0)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+// Recept 9.12.2026: koľko divákov po úvode Shortu ostalo pozerať (YouTube „engaged views“ / pozretia). Najlepšie Shorts 70-90 %, pod 60 % sa presadia zriedka.
+function stayedCard(cur, prev) {
+  const sh = a => a.filter(x => x.f !== 'long' && x.pl === 'youtube' && x.st != null);
+  const med = a => { const v = a.map(x => x.st).sort((p, q) => p - q); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  const c = sh(cur), p = sh(prev);
+  if (!c.length) return '';
+  const m = med(c), pm = med(p), col = v => v == null ? '' : v >= 70 ? 'color:#4caf50' : v < 60 ? 'color:#ff5a4a' : '';
+  const by = {}; c.forEach(x => (by[x.acc] = by[x.acc] || []).push(x));
+  const ch = Object.entries(by).filter(([, a]) => a.length >= 3).map(([k, a]) => [k, med(a), a.length]).sort((a, b) => b[1] - a[1]);
+  const row = ([k, v, n]) => `<tr><td>${esc(k)}</td><td class="r" style="${col(v)}">${v.toFixed(0)} %</td><td class="r dim">${n}</td></tr>`;
+  const tbl = a => `<table class="dtab"><thead><tr><th>Kanál</th><th class="r">Ostali</th><th class="r">Videí</th></tr></thead><tbody>${a.map(row).join('')}</tbody></table>`;
+  return `<div class="card"><h2>Ostali pozerať po úvode (Shorts)</h2>
+    <p class="small dim" style="margin-top:-6px">Koľko ľudí Short po prvých sekundách neodsunulo. Najlepšie Shorts majú 70 až 90 %, pod 60 % sa presadia zriedka. Čísla dopĺňa YouTube s oneskorením 2 až 3 dni.</p>
+    <div class="row" style="gap:28px;margin:8px 0 14px"><div><div style="font-size:34px;font-weight:800;${col(m)}">${m.toFixed(0)} %</div><div class="small dim">medián, ${c.length} videí</div></div>
+    ${pm != null ? `<div><div style="font-size:22px;font-weight:700" class="dim">${pm.toFixed(0)} %</div><div class="small dim">predchádzajúce obdobie</div></div>` : ''}</div>
+    ${ch.length ? `<div class="g2 dg"><div><h3 class="small">Najlepšie kanály</h3>${tbl(ch.slice(0, 6))}</div><div><h3 class="small">Najslabšie kanály</h3>${tbl(ch.slice(-6).reverse())}</div></div>` : ''}</div>`;
+}
 function yppCard(yt, f) {
   if (!yt.length || (f.pl && f.pl !== 'youtube')) return '';
   const dl = DD.ypp_deadline || '2027-01-31', left = Math.max(0, Math.ceil((new Date(dl + 'T23:59') - Date.now()) / 864e5));

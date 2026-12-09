@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from . import ai, db
+from . import ai, db, kino_lib
 
 DIR = Path(__file__).parent / "kino"
 MAX_SHOT, MIN_SHOT = 4.2, 1.3
@@ -42,13 +42,13 @@ Exactly one entry per shot of the SHOT LIST, in the same order. The engine sets 
 - fx,fy = the point the camera pushes towards (the most important thing in the shot). Optional z = extra zoom 1.0-1.3.
 
 RULES
-1. Everything is a pure function of time. No Math.random (use rnd(i)), no Date, no state kept between frames, no while loops, no DOM, no window, no network, no images.
+1. Everything is a pure function of time. No Math.random (use rnd(i)), no Date, no state kept between frames, no while loops, no DOM, no window, no network, no images except pic() and model().
 2. Every draw() starts with a PLACE that covers the whole frame: one of the ready environments below (bgCity, bgNature, bgSea, bgFactory, bgLab, bgHome, bgStorm, bgStadium, bgStudio, bgSky, bgSpace, bgRoom) or your own. Choose the place that fits the sentence; use 2-4 different places per short video (a long video changes place with the story); at least 85 % of the shots must be bright and colourful (average brightness like daylight, never mostly black). Use bgStudio(t,color) with different colours for things with no natural place (money, numbers, comparisons).
 3. FILL THE FRAME: {SUBJECT}. Things stand ON the ground line of the place (the y you pass to the environment, default {FLOOR}), they do not float. Captions occupy {CAPS}: draw nothing important there. Build depth: place, far things small, the main thing big in front, effects (glow, smoke, sparks) on top. The picture must still look full when paused at any moment.
 4. Timing: the SHOT LIST gives every word with its lt time. A thing appears or changes at the moment its word is spoken: ph(lt,a,b) goes 0->1 between two times. Something big must already move at lt=0 of every shot (never start from a still picture that waits for the first word) and something new must happen at least every second; the hero itself keeps moving the whole shot (bobbing, turning, shaking, driving, breathing), not only the background. This is measured automatically: a shot whose picture stands still gets rejected. Things enter with motion (drop in, slide, grow with EB) instead of just being there.
 5. On-screen words: {LABELS} Never write words the voice is saying right now (the captions already show them). A number the voice says appears big (counter or stamp) exactly on that word, and it is exactly that number: never show a number the voice does not say in this shot. Text is in the language of the voice.
 6. {SUBCUT} Put the most important detail of the shot AT fx,fy and make sure the scene still looks good and full when zoomed in there. Two consecutive shots must look clearly different (other subject, scale or background). SCALE RHYTHM: at least every third shot is a CLOSE-UP where the hero or its key detail fills 80-100 % of the frame width (it may run past the frame edges on purpose); never three medium or wide shots in a row. When two shots continue one action, put the scene into a helper function scene(lt,t) and call it from the second shot with shifted time and other fx/fy/z (new camera angle), as the example does.
-7. Prefer the ready-made THINGS below (they look good) and combine them into a scene; draw anything else yourself with paths, gradients and glow (metal = hgrad of greys, glass = pale fill + white outline). Check proportions: parts must touch and line up.
+7. REAL THINGS, NOT SYMBOLS. For the hero use, in this order: model() when the voice explains how one of the MODELS machines works; pic() for any real animal, body part, food, vehicle, tool or object; the ready-made THINGS below; draw something yourself only when none of them fits. Combine them into a scene; draw anything else yourself with paths, gradients and glow (metal = hgrad of greys, glass = pale fill + white outline). Check proportions: parts must touch and line up.
 8. People: when the topic involves people, show a person with a visible face (human() has eyes and a mouth) in about half of the shots, big enough to read the expression. Use ACC (channel colour) for highlights. Keep the code compact: about 60-130 lines, long lines are fine.
 
 {QUALITY}
@@ -61,6 +61,9 @@ PLACES (call first; y = ground line, default {FLOOR}): bgCity(t,y,night=0) skyli
 effects: cloud(x,y,r,t,a=1,n=26,seed=0) steam/cloud | smoke(x,y,t,n=18,spread=300,r=120,a=.22) | embers(x,y,width,t) | flame(x,y,w,h,t,blue=0) base at y | plume(x,y0,y1,w,t,hot=1) jet/exhaust beam | splash(x,y,r,t,a=1) sparks | burst(x,y,r,p,color) impact rays p 0->1 | explosion(x,y,r,p) p 0->1 | speedLines(t,a=.35,dir=0) | lightning(x0,y0,x1,y1,t,color) | rain(t,a=.5)
 THINGS (x,y = bottom centre where the thing stands, s = scale, s=1 is about 300 px wide; use s=1.5-3 for the main subject):
 human(x,y,h,t,{pose:'stand'|'walk'|'run'|'cheer'|'point'|'sit'|'think',col:shirt,mood:'calm'|'happy'|'surprised'|'worried'|'angry',hat:'bicorne'|'top'|'cap'|'hardhat'|'helmet'|'beret'|'crown'|'shako'|'hood',hatCol}) a person with a face, h = height (250-450 for a main character, 600+ for a close-up of the face); hats, helmets and crowns ONLY through the hat option, never draw them yourself (the head is NOT at y-h); after human() the global HEAD={x,y,r,top} is the real head position for anything else on the head | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
+REAL PICTURES AND MACHINES (they look far better than shapes you draw; prefer them for the hero):
+pic(name,x,y,size,{rot,flip,a}) a detailed colour picture of a real everyday thing by its plain English name: animals ('shark','cheetah'->'leopard','eagle','ant','whale'), body ('brain','tooth','lungs','anatomical_heart','bone','eye','foot'), food ('bread','pizza','red_apple'), vehicles ('automobile','racing_car','ambulance','tractor','bicycle','helicopter','ship','airplane','rocket'), objects ('dollar_banknote','credit_card','light_bulb','oil_drum','magnet','battery','stopwatch','microscope','satellite'), places ('volcano','house','factory','castle'). x,y = bottom centre, size = width in px (350-900 for a hero, it may also be a big close-up). It is a still picture: make it move yourself (g.save, translate, rotate, scale, then pic, g.restore). Use one simple English noun; when unsure, draw it yourself.
+model(name,x,y,w,t) a precise animated cutaway of a real machine that already moves correctly by itself (x,y = bottom centre, w = width in px, 650-1000 on a Short, 900-1400 on a long video). MODELS: {MODELS}. Put it on a bright place and let the camera push in on its working part.
 car(x,y,s,color,t) | truck(x,y,s,color,t) | ship(x,y,s,t) | rocket(x,y,s,t,fire=1) | plane(x,y,s,rot) (x,y = its centre, side view flying right)
 coin(x,y,r,t) spinning (x,y centre) | bill(x,y,w,rot) banknote (centre) | phone(x,y,h) | chip(x,y,s,t) | battery(x,y,w,h,v) v 0..1 | bulb(x,y,r,on) | gear(x,y,r,angle,teeth) (centre) | wheel(x,y,r,angle) (centre)
 tank(x,y,w,h,v,color,t) glass container filled to v 0..1 | pipe(x0,y0,x1,y1,w,flow,t,color) | gauge(x,y,r,v,{label}) dial | thermo(x,y0,y1,v,{marks:[[v,'100 C']]}) | vbar(x,baseY,w,h,col0,col1,label,value) | lineChart(x,y,w,h,[values],p) line drawn as p goes 0->1 (x,y = bottom left)
@@ -87,7 +90,7 @@ BAD frame (each of these got earlier videos rejected): mostly black, dark or one
 
 
 def rules(wide=False):
-    r = RULES.replace("{QUALITY}", QUALITY)
+    r = RULES.replace("{QUALITY}", QUALITY).replace("{MODELS}", ", ".join(kino_lib.model_names()))
     for k, v in FMT[bool(wide)].items():
         r = r.replace("{" + k + "}", v)
     return r
@@ -152,9 +155,11 @@ def plan(words, total):
     return out
 
 
-def sub_cuts(a, b, wide=False):
-    """Časy strihov vnútri záberu (engine.js subCuts počíta to isté): prvý strih videa do 1,2 s, potom obraz najneskôr každých ~2,5 s.
-    Dlhé video bez umelých strihov (recept 6.12.)."""
+def sub_cuts(a, b, wide=False, words=None, calm=False):
+    """Časy strihov vnútri záberu: prvý strih videa do 1,2 s, dlhší záber sa prestrihne na iný uhol.
+    Recept 9.12.2026: strihy nie rovnomerne (metronóm), ale nerovnaké a na začiatku silného slova (číslo, dlhé slovo),
+    aby boli zábery rôzne dlhé; calm = pokojný záber bez strihu. Dlhé video bez umelých strihov (recept 6.12.).
+    Rovnaké časy dostane engine.js (SUBC), takže obraz aj zvuk strihu sedia."""
     if wide:
         return []
     o, s = [], a
@@ -162,10 +167,30 @@ def sub_cuts(a, b, wide=False):
         o.append(1.1)
         s = 1.1
     d = b - s
-    if d > 3.1:
-        n = -(-d // 2.5)
-        o += [round(s + k * d / n, 2) for k in range(1, int(n))]
+    if calm or d <= 3.1:
+        return o
+    n = int(-(-d // 2.6))
+    ws = [w for w in (words or []) if s + .7 < w["s"] < b - .7]
+    strong = [w["s"] for w in ws if re.search(r"\d", w["w"]) or len(re.sub(r"\W", "", w["w"])) >= 6]
+    last = s
+    for k in range(1, n):
+        tgt = s + k * d / n + (.22 if (k + int(a * 10)) % 2 else -.22) * d / n   # nerovnaké kúsky
+        cand = [x for x in strong if abs(x - tgt) <= .6 and x - last >= .7] or [w["s"] for w in ws if abs(w["s"] - tgt) <= .4 and w["s"] - last >= .7]
+        c = min(cand, key=lambda x: abs(x - tgt)) - .04 if cand else tgt
+        if c - last < .7 or b - c < .7:
+            continue
+        o.append(round(c, 2))
+        last = c
     return o
+
+
+def cut_map(pl, words, total, wide=False):
+    """Strihy vnútri každého záberu + jeden pokojný záber (bez strihu, kamera plynule letí) v strede videa. Vráti (zoznam, index pokojného)."""
+    calm = None
+    if not wide:
+        mid = [(min(b, total) - a, i) for i, (a, b, _) in enumerate(pl) if .35 * total <= a <= .8 * total and min(b, total) - a > 3.1]
+        calm = max(mid)[1] if mid else None
+    return [sub_cuts(a, min(b, total), wide, words, i == calm) for i, (a, b, _) in enumerate(pl)], calm
 
 
 def _shot_list(pl):
@@ -243,6 +268,8 @@ READY-MADE ASSETS the animator has (prefer them, combine them, and describe anyt
 Places: city skyline with street (day/night), nature with hills and mountains, sea with horizon (day/night), factory hall, bright laboratory, home room with window, storm sky with rain, stadium with crowd, coloured studio backdrop, open sky, space with stars, dark tiled room, technical blueprint grid.
 Things: person (stand, walk, run, cheer, point, sit, think), crowd, house, bank, skyscraper, factory, tree, mountain, car, truck, ship, rocket, plane, coin, banknote, phone, chip, battery, light bulb, gear, wheel, glass tank that fills, pipe with flow, dial gauge, thermometer, bar, line chart, globe, sun, molecule ball, drop, crate, tick/cross mark.
 Effects: clouds/steam, smoke, embers, flame, jet plume, sparks, impact rays, explosion, speed lines, lightning, rain, glow, camera shake.
+Real colour pictures (pic) of almost any everyday animal, body part, food, vehicle, tool, building or object, and precise animated machine cutaways (model): {MODELS}.
+Use them for the HERO whenever they fit (write "pic: <english noun>" or "model: <name>" in HERO); the viewer must recognise the real thing, never a blob, ring or stick figure.
 
 OUTPUT FORMAT (plain text, exactly this block for EVERY shot of the shot list, in order, nothing skipped or merged)
 VIDEO THREAD: recurring object, the 2-4 places, colour arc, overall look (3 lines, once at the top)
@@ -316,7 +343,7 @@ SHOT_RECIPES = """CAMERA AND SHOT RECIPES (pick one per shot, vary them, write i
 def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
     """Podrobné režisérske zadanie záberov (text). Prázdne = nepodarilo sa, kreslí sa bez neho."""
     f = FMT[bool(wide)]
-    txt = DIRECTOR
+    txt = DIRECTOR.replace("{MODELS}", ", ".join(kino_lib.model_names()))
     for k in ("FORMAT", "CW", "CH", "CAPS"):
         txt = txt.replace("{" + k + "}", f[k])
     sty = channel_style(channel) if db.get_setting("kino_styles", True) else ""
@@ -388,12 +415,16 @@ def page(codes, pl, words, total, acc, logo=None, font=None, wide=False, cuts=No
             "draw:s.fb?(lt,d,t)=>fallback(i,lt,d,t):typeof s.draw=='function'?s.draw:()=>{throw new Error('draw() missing')}}))}});"
             "if(SHOTS.length)SHOTS[SHOTS.length-1].b=TOTAL+1")
     cw, ch = (1920, 1080) if wide else (1080, 1920)
+    subc, calm = cut_map(pl, words, total, wide)
+    real = [c for c in codes if c]
+    assets = ("const SUBC=" + js(subc) + ",CALMI=" + js(calm) + ",PICSRC=" + js(kino_lib.pic_src(real)) + ";"
+              + ("const MODELDOC=" + js(kino_lib.model_doc(acc)) + ";" if kino_lib.uses_model(real) else ""))
     return ("<!doctype html><html><head><meta charset='utf-8'><style>" + fcss + "html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>"
             f"<body><canvas id='c' width='{cw}' height='{ch}'></canvas><div id='cap' hidden></div><div id='bar' hidden></div><script>"
             + ("window.FONT='BrandF';" if fcss else "")
             + f"const WORDS={js([{'w': w['w'], 's': round(w['s'], 3), 'e': round(w['e'], 3)} for w in words])},TOTAL={float(total):.3f},PLAN={js([[a, b] for a, b, _ in pl])};\n"
-            + (DIR / "engine.js").read_text() + "\n" + (DIR / "parts.js").read_text() + "\nACC=" + js(acc) + ";\n" + boot
-            + ";\n(async()=>{try{await document.fonts.ready}catch(e){}"
+            + (DIR / "engine.js").read_text() + "\n" + (DIR / "parts.js").read_text() + "\nACC=" + js(acc) + ";\n" + assets + "\n" + boot
+            + ";\n(async()=>{try{await document.fonts.ready}catch(e){}try{await kinoAssets()}catch(e){}"
             + ("await new Promise(r=>{const im=new Image();im.onload=()=>{LOGO=im;r()};im.onerror=r;im.src=" + js(logo) + "});" if logo else "")
             + "frame(0);window.READY=true})();</script></body></html>")
 
@@ -437,6 +468,8 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
     errs = static_errors(code)
     if errs:
         return errs
+    lib = ["pic('" + n + "') is not in the picture library: use another plain English noun for it or draw it yourself" for n in kino_lib.unknown_pics(code)[:4]]
+    lib += ["model('" + n + "') does not exist: use only a name from MODELS or draw the machine yourself" for n in kino_lib.unknown_models(code)[:3]]
     cut = cut or (0, len(pl))
     html = page([code], pl, words, total, acc, wide=wide, cuts=[cut])
     job = _job(html, pl, total, 30, wide=wide, only=cut)
@@ -449,7 +482,7 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
     mot = (over or {}).pop("motion", None) or {}   # {číslo záberu v kapitole: prečo obraz stojí}; nie je to chyba, len podnet na prekreslenie
     if still is not None:
         still.update({int(k): str(v) for k, v in mot.items()})
-    errs = _problems(pl, cover, over)
+    errs = _problems(pl, cover, over) + lib
     if shots is not None and errs:
         broken = any("code does not run" in e or "expected " in e or "draw() missing" in e for e in errs) or not (cover or over)
         if not broken:
@@ -629,7 +662,7 @@ def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="
     if explainer._all_black(out, length):
         raise RuntimeError("Video vyšlo celé čierne")
     errs = _problems(pl, cover, over)
-    CUTS[str(out)] = sorted([a for a, _, _ in pl][1:] + [x for a, b, _ in pl for x in sub_cuts(a, min(b, total), wide)])
+    CUTS[str(out)] = sorted([a for a, _, _ in pl][1:] + [x for c in cut_map(pl, words, total, wide)[0] for x in c])
     # zvuk čísla presne vtedy, keď hlas číslo povie (na obraze vtedy naskočí)
     explainer.EVENTS[str(out)] = [("num", w["s"]) for w in words if re.search(r"\d", w["w"])][:40]
     bad = len(errs) > (0 if not wide else max(1, len(pl) // 12))   # dlhé video: pár záberov s náhradným obrazom ho nezadrží

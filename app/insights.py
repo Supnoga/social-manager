@@ -160,16 +160,23 @@ def _yt_analytics(acc):
             ypp.update(split=False, long_hours=round(sum(float(x.get("estimatedMinutesWatched") or 0) for x in y) / 60, 1),
                        shorts_views_90=None, all_views_365=sum(int(x.get("views") or 0) for x in y))
         # čísla videí (posledných 200 podľa zobrazení, za celý čas)
-        vids = _report(c, tok, startDate="2015-01-01", endDate=today.isoformat(), dimensions="video", sort="-views", maxResults=200,
-                       metrics="views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,likes,comments")
+        # recept 9.12.2026: engagedViews = pozretia, pri ktorých divák po úvode ostal (nepreskočil hneď). Podiel z pozretí ~ „Stayed to watch“.
+        vm = "views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,likes,comments"
+        try:
+            vids = _report(c, tok, startDate="2015-01-01", endDate=today.isoformat(), dimensions="video", sort="-views", maxResults=200,
+                           metrics=vm + ",engagedViews")
+        except RuntimeError as e:
+            print("analytics: engagedViews nejde:", e)
+            vids = _report(c, tok, startDate="2015-01-01", endDate=today.isoformat(), dimensions="video", sort="-views", maxResults=200, metrics=vm)
     posts = {p["external_id"]: p["id"] for p in db.q("SELECT id, external_id FROM posts WHERE account_id=? AND external_id!=''", (acc["id"],))}
     for x in vids:
         pid = posts.get(x.get("video"))
         if pid:
             db.run("INSERT OR IGNORE INTO post_stats(post_id, fetched_at) VALUES(?, '')", (pid,))
-            db.run("UPDATE post_stats SET watch_min=?, avg_pct=?, subs=? WHERE post_id=?",
+            vw, ev = int(x.get("views") or 0), x.get("engagedViews")
+            db.run("UPDATE post_stats SET watch_min=?, avg_pct=?, subs=?, stayed_pct=? WHERE post_id=?",
                    (float(x.get("estimatedMinutesWatched") or 0), float(x.get("averageViewPercentage") or 0),
-                    int(x.get("subscribersGained") or 0), pid))
+                    int(x.get("subscribersGained") or 0), round(100.0 * float(ev) / vw, 1) if ev is not None and vw >= 50 else -1, pid))
             _merge(pid, int(x.get("views") or 0), int(x.get("likes") or 0), int(x.get("comments") or 0))
     ypp["at"] = _now()
     _ins(acc["id"], ypp=json.dumps(ypp), analytics_at=_now(), analytics_error="")

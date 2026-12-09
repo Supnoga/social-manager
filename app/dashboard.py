@@ -35,7 +35,7 @@ def _real(since):
     cc = _comment_counts()
     rows = db.q(f"""SELECT p.id, p.scheduled_at, p.url, p.external_id ext, p.account_id, a.external_id acc_ext, a.platform, a.name account, a.country acc_country,
                           a.lang acc_lang, v.lang vlang, v.title, v.project_id,
-                          ps.views, ps.likes, ps.comments, ps.shares, ps.fetched_at, ps.watch_min, ps.avg_pct, ps.subs, v.duration, {db.fmt_sql('v')} fmt
+                          ps.views, ps.likes, ps.comments, ps.shares, ps.fetched_at, ps.watch_min, ps.avg_pct, ps.subs, ps.stayed_pct, v.duration, {db.fmt_sql('v')} fmt
                    FROM posts p JOIN accounts a ON a.id=p.account_id JOIN videos v ON v.id=p.video_id
                    LEFT JOIN post_stats ps ON ps.post_id=p.id AND ps.fetched_at!='' AND (ps.error='' OR ps.views>0 OR ps.likes>0)
                    WHERE p.status='done' AND p.scheduled_at>=? AND p.scheduled_at<=? ORDER BY p.scheduled_at""",
@@ -48,6 +48,7 @@ def _real(since):
                     "t": r["title"] or "", "u": r["url"] or "", "m": 1 if r["fetched_at"] else 0,
                     "v": r["views"] or 0, "lk": r["likes"] or 0, "cm": max(r["comments"] or 0, cc.get((r["platform"], r["ext"]), 0)), "sh": r["shares"] or 0,
                     "wm": round(r["watch_min"] or 0, 1), "ap": round(r["avg_pct"] or 0, 1), "sb": r["subs"] or 0,
+                    "st": r["stayed_pct"] if (r["stayed_pct"] if r["stayed_pct"] is not None else -1) >= 0 else None,
                     "du": round(r["duration"] or 0), "f": r["fmt"]})
     return out
 
