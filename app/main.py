@@ -2555,25 +2555,54 @@ def _kd_teaser(pid, aid, used):
         return 0
 
 
+def _kd_posted_titles(aid):
+    """Názvy videí, ktoré na účte už vyšli alebo sú naplánované (12.12.2026: rovnaký názov 1-2 dni po prvom mal ~0 pozretí)."""
+    rows = db.q("""SELECT COALESCE(v.title,'') vt, COALESCE(i.title,'') it FROM posts p JOIN videos v ON v.id=p.video_id
+                   LEFT JOIN scripts s ON s.id=v.script_id LEFT JOIN ideas i ON i.id=s.idea_id
+                   WHERE p.account_id=? AND p.status!='failed'""", (aid,))
+    return [t for r in rows for t in (r["vt"], r["it"]) if t]
+
+
+def _kd_title_dup(aid, iid, titles=None):
+    """True, keď nápad má rovnaký alebo takmer rovnaký názov ako video, ktoré na účte už vyšlo. Takýto nápad sa zamietne."""
+    r = db.one("SELECT title FROM ideas WHERE id=?", (iid,))
+    if not r or not content.title_seen(r["title"], _kd_posted_titles(aid) if titles is None else titles):
+        return False
+    db.run("UPDATE ideas SET status='rejected' WHERE id=? AND status!='done'", (iid,))
+    return True
+
+
 def _kd_pick(pid, aid):
-    """Vráti (nápad, hotové kino video alebo 0). Poradie: hotové kino video bez termínu > scenár s hlasom > scenár > schválený nápad > nové nápady."""
+    """Vráti (nápad, hotové kino video alebo 0). Poradie: hotové kino video bez termínu > scenár s hlasom > scenár > schválený nápad > nové nápady.
+    12.12.2026: nápad s názvom, ktorý na kanáli už vyšiel (zdvojené návnady), sa preskočí a zamietne."""
     used = """NOT EXISTS (SELECT 1 FROM posts p JOIN videos v ON v.id=p.video_id JOIN scripts s2 ON s2.id=v.script_id
                           WHERE s2.idea_id=i.id AND p.account_id=? AND p.status!='failed')"""
     base = "FROM ideas i WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND (i.due_date IS NULL OR i.due_date='') AND " + used
-    r = db.one("""SELECT i.id, v.id vid FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
-                  WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND v.status='ready' AND v.qa LIKE '%"style": "kino"%'
-                  AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used + " ORDER BY v.id LIMIT 1", (pid, aid))
+    titles = _kd_posted_titles(aid)
+
+    def first(rows):
+        for x in rows:
+            if not _kd_title_dup(aid, x["id"], titles):
+                return x
+        return None
+
+    r = first(db.q("""SELECT i.id, v.id vid FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
+                  WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND v.status='ready' AND v.qa LIKE '%"style": "kino"%'
+                  AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used + " ORDER BY v.id LIMIT 200", (pid, aid)))
     if r:
         return r["id"], r["vid"]
-    t = _kd_teaser(pid, aid, used)
+    for _ in range(3):
+        t = _kd_teaser(pid, aid, used)
+        if not t or not _kd_title_dup(aid, t, titles):
+            break
     if t:
         return t, 0
-    r = db.one("SELECT i.id " + base + """ AND EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id AND s.is_source=1)
-               ORDER BY (SELECT MAX(s.voice_path!='') FROM scripts s WHERE s.idea_id=i.id) DESC, COALESCE(i.score,0) DESC, i.id DESC LIMIT 1""", (pid, aid))
+    r = first(db.q("SELECT i.id " + base + """ AND EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id AND s.is_source=1)
+               ORDER BY (SELECT MAX(s.voice_path!='') FROM scripts s WHERE s.idea_id=i.id) DESC, COALESCE(i.score,0) DESC, i.id DESC LIMIT 200""", (pid, aid)))
     if r:
         return r["id"], 0
     for attempt in range(2):
-        r = db.one("SELECT i.id " + base + " AND i.status='approved' ORDER BY COALESCE(i.score,0) DESC, i.id LIMIT 1", (pid, aid))
+        r = first(db.q("SELECT i.id " + base + " AND i.status='approved' ORDER BY COALESCE(i.score,0) DESC, i.id LIMIT 200", (pid, aid)))
         if r:
             content.run_task("scripts", {"idea_ids": [r["id"]]})
             return r["id"], 0

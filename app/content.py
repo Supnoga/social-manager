@@ -328,8 +328,11 @@ def teasers_prompt(params):
     p = _project(idea["project_id"])
     from . import explainer
     n = int(params.get("count") or 3)
+    done = _teaser_titles(idea)[-40:]
+    avoid = ("\nThese Shorts already exist, so pick OTHER parts of the long video and never reuse their topic or title:\n- "
+             + "\n- ".join(done) + "\n") if done else ""
     return f"""{_ctx(p)}
-Below is the script of our long YouTube video "{src['title']}". Write {n} Shorts that make people want to watch that full video.
+Below is the script of our long YouTube video "{src['title']}". Write {n} Shorts that make people want to watch that full video.{avoid}
 Each Short takes ONE different small part of the long video (one surprising fact, one mistake, one "how it works" moment) and tells it on its own.
 Rules for each Short: 60-75 spoken words (20-26 s). First sentence: 9-12 words, a finished fact about the physical thing (verb in the first 4 words, no question, no superlative), different opening style in each Short; the first scene shows that thing big and moving right away (never a title card or big text). Sentence 2 = the most surprising fact with a number (not starting with "But").
 The Short must fully pay off its own small question. The last sentence starts after 85 % of the Short and closes the situation of the first sentence as a complete sentence; nothing after it.
@@ -349,13 +352,44 @@ LONG VIDEO SCRIPT:
 {src['voiceover']}"""
 
 
+_STOP = set("a an the of in on at to for and or is are was were be by with from it its this that how why what when your you vs not no".split())
+
+
+def _title_words(t):
+    import re
+    return {w for w in re.findall(r"[a-z0-9]+", (t or "").lower()) if w not in _STOP}
+
+
+def title_seen(title, titles):
+    """12.12.2026: rovnaký alebo takmer rovnaký názov (≥ 70 % rovnakých slov) ako niektorý z `titles`."""
+    a = _title_words(title)
+    if not a:
+        return False
+    for t in titles:
+        b = _title_words(t)
+        if b and (a == b or len(a & b) / len(a | b) >= 0.7):
+            return True
+    return False
+
+
+def _teaser_titles(idea):
+    """Názvy návnad, ktoré k tomuto dlhému videu už existujú (aby model nevymýšľal tie isté znova)."""
+    return [r["title"] for r in db.q("SELECT title FROM ideas WHERE parent_id=? OR project_id=? AND id IN "
+                                    "(SELECT s.idea_id FROM scripts s JOIN videos v ON v.script_id=s.id JOIN posts p ON p.video_id=v.id)",
+                                    (idea["id"], idea["project_id"])) if r["title"]]
+
+
 def teasers_apply(params, data):
     idea = db.one("SELECT * FROM ideas WHERE id=?", (params["idea_id"],))
     p = _project(idea["project_id"])
     ids = []
+    seen = _teaser_titles(idea)
     for s in data.get("scripts", [])[:int(params.get("count") or 3)]:
         if not (s.get("voiceover") or "").strip():
             continue
+        if title_seen(s.get("title", ""), seen):   # 12.12.2026: zdvojené návnady s rovnakým názvom
+            continue
+        seen.append(s.get("title", ""))
         iid = db.run("""INSERT INTO ideas(project_id,title,hook,angle,pillar,format,why,score,status,source,parent_id)
                         VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                      (p["id"], s.get("title", "")[:120] or idea["title"], s.get("hook", ""), "Short from the long video: " + idea["title"],
