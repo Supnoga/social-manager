@@ -231,7 +231,16 @@ def ahead_one():
         state["current"] = f"YouTube (dopredu na {p['day']}): {vid['title'] or vid['original_name']}"
         try:
             db.run("UPDATE posts SET status='uploading', attempts=attempts+1, updated_at=? WHERE id=?", (now_str(), p["id"]))
-            ext_id, url = youtube.upload(acc, vid, "private", publish_at=_utc(p["scheduled_at"]))
+            ext_id = ""
+            if p["attempts"] > 0:   # 12.12.2026: predošlý pokus spadol (napr. Connection reset) - nie je už video na kanáli? inak by vznikla kópia
+                try:
+                    ext_id = youtube.find_interrupted(acc, vid)
+                except Exception:
+                    ext_id = ""
+            if ext_id:
+                url = f"https://youtu.be/{ext_id}"
+            else:
+                ext_id, url = youtube.upload(acc, vid, "private", publish_at=_utc(p["scheduled_at"]))
             db.run("UPDATE posts SET status='done', external_id=?, url=?, error='', updated_at=? WHERE id=?",
                    (str(ext_id), url or f"https://youtu.be/{ext_id}", now_str(), p["id"]))
             return True
