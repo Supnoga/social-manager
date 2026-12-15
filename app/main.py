@@ -141,11 +141,6 @@ def _start():
     db.con()
     scheduler.start()
     tunnel.start()
-    if os.environ.get("SM_VERIFY") != "1" and _clip_worker():
-        try:
-            _clip_worker().start()
-        except Exception as e:
-            print("Clipper sa nespustil:", e)
 
 
 def _page():
@@ -2079,11 +2074,11 @@ def _mp_start(data):
 
 def _kill_orphans():
     """17.11.: po reštarte appky ostávali bežať jej staré pomocné procesy (skladanie videa s prehliadačom a ffmpeg,
-    lokálny hlas, prepis reči v Clipperi). Ich výsledok už nikto nečaká, len brali Macu asi 5 jadier.
+    lokálny hlas). Ich výsledok už nikto nečaká, len brali Macu asi 5 jadier.
     Pri štarte ich ukončí (len tie, ktorým rodič zanikol, ppid 1)."""
     import signal
     import subprocess as sp
-    marks = ("tts_local.py", "tools/stt.py")   # skladanie videa (render_child) sa nezastavuje: nová appka ho prevezme
+    marks = ("tts_local.py",)   # skladanie videa (render_child) sa nezastavuje: nová appka ho prevezme
     try:
         out = sp.run(["ps", "-Ao", "pid=,ppid=,pgid=,command="], capture_output=True, text=True, timeout=20, stdin=sp.DEVNULL).stdout
     except Exception:
@@ -2152,8 +2147,6 @@ def _drain(on):
     """Pred aktualizáciou: výroba dokončí rozrobené a nové nezačne. Keď sa aktualizácia nekoná, pustí ju ďalej."""
     for st in (MPROD, PROD, SCRIPTS, _RERENDER):
         st["drain"] = bool(on)
-    if _clip_worker():
-        _clip_worker().STATE["drain"] = bool(on)
     if not on:
         job = db.get_setting("month_plan_job")
         if job and not MPROD["running"]:
@@ -3374,8 +3367,7 @@ def _busy():
     v samostatnom procese, ktorý reštart prežije, a po štarte si ho appka prevezme (výroba aj prerábanie pokračujú samy)."""
     return (any(not j.get("done") for j in list(JOBS.values())) or PROD["running"] or bool(scheduler.state.get("current"))
             or AUTO.get("running") or SCRIPTS["running"] or _remap_state["running"]
-            or brand._fix_state["running"]
-            or bool(_clip_worker() and _clip_worker().busy()))
+            or brand._fix_state["running"])
 
 
 _UPD_WAIT = {"on": False}
@@ -3454,10 +3446,13 @@ try:
         inspire.fix_refrigerant_name()   # „PROLINE R290“ nie je názov, R290 je chladivo (jednorazová oprava textov)
 except Exception as _e:
     print("oprava R290:", _e)
+try:
+    if os.environ.get("SM_VERIFY") != "1":
+        from . import cleanup
+        cleanup.remove_old_paid_clips()   # 15.12.: zvyšky starej časti na platený clipping (jednorazovo)
+except Exception as _e:
+    print("upratanie:", _e)
 app.include_router(brand.router)
-def _clip_worker():
-    """Clipper (platený clipping) bol 4.12.2026 na Oliverov pokyn z appky odstránený."""
-    return None
 
 
 def main():

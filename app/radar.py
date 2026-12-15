@@ -63,8 +63,7 @@ def _log(source, key, ok, units=0, note=""):
 
 # ---------- projekty, jazyky, krajiny ----------
 def _projects():
-    skip = db.get_setting("clip_project_id")   # projekt Clipper drží len účty, trendy preň netreba
-    rows = [p for p in db.q("SELECT * FROM projects") if p["id"] != skip]
+    rows = db.q("SELECT * FROM projects")
     for p in rows:
         p["languages"] = json.loads(p["languages"] or "[]")
     return rows
