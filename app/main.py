@@ -16,7 +16,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai, anim, brand, content, db, explainer, footage, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
+from . import ai, anim, brand, content, db, explainer, footage, gdrive, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import PORT, PlatformError
 
@@ -178,6 +178,14 @@ def index(code: str = "", state: str = "", error: str = ""):
             else:
                 youtube.callback(code, info.get("project_id"), info.get("lang", ""), info.get("client", 0))
             return RedirectResponse("/#/ucty?ok=youtube")
+        except Exception as e:
+            return RedirectResponse(f"/#/ucty?err={str(e)[:200]}")
+    if code and state.startswith("gd:"):
+        _oauth_states.pop(state, None)
+        try:
+            gdrive.callback(code)
+            gdrive.sync_bg()
+            return RedirectResponse("/#/ucty?ok=gdrive")
         except Exception as e:
             return RedirectResponse(f"/#/ucty?err={str(e)[:200]}")
     return _page()
@@ -3009,6 +3017,25 @@ def yt_connect(project_id: int = 0, lang: str = ""):
     idx = youtube.pick_client(project_id)
     _oauth_states[st] = {"project_id": project_id or None, "lang": lang, "client": idx}
     return RedirectResponse(youtube.auth_url(st, idx))
+
+
+@app.get("/api/gdrive/connect")
+def gdrive_connect():
+    """Pripojenie Google Disku: kópie videí na pozretie (Social Manager/skupina/deň/Dlhé|Krátke)."""
+    st = "gd:" + secrets.token_urlsafe(12)
+    _oauth_states[st] = {}
+    return RedirectResponse(gdrive.auth_url(st))
+
+
+@app.get("/api/gdrive")
+def gdrive_status():
+    return {**gdrive.status(), "pending": len(gdrive.pending(500)) if gdrive.connected() else 0}
+
+
+@app.post("/api/gdrive/sync")
+def gdrive_sync_now():
+    gdrive.sync_bg()
+    return gdrive.status()
 
 
 @app.post("/api/accounts/meta")

@@ -149,6 +149,9 @@ def clean():
         return
     for v in db.q("SELECT id, file_path, COALESCE(preview_path,'') preview, COALESCE(removed,0) removed FROM videos"):
         if not v["removed"] and v["file_path"] and Path(v["file_path"]).exists() and video_safe_on_youtube(v["id"]):
+            from . import gdrive
+            if gdrive.waiting(v["id"]):
+                continue  # kópia na Google Disk ešte nie je (Oliver 21.12.: pozerá videá na Disku)
             in_review = db.one("SELECT 1 FROM posts WHERE video_id=? AND status='review'", (v["id"],))
             if in_review and not v["preview"]:
                 pv = make_preview(v["file_path"])
