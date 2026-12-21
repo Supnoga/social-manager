@@ -118,9 +118,15 @@ def _folder(parent, name):
 
 
 def group_of(project_name):
-    """Skupina v ľavom menu appky: Xplained kanály spolu, inak podľa značky."""
+    """Skupina v ľavom menu appky: Xplained kanály spolu, inak podľa značky. Nastavenie gdrive_groups
+    {"názov projektu": "skupina"} má prednosť (napr. nové formátové kanály -> „Brainrot“, Oliver 21.12.)."""
     n = (project_name or "").strip()
     low = n.lower()
+    over = {k.strip().lower(): v for k, v in (db.get_setting("gdrive_groups", {}) or {}).items()}
+    if low in over:
+        return over[low]
+    if "brainrot" in low or "brain rot" in low:
+        return "Brainrot"
     if "xplained" in low:
         return "Xplained"
     if "n2n" in low:
