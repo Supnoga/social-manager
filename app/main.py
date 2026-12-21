@@ -16,7 +16,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai, anim, brand, content, db, explainer, footage, gdrive, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
+from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import PORT, PlatformError
 
@@ -815,7 +815,7 @@ def rerender_status():
 
 
 # ---------------- Projekty ----------------
-PROJECT_FIELDS = ["name", "description", "audience", "tone", "goals", "source_lang", "color", "voice_gender", "voice_rate", "glossary", "banned", "brand_tags", "grp"]
+PROJECT_FIELDS = ["name", "description", "audience", "tone", "goals", "source_lang", "color", "voice_gender", "voice_rate", "glossary", "banned", "brand_tags", "grp", "format"]
 
 
 @app.get("/api/projects")
@@ -2532,7 +2532,7 @@ def _kd_cfg():
 
 def _kd_accounts(cfg):
     out = []
-    for a in db.q("SELECT a.id, a.project_id, a.lang, p.name FROM accounts a JOIN projects p ON p.id=a.project_id WHERE a.platform='youtube'"):
+    for a in db.q("SELECT a.id, a.project_id, a.lang, p.name FROM accounts a JOIN projects p ON p.id=a.project_id WHERE a.platform='youtube' AND COALESCE(p.grp,'')!='Brainrot'"):
         if (a["project_id"] in cfg["projects"]) if cfg["projects"] else (cfg["match"] in (a["name"] or "").lower()):
             out.append(a)
     return out
@@ -3492,6 +3492,7 @@ from . import radar_api  # noqa: E402
 app.include_router(radar_api.router)
 from . import profiles  # noqa: E402
 app.include_router(profiles.router)
+app.include_router(brainrot.router)
 from . import events  # noqa: E402
 app.include_router(events.router)
 from . import recipe as recipe_api  # noqa: E402
@@ -3611,6 +3612,7 @@ def main():
         print("automatický štart:", e)
     threading.Thread(target=_produce_loop, daemon=True).start()
     threading.Thread(target=_kd_loop, daemon=True).start()
+    brainrot.start()   # skupina Brainrot: 5 krátkych denne na kanál (21.12.2026)
     threading.Thread(target=_script_ahead_loop, daemon=True).start()
     if os.environ.get("SM_NO_BROWSER") != "1":
         threading.Timer(1.5, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()

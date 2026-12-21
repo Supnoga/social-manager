@@ -135,6 +135,8 @@ def build(project_ids=None, start=None, days=30):
     if not project_ids:   # celý plán: kanály, ktoré sa plánujú (plan_projects), inak všetky
         project_ids = [int(k) for k in (db.get_setting("plan_projects", {}) or {})] or [r["id"] for r in db.q("SELECT id FROM projects ORDER BY id")]
         plan["projects"] = {}
+    brain = {r["id"] for r in db.q("SELECT id FROM projects WHERE grp='Brainrot'")}   # Brainrot má vlastnú výrobu
+    project_ids = [i for i in project_ids if i not in brain]
     ids = project_ids
     plan.setdefault("projects", {})
     plan.update(start=start, days=days, built=time.strftime("%Y-%m-%d %H:%M"))
