@@ -1,6 +1,7 @@
 """Flag Drop Race: preteky guličiek s vlajkami krajín, v každom kole vypadnú posledné, na konci víťaz.
 Fyzika aj obraz sa počítajú v prehliadači (každé video iná trať a iný víťaz podľa seedu), hlásateľ Kokoro, vlastná hudba.
 AI netreba: nápad (názov) len vyberie skupinu krajín. Rešerš a plán: ukazky/tri-formaty-2026-12-21/PLAN-3-formaty.md"""
+import json
 import random
 import re
 import tempfile
@@ -53,6 +54,10 @@ def _pick(title, seed):
     return rnd.sample(pool, 12), "countries"
 
 
+WORLD = [c["name"] for c in json.loads((HERE / "flags.json").read_text())]   # 195 krajín sveta (séria)
+WIDX = {n: i for i, n in enumerate(WORLD)}
+
+
 def _series_key(ctx):
     pid = ((ctx or {}).get("project") or {}).get("id")
     return f"flagrace_series_{pid}" if pid else ""
@@ -66,14 +71,17 @@ def make(idea, out, ctx=None):
     key, st = _series_key(ctx), None
     if key:
         from .. import db
-        st = db.get_setting(key, None) or {"ep": 1, "left": list(CODE)}
+        st = db.get_setting(key, None)
+        if not st or any(n not in WIDX for n in st["left"]):
+            st = {"ep": 1, "left": list(WORLD)}
         names, who = list(st["left"]), "countries"
         random.Random(seed).shuffle(names)
     else:
         names, who = _pick(idea.get("title"), seed)
         if "Slovakia" not in names and random.Random(seed).random() < .3:   # Slovensko občas medzi pretekármi
             names[-1] = "Slovakia"
-    data = {"seed": seed, "who": who, "countries": [{"n": n, "c": CODE[n], "say": SAY.get(n, n)} for n in names]}
+    data = {"seed": seed, "who": who, "countries": [{"n": n, "c": n[:3].upper(), "say": SAY.get(n, n), "f": WIDX[n]} for n in names] if st else
+            [{"n": n, "c": CODE[n], "say": SAY.get(n, n)} for n in names]}
     if st:
         data.update(ep=st["ep"], plan=[1], long=True)
     tmp = Path(tempfile.mkdtemp())
@@ -99,7 +107,7 @@ def make(idea, out, ctx=None):
         title = (f"Episode {st['ep']}: {n} Countries Left. Who Gets Eliminated?" if n > 2
                  else f"Final Episode: {names[0]} vs {names[1]}. Who Wins It All?")
         left = [x for x in st["left"] if x != out_name]
-        db.set_setting(key, {"ep": st["ep"] + 1, "left": left} if len(left) > 1 else {"ep": 1, "left": list(CODE)})
+        db.set_setting(key, {"ep": st["ep"] + 1, "left": left} if len(left) > 1 else {"ep": 1, "left": list(WORLD)})
         desc = (f"Episode {st['ep']} of the country elimination race. {n} countries race, the last one is out for good. "
                 f"Out today: {out_name}. Is your country still in? Comment who you are rooting for!\n#marblerace #countryballs #flags")
         return {"ok": True, "why": [], "title": title, "description": desc, "hashtags": "#marblerace #countryballs #flags",
