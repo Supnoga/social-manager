@@ -53,13 +53,29 @@ def _pick(title, seed):
     return rnd.sample(pool, 12), "countries"
 
 
+def _series_key(ctx):
+    pid = ((ctx or {}).get("project") or {}).get("id")
+    return f"flagrace_series_{pid}" if pid else ""
+
+
 def make(idea, out, ctx=None):
+    """Séria (Oliver 21.12.): v 1. diele štartujú všetky krajiny, v každom ďalšom diele vypadne jedna, kto vypadol, už nejazdí.
+    Stav série je v nastavení flagrace_series_<projekt>; keď ostane posledná, je víťaz a séria začne odznova."""
     ctx = ctx or {}
     seed = int(idea.get("id") or 0) * 7919 + 13
-    names, who = _pick(idea.get("title"), seed)
-    if "Slovakia" not in names and random.Random(seed).random() < .3:   # Slovensko občas medzi pretekármi
-        names[-1] = "Slovakia"
+    key, st = _series_key(ctx), None
+    if key:
+        from .. import db
+        st = db.get_setting(key, None) or {"ep": 1, "left": list(CODE)}
+        names, who = list(st["left"]), "countries"
+        random.Random(seed).shuffle(names)
+    else:
+        names, who = _pick(idea.get("title"), seed)
+        if "Slovakia" not in names and random.Random(seed).random() < .3:   # Slovensko občas medzi pretekármi
+            names[-1] = "Slovakia"
     data = {"seed": seed, "who": who, "countries": [{"n": n, "c": CODE[n], "say": SAY.get(n, n)} for n in names]}
+    if st:
+        data.update(ep=st["ep"], plan=[1], long=True)
     tmp = Path(tempfile.mkdtemp())
     pg = _kit.Page(HERE, "flagrace.js", data)
     try:
@@ -77,6 +93,17 @@ def make(idea, out, ctx=None):
     _kit.mux(tmp / "v.mp4", tmp / "a.wav", out, -11)
     win = prep["winner"]
     title = (idea.get("title") or SEED[0]).strip()
+    if st:
+        out_name = (prep.get("order") or [[None]])[0][0]
+        n = len(names)
+        title = (f"Episode {st['ep']}: {n} Countries Left. Who Gets Eliminated?" if n > 2
+                 else f"Final Episode: {names[0]} vs {names[1]}. Who Wins It All?")
+        left = [x for x in st["left"] if x != out_name]
+        db.set_setting(key, {"ep": st["ep"] + 1, "left": left} if len(left) > 1 else {"ep": 1, "left": list(CODE)})
+        desc = (f"Episode {st['ep']} of the country elimination race. {n} countries race, the last one is out for good. "
+                f"Out today: {out_name}. Is your country still in? Comment who you are rooting for!\n#marblerace #countryballs #flags")
+        return {"ok": True, "why": [], "title": title, "description": desc, "hashtags": "#marblerace #countryballs #flags",
+                "voiceover": " ".join(l["text"] for l in lines), "winner": win, "eliminated": out_name}
     tags = "#marblerace #countryballs #flags"
     desc = (f"{len(names)} {who}, 5 rounds, only one survives. Did your country make it? Comment who you were rooting for!\n\n"
             f"Countries: {', '.join(names)}.\n{tags}")
