@@ -31,7 +31,7 @@ function setup(D) {
   for (let i = 1; i < n; i++) sfx(T0 + (i - 1) * HOLD + HOLD * .55, 'zoom', { i });
   sfx(T0 + (n - 1) * HOLD + HOLD * .55 + .9, 'boom');
   return { frames: Math.round(TT * FPS), fps: FPS, kind: 'sizecomp', theme: key, title: D.title || TH.title.join(': '),
-    description: O.map(o => `${o[0][0] + o[0].slice(1).toLowerCase()}: ${o[1]}`).join('\n'), tags: ['size comparison', 'space', 'universe', 'scale'] };
+    description: O.map(o => `${o[0].split(' ').map(w => w.length <= 2 || /\d/.test(w) ? w : w[0] + w.slice(1).toLowerCase()).join(' ')}: ${o[1]}`).join('\n'), tags: ['size comparison', 'space', 'universe', 'scale'] };
 }
 function key(k) { k = Math.min(k, n - 1); const w = O[k][2], h = O[k][3]; return [Math.log(Math.min(820 / h, 760 / w)), XS[k] + w / 2]; }
 function cam(t) {
