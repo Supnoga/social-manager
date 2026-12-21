@@ -2551,6 +2551,9 @@ def _kd_has(aid, day, need=1):
     return _kd_count(aid, day) >= need
 
 
+TEASERS_PER_LONG = 3
+
+
 def _kd_teaser(pid, aid, used):
     """Krátke ako návnada na dlhé video (Oliver 4.12.): kúsok z najnovšieho dlhého kino videa, ktoré je na tomto kanáli
     (zverejnené alebo naplánované). Popis krátkeho potom dostane odkaz na celé video (youtube.full_video_line). 0 = nie je z čoho."""
@@ -2560,6 +2563,11 @@ def _kd_teaser(pid, aid, used):
                        AND v.qa LIKE '%"style": "kino"%' AND substr(COALESCE(p.scheduled_at,''),1,10) <= date('now','localtime','+1 day')
                        ORDER BY p.id DESC LIMIT 1""", (pid, aid))
         if not lg:
+            return 0
+        # Oliver 21.12.: dlhé video a k nemu 3 krátke, potom ďalšie dlhé; po 3 krátkych z neho sa už neberie
+        made = db.one("""SELECT COUNT(DISTINCT i.id) n FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
+                         JOIN posts p ON p.video_id=v.id WHERE i.parent_id=? AND p.account_id=? AND p.status!='failed'""", (lg["id"], aid))["n"]
+        if made >= TEASERS_PER_LONG:
             return 0
         q = ("SELECT i.id FROM ideas i WHERE i.project_id=? AND i.parent_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND "
              + used + " ORDER BY i.id LIMIT 1")
@@ -2608,17 +2616,20 @@ def _kd_pick(pid, aid):
                 return x
         return None
 
-    r = first(db.q("""SELECT i.id, v.id vid FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
+    ready = """SELECT i.id, v.id vid FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
                   WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND v.status='ready' AND v.qa LIKE '%"style": "kino"%'
-                  AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used + " ORDER BY v.id LIMIT 200", (pid, aid)))
-    if r:
-        return r["id"], r["vid"]
+                  AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used
+    # Oliver 21.12.: najprv 3 krátke z posledného dlhého videa kanála (dlhé -> 3 krátke -> ďalšie dlhé), až potom zásoba
     for _ in range(3):
         t = _kd_teaser(pid, aid, used)
         if not t or not _kd_title_dup(aid, t, titles):
             break
     if t:
-        return t, 0
+        r = db.one(ready + " AND i.id=? ORDER BY v.id DESC LIMIT 1", (pid, aid, t))
+        return t, (r["vid"] if r else 0)
+    r = first(db.q(ready + " ORDER BY v.id LIMIT 200", (pid, aid)))
+    if r:
+        return r["id"], r["vid"]
     r = first(db.q("SELECT i.id " + base + """ AND EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id AND s.is_source=1)
                ORDER BY (SELECT MAX(s.voice_path!='') FROM scripts s WHERE s.idea_id=i.id) DESC, COALESCE(i.score,0) DESC, i.id DESC LIMIT 200""", (pid, aid)))
     if r:
