@@ -85,7 +85,27 @@ def available():
     except Exception:
         return False
     marker = db.DATA_DIR / ".chromium_ok"
-    return marker.exists()
+    if not marker.exists():
+        return False
+    if not _chromium_present():   # 21.12.: prehliadač zmizol z disku, hoci značka ostala -> nainštalovať znova
+        marker.unlink(missing_ok=True)
+        return False
+    return True
+
+
+def _chromium_present():
+    """Je stiahnutý Chromium od Playwrightu? (priečinok prehliadačov; neznámy = verí sa značke)"""
+    import os
+    env = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    roots = [Path(env)] if env and env != "0" else [Path.home() / "Library/Caches/ms-playwright", Path.home() / ".cache/ms-playwright",
+                                                     Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"]
+    seen = False
+    for r in roots:
+        if r.is_dir():
+            seen = True
+            if any(p.name.startswith(("chromium-", "chromium_headless_shell-")) for p in r.iterdir()):
+                return True
+    return not seen
 
 
 def ensure_installed():

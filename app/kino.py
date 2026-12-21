@@ -96,6 +96,15 @@ def rules(wide=False):
     return r
 
 
+def opt(name, wide=False, default=None):
+    """Nastavenie kina; pre dlhé videá (wide) má prednosť name_long, ak je vyplnené (21.12.: dlhé lacnejšie než krátke)."""
+    if wide:
+        v = db.get_setting(name + "_long", None)
+        if v not in (None, ""):
+            return v
+    return db.get_setting(name, default)
+
+
 def enabled(wide=False):
     """kino = krátke videá (predvolene zapnuté), kino_long = dlhé videá (zapína sa nastavením; stoja ~20 volaní AI na video)."""
     return bool(db.get_setting("kino", True)) and (not wide or bool(db.get_setting("kino_long", False)))
@@ -357,7 +366,7 @@ def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
          + (THUMB_PLAN if wide and (not part or part[0] == 0) else "")
          + f"\n\nWrite the storyboard now: VIDEO THREAD, then exactly {len(pl)} SHOT blocks.")
     try:
-        out = ai.ask(p, "kino-plan", kind="cheap", system=DIR_SYSTEM, raw=True, model=db.get_setting("kino_model", "") or None,
+        out = ai.ask(p, "kino-plan", kind="cheap", system=DIR_SYSTEM, raw=True, model=opt("kino_model", wide, "") or None,
                      effort=db.get_setting("kino_plan_effort", "medium") or "medium", timeout=900)
     except Exception as e:
         print("kino: režisér zlyhal:", e)
@@ -494,13 +503,13 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
 def _write(s, pl, words, total, acc, channel, wide, cut, part):
     """Jedna kapitola: kód od AI s kontrolou a najviac 2 opravami. None = nepodarilo sa."""
     # 5.12.: kreslenie zjedlo ~70 % limitu; kino_draw_model = lacnejší model len na kreslenie (režisér ostáva na kino_model)
-    model = db.get_setting("kino_draw_model", "") or db.get_setting("kino_model", "") or None
-    effort = db.get_setting("kino_effort", "low") or "low"   # 3.12.: pri „medium“ išlo 80 % výstupu na premýšľanie
+    model = opt("kino_draw_model", wide, "") or opt("kino_model", wide, "") or None
+    effort = opt("kino_effort", wide, "low") or "low"   # 3.12.: pri „medium“ išlo 80 % výstupu na premýšľanie
     want_motion = bool(db.get_setting("kino_motion", True))
     sub = pl[cut[0]:cut[1]]
     board = ""
     only = db.get_setting("kino_storyboard_projects", []) or []   # prázdne = režisér pre všetky kanály
-    if db.get_setting("kino_storyboard", True) and (not only or s.get("project_id") in only):
+    if opt("kino_storyboard", wide, True) and (not only or s.get("project_id") in only):
         board = storyboard(s, sub, channel, wide, part, " ".join(w["w"] for w in words))
     p0 = prompt(s, sub, channel, acc, wide, part, board)
     tmo = 2400 if board else 900
@@ -606,7 +615,7 @@ def _look(code, s, pl, sub, words, total, acc, wide, cut):
                        + '\n\nList the shots that are clearly BAD by the QUALITY BAR, worst first. Be strict but fair: only real problems '
                        'a viewer would notice. Reply JSON: {"bad":[{"shot":n,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine).')
             res = ai.ask(ask_txt, "kino-review", kind="cheap", image=str(sheet), system=REVIEW_SYSTEM,
-                         model=db.get_setting("kino_review_model", "") or db.get_setting("kino_model", "") or None, effort="low", timeout=600)
+                         model=opt("kino_review_model", wide, "") or opt("kino_model", wide, "") or None, effort="low", timeout=600)
         except Exception as e:
             print("kino: kontrola obrazu zlyhala:", e)
             return None

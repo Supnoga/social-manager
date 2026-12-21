@@ -346,7 +346,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_daily", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -1647,6 +1647,11 @@ def _produce_once():
     if not nightly.in_window():
         PROD["step"] = "Čakám na noc"
         return
+    if not anim.available():   # 21.12.: bez prehliadača sa video nezloží a AI by sa míňala naprázdno
+        anim.ensure_installed()
+        PROD["step"] = "Chýba prehliadač na skladanie videí, doinštalovávam ho"
+        PROD["wait_until"] = _t.time() + 600
+        return
     PROD["running"] = True
     nightly.keep_awake(True)
     try:
@@ -2192,8 +2197,18 @@ def models_demand(project_id: int = 0):
     return out
 
 
-def _render_prescripted(pid):
-    """Zloží jedno dlhé video z vopred napísaného scenára a Shorts z jeho vopred napísaných scenárov. Bez nového scenára."""
+def _long_target(c):
+    """Koľko hotových dlhých videí má projekt mať v zásobe: long za deň × days_ahead, pri long_every (každý N-tý deň) N-krát menej."""
+    per, ahead = int(c.get("long") or 0), max(1, int(c.get("days_ahead") or 2))
+    every = max(1, int(c.get("long_every") or 1))
+    return 0 if not per else max(1, -(-per * ahead // every))
+
+
+def _render_prescripted(pid, c=None):
+    """Zloží jedno dlhé video z vopred napísaného scenára a Shorts z jeho vopred napísaných scenárov. Bez nového scenára.
+    21.12.: len keď chýba zásoba (predtým sa skladali všetky hotové scenáre v každom kole a míňal sa limit)."""
+    if c is not None and _prod_supply(pid, "long") >= _long_target(c):
+        return 0
     rows = _prescripted(pid)
     if not rows:
         return 0
@@ -2344,7 +2359,7 @@ def _prod_project(pid_s, c):
         # tri videá po sebe neprešli kontrolou: ďalšie scenáre by len míňali AI, projekt dnes stojí
         PROD["log"].append(f"projekt {pid}: posledné 3 videá neprešli kontrolou pred zverejnením, výroba pre tento projekt dnes stojí")
         return
-    made = _render_prescripted(pid)
+    made = _render_prescripted(pid, c)
     if made:
         _prod_plan(pid, made)
         return
@@ -2353,7 +2368,7 @@ def _prod_project(pid_s, c):
         per = int(c.get(fmt) or 0)
         if not per:
             continue
-        need = min(per, per * ahead - _prod_supply(pid, fmt))
+        need = min(per, (_long_target(c) if fmt == "long" else per * ahead) - _prod_supply(pid, fmt))
         if need <= 0:
             continue
         ids, left = _prod_pick(pid, fmt, need, int(c.get('min_score') or 0))
@@ -2401,8 +2416,14 @@ def _prod_project(pid_s, c):
 
 
 def _long_today():
-    return db.one("""SELECT COUNT(*) n FROM scripts s JOIN ideas i ON i.id=s.idea_id WHERE s.is_source=1
-                     AND i.format='long' AND s.created_at >= date('now','localtime')""")["n"]
+    """Dlhé videá vyrobené dnes + dnes napísané dlhé scenáre, ktoré ešte video nemajú (21.12.: predtým len scenáre,
+    takže strop max_long_day neplatil na videá z vopred napísaných scenárov)."""
+    made = db.one("""SELECT COUNT(DISTINCT s.idea_id) n FROM videos v JOIN scripts s ON s.id=v.script_id JOIN ideas i ON i.id=s.idea_id
+                     WHERE i.format='long' AND v.created_at >= date('now','localtime')""")["n"]
+    pending = db.one("""SELECT COUNT(*) n FROM scripts s JOIN ideas i ON i.id=s.idea_id WHERE s.is_source=1
+                     AND i.format='long' AND s.created_at >= date('now','localtime')
+                     AND NOT EXISTS (SELECT 1 FROM videos v JOIN scripts s2 ON s2.id=v.script_id WHERE s2.idea_id=i.id)""")["n"]
+    return made + pending
 
 
 def _prod_resume(cfg):
@@ -2647,6 +2668,10 @@ def _kd_run():
     import datetime as _dt
     cfg = _kd_cfg()
     if KDAILY["running"] or not cfg["on"] or not kino.enabled() or db.get_setting("paused", False):
+        return
+    if not anim.available():   # 21.12.: bez prehliadača by kino videá skončili ako „hold“ a AI by sa míňala naprázdno
+        anim.ensure_installed()
+        KDAILY["log"] = (KDAILY["log"] + ["Chýba prehliadač na skladanie videí, doinštalovávam ho"])[-30:]
         return
     now = _dt.datetime.now()
     days = [now.date().isoformat()] if now.hour < 23 else []
