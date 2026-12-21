@@ -86,7 +86,11 @@ function buildTrack(k){
   // trať: 3 náhodné diely + lievik, pri kole 0 vždy začiatok kolíkmi (rýchly štart)
   if(k===0)parts[0]();else parts[Math.floor(rnd()*4)]();
   funnel();parts[Math.floor(rnd()*4)]();parts[Math.floor(rnd()*4)]();funnel();
+<<<<<<< HEAD
   if(DATA.long){for(let j=0;j<(MANY?9:4);j++){parts[Math.floor(rnd()*4)]();parts[Math.floor(rnd()*4)]();funnel()}}
+=======
+  if(DATA.long){for(let j=0;j<4;j++){parts[Math.floor(rnd()*4)]();parts[Math.floor(rnd()*4)]();funnel()}}
+>>>>>>> origin/main
   const finishY=y+40;S.push(seg(18,0,18,finishY+60,12));S.push(seg(W-18,0,W-18,finishY+60,12));
   return{S,ROT,P,finishY};
 }
@@ -110,7 +114,11 @@ function simulate(){let alive=CN.map((c,i)=>i);const plan=DATA.plan||planFor(CN.
     for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],c=B[j];if(a.done||c.done)continue;const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);if(d<2*R&&d>1e-6){const nx=dx/d,ny=dy/d,o=(2*R-d)/2;a.x-=nx*o;a.y-=ny*o;c.x+=nx*o;c.y+=ny*o;const vn=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;if(vn<0){const im=-(1.5)*vn/2;a.vx-=im*nx;a.vy-=im*ny;c.vx+=im*nx;c.vy+=im*ny}}}
     for(const b of B){if(!b.done&&Math.hypot(b.vx,b.vy)<15&&t>2){b.vx+=(rnd()-.5)*400;b.vy-=150}}}
    SIM.frames.push(B.map(b=>[b.id,Math.round(b.x),Math.round(b.y),b.done?1:0]));
+<<<<<<< HEAD
    if(finished.length>=need||t>(DATA.long?(MANY?90:60):22))break}
+=======
+   if(finished.length>=need||t>(DATA.long?60:22))break}
+>>>>>>> origin/main
   // pri časovom limite: dobehnuté podľa výšky
   if(finished.length<need){B.filter(b=>!b.done).sort((a,b)=>b.y-a.y).slice(0,need-finished.length).forEach(b=>{b.done=true;finished.push({id:b.id,t})})}
   const eliminated=B.filter(b=>!b.done).map(b=>b.id);
@@ -121,7 +129,11 @@ const NUM=['zero','one','two','three','four','five','six','seven','eight','nine'
 const nm=i=>CN[i].say||CN[i].n;
 const list=ids=>ids.length>1?ids.slice(0,-1).map(nm).join(', ')+' and '+nm(ids.at(-1)):nm(ids[0]);
 const EP=DATA.ep|0,SER=EP>0&&CN.length>2;
+<<<<<<< HEAD
 window.prepare=async()=>{await FA.decode().catch(()=>{});simulate();const L=[{id:'intro',text:SER?`Episode ${EP}. ${CN.length} countries left. One will be eliminated. Find yours!`:(NUM[CN.length]||CN.length)+' '+(DATA.who||'countries')+'. Only one survives. Find yours!'}];
+=======
+window.prepare=()=>{simulate();const L=[{id:'intro',text:SER?`Episode ${EP}. ${CN.length} countries left. One will be eliminated. Find yours!`:(NUM[CN.length]||CN.length)+' '+(DATA.who||'countries')+'. Only one survives. Find yours!'}];
+>>>>>>> origin/main
  SIM.rounds.forEach((r,k)=>{if(k>0)L.push({id:'r'+k,text:k==SIM.rounds.length-1?'Final round!':'Round '+NUM[k+1]+'!'});L.push({id:'out'+k,text:list(r.eliminated)+(r.eliminated.length>1?' are out!':' is out!')})});
  L.push({id:'win',text:SER?`${CN.length-1} countries left. See you in episode ${EP+1}!`:nm(SIM.winner)+' wins! Did your country survive?'});return{lines:L,winner:CN[SIM.winner].n,order:SIM.rounds.map(r=>r.eliminated.map(i=>CN[i].n))}};
 let TL=null;
@@ -140,7 +152,11 @@ function track(k,cy,t){const tr=SIM.rounds[k].track,col=THEME[k%THEME.length];g.
  for(const o of tr.ROT){const arms=o.cross?2:1;for(let a=0;a<arms;a++){const ang=o.a0+o.w*t+a*PI/2,ex=Math.cos(ang)*o.L,ey=Math.sin(ang)*o.L;L(o.cx-ex,o.cy-ey,o.cx+ex,o.cy+ey,36,col+'66');L(o.cx-ex,o.cy-ey,o.cx+ex,o.cy+ey,22,col)}g.fillStyle='#fff';g.beginPath();g.arc(o.cx,o.cy,16,0,7);g.fill()}
  const fy=tr.finishY;for(let i=0;i<27;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#fff':'#111';g.fillRect(i*40,fy+j*20,40,20)}txt('FINISH',W/2,fy+90,64,{c:col});g.restore()}
 function hud(k,safe,need,outN){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,250);txt(SER?'EPISODE '+EP:'ROUND '+(k+1)+'/'+SIM.rounds.length,W/2,70,64,{c:THEME[k%THEME.length]});txt(`SAFE ${safe}/${need}   ·   LAST ${outN} ${outN>1?'ARE':'IS'} OUT`,W/2,165,46)}
+<<<<<<< HEAD
 function roster(outSet){if(MANY)return;const n=CN.length,per=n>30?Math.ceil(n/3):n>13?Math.ceil(n/2):n,r=n>30?21:n>13?30:34,step=Math.min(86,(W-60)/per);const rows=Math.ceil(n/per);const y0=H-150-(rows-1)*40;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,y0-70,W,140+(rows-1)*80);
+=======
+function roster(outSet){const n=CN.length,per=n>30?Math.ceil(n/3):n>13?Math.ceil(n/2):n,r=n>30?21:n>13?30:34,step=Math.min(86,(W-60)/per);const rows=Math.ceil(n/per);const y0=H-150-(rows-1)*40;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,y0-70,W,140+(rows-1)*80);
+>>>>>>> origin/main
  for(let i=0;i<n;i++){const row=Math.floor(i/per),c=i%per,cnt=Math.min(per,n-row*per);const x=W/2+(c-(cnt-1)/2)*step,y=y0+row*80;const o=outSet.has(i);ball(i,x,y,r,0,o?.35:1);if(o){g.save();g.strokeStyle='#ff2a2a';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(x-20,y-20);g.lineTo(x+20,y+20);g.moveTo(x+20,y-20);g.lineTo(x-20,y+20);g.stroke();g.restore()}}}
 function outBefore(k){const s=new Set();for(let j=0;j<k;j++)SIM.rounds[j].eliminated.forEach(i=>s.add(i));return s}
 function frame(t){g.drawImage(BG,0,0);const s=TL.seg.find(x=>t>=x.t0&&t<x.t1)||TL.seg.at(-1);
