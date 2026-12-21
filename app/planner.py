@@ -190,7 +190,8 @@ def plan_week(project_ids=None, days=7, per_day=None, dry=False):
     jit = int(db.get_setting("jitter_min", 10) or 0)
     platforms_of = {p["id"]: json.loads(p["platforms"] or "[]") or ["youtube", "tiktok", "instagram", "facebook"]
                     for p in db.q("SELECT id, platforms FROM projects")}
-    accs = db.q("SELECT * FROM accounts")
+    # skupina Brainrot má vlastné plánovanie (app/brainrot.py), bežný plánovač sa jej nedotýka
+    accs = db.q("SELECT a.* FROM accounts a LEFT JOIN projects p ON p.id=a.project_id WHERE COALESCE(p.grp,'')!='Brainrot'")
     if project_ids:
         accs = [a for a in accs if not a["project_id"] or a["project_id"] in project_ids]
     now = dt.datetime.now()
