@@ -1,0 +1,10 @@
+<!doctype html><html><body style="margin:0;background:#000"><script type="module">
+import './scene.js';
+const d = await (await fetch('data.json')).json();
+const info = window.LOOP.setup(d);
+window.INFO = info;
+window.TOTAL_FRAMES = LOOP.DUR * LOOP.FPS;
+window.renderFrame = i => LOOP.render(i);
+window.makeAudio = () => LOOP.audio(info.events, d.key || 0);
+window.READY = true;
+</script></body></html>
