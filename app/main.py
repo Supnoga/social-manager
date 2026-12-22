@@ -3088,6 +3088,18 @@ def meta_connect(data: dict = Body(...)):
     return {"created": len(ids)}
 
 
+@app.post("/api/accounts/instagram")
+def instagram_connect(data: dict = Body(...)):
+    """Instagram bez Facebook stránky: token vygenerovaný pri účte v Meta appke (Instagram API, Unified login)."""
+    pid = data.get("project_id") or None
+    if not pid:
+        raise HTTPException(400, "Vyber projekt, do ktorého Instagram patrí.")
+    if not (data.get("token") or "").strip():
+        raise HTTPException(400, "Vlož token z Meta appky.")
+    aid = meta.connect_instagram(data["token"], int(pid), data.get("lang", ""))
+    return {"id": aid, "name": db.one("SELECT name FROM accounts WHERE id=?", (aid,))["name"]}
+
+
 @app.post("/api/accounts/tiktok/creds")
 def tt_creds(data: dict = Body(...)):
     db.set_setting("tt_client_key", data["client_key"].strip())
