@@ -146,6 +146,13 @@ def test_rebuilt_video_is_uploaded_again(env):
     assert not f.exists() and next(iter(d.files.values()))["data"] == b"new" * 1000
 
 
+def test_video_about_to_be_published_stays(env):
+    _, aid, video = env
+    vid, f = video()
+    db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)", (vid, aid, "2026-01-01 10:00:00", "public", "queued"))
+    assert gdrive.sync() == 1 and f.exists() and not gdrive.waiting(vid)
+
+
 def test_full_drive_and_fresh_file_keep_original(env):
     d, _, video = env
     _, f = video()
@@ -160,19 +167,25 @@ def test_publishing_takes_the_video_from_drive(env, monkeypatch):
     d, aid, video = env
     vid, f = video()
     want = f.read_bytes()
-    pid = db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)", (vid, aid, "2026-01-01 10:00:00", "public", "queued"))
+    pid = db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)", (vid, aid, "2030-01-01 10:00:00", "public", "queued"))
     gdrive.sync()
     assert not f.exists()
+    db.run("UPDATE posts SET scheduled_at='2026-01-01 10:00:00'")
     seen = []
     monkeypatch.setitem(scheduler.UPLOADERS, "youtube", lambda acc, v, priv: (seen.append(Path(v["file_path"]).read_bytes()) or ("yt1", "u")))
     monkeypatch.setattr(scheduler.youtube, "quota_ok", lambda *a, **k: True)
     monkeypatch.setattr(scheduler.youtube, "add_related", lambda *a, **k: None)
     post = lambda: db.one("SELECT * FROM posts WHERE id=?", (pid,))
     good = dict(d.files)
+    idle = lambda: [time.sleep(.05) for _ in range(100) if gdrive._fetch_lock.locked()] + [time.sleep(.1)]
     d.files.clear()                  # Disk práve neodpovedá: nič sa nepokazí, skúsi sa neskôr
     scheduler.process_one(post())
     assert post()["status"] == "queued" and post()["attempts"] == 0 and not seen
+    idle()
     d.files.update(good)
+    gdrive.prefetch()                # stiahne sa na pozadí, plánovač nečaká
+    idle()
+    assert f.exists()
     scheduler.process_one(post())
     assert seen == [want] and post()["status"] == "done"
     nightly.clean()

@@ -18,7 +18,7 @@ import threading
 import time
 import traceback
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import db
@@ -292,6 +292,32 @@ def fetch(v):
             part.unlink(missing_ok=True)
 
 
+def ready(v):
+    """Pre plánovač: True, keď je súbor na Macu. Inak spustí sťahovanie na pozadí (vždy len jedno; dlhé video môže
+    na pomalom internete trvať aj 20 minút) a vráti False, aby ostatné zverejnenia nečakali."""
+    p = (v or {}).get("file_path")
+    if not p:
+        return False
+    if os.path.exists(p):
+        return fetch(v)
+    if not _fetch_lock.locked() and available(v):
+        threading.Thread(target=fetch, args=(dict(v),), daemon=True).start()
+    return False
+
+
+def prefetch(hours=4):
+    """Videá, ktoré majú čoskoro vyjsť a ešte nie sú na YouTube, pripraví na Mac vopred (najbližšie prvé)."""
+    if not connected() or _fetch_lock.locked():
+        return
+    now = datetime.now()
+    for v in db.q("""SELECT v.id, v.file_path FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.status='queued'
+                     AND COALESCE(p.stash_id,'')='' AND p.scheduled_at<=? ORDER BY p.scheduled_at LIMIT 40""",
+                  ((now + timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S"),)):
+        if v["file_path"] and not os.path.exists(v["file_path"]) and available(v):
+            ready(v)
+            return
+
+
 def stream(path, rng=None):
     """Prehrávanie videa, ktoré je len na Disku: (status, hlavičky, kúsky dát) alebo None."""
     row = db.one("SELECT id FROM videos WHERE file_path=?", (str(path),))
@@ -337,6 +363,9 @@ def _own(path):
 
 def _busy(vid):
     if time.time() - _used.get(int(vid), 0) < KEEP_USED:
+        return True
+    soon = (datetime.now() + timedelta(hours=4)).strftime("%Y-%m-%d %H:%M:%S")   # vyjde o chvíľu: nesťahovať zbytočne späť
+    if db.one("SELECT 1 FROM posts WHERE video_id=? AND status='queued' AND COALESCE(stash_id,'')='' AND scheduled_at<=?", (vid, soon)):
         return True
     if db.one("SELECT 1 FROM posts WHERE video_id=? AND (status='uploading' OR COALESCE(error,'') LIKE '%nahratie: prebieha%')", (vid,)):
         return True

@@ -51,6 +51,10 @@ def process_one(post):
         nxt = (datetime.now() + timedelta(minutes=20)).strftime("%Y-%m-%d %H:%M:%S")
         db.run("UPDATE posts SET scheduled_at=?, error=? WHERE id=?", (nxt, "Čaká na prerobenie do nového štýlu", post["id"]))
         return
+    if not gdrive.ready(vid) and gdrive.available(vid):   # je na Google Disku, práve sa sťahuje na pozadí: skúsi sa o chvíľu, nepočíta sa ako pokus
+        nxt = (datetime.now() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
+        db.run("UPDATE posts SET scheduled_at=?, error=? WHERE id=?", (nxt, "Video sa z Google Disku sťahuje, o chvíľu vyjde", post["id"]))
+        return
     from . import brand
     if brand.unlogo_blocked(vid["id"]) and not brand.unlogo_now(vid["id"]):   # ešte so starým logom: opraví sa hneď
         return
@@ -58,10 +62,6 @@ def process_one(post):
         nxt = (datetime.now() + timedelta(days=1)).replace(hour=9, minute=random.randint(0, 59), second=0)
         db.run("UPDATE posts SET scheduled_at=?, error=? WHERE id=?", (nxt.strftime("%Y-%m-%d %H:%M:%S"),
                "Dnešný limit YouTube je minutý. Nahrá sa samo zajtra ráno, netreba nič robiť.", post["id"]))
-        return
-    if not gdrive.fetch(vid) and gdrive.available(vid):   # je na Google Disku, len sa práve nestiahlo: skúsi sa o chvíľu, nepočíta sa ako pokus
-        nxt = (datetime.now() + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
-        db.run("UPDATE posts SET scheduled_at=?, error=? WHERE id=?", (nxt, "Video sa z Google Disku zatiaľ nestiahlo, skúsim znova", post["id"]))
         return
     db.run("UPDATE posts SET status='uploading', attempts=attempts+1, updated_at=? WHERE id=?", (now_str(), post["id"]))
     state["current"] = f"{acc['platform']}: {vid['title'] or vid['original_name']}"
@@ -149,7 +149,7 @@ def stash_one(post):
     if not acc or not vid or not gdrive.available(vid) or not youtube.quota_ok(acc, reserve=youtube.RELEASE_RESERVE):
         return False
     from . import brand
-    if brand.unlogo_blocked(vid["id"]) or old_blocked(acc, vid) or not gdrive.fetch(vid):
+    if brand.unlogo_blocked(vid["id"]) or old_blocked(acc, vid) or not gdrive.ready(vid):
         return False
     state["current"] = f"YouTube (súkromne): {vid['title'] or vid['original_name']}"
     retry = (post.get("error") or "").startswith("Súkromné nahratie:")
@@ -232,7 +232,7 @@ def ahead_one():
                    WHERE p2.account_id=? AND substr(p2.scheduled_at,1,10)=? AND i2.format='long' AND p2.status!='done'""",
                                          (p["account_id"], p["day"])):
             continue
-        if not gdrive.fetch(vid):
+        if not gdrive.ready(vid):
             continue
         state["current"] = f"YouTube (dopredu na {p['day']}): {vid['title'] or vid['original_name']}"
         try:
@@ -273,6 +273,10 @@ def tick():
         return
     for p in db.q("SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')!='' ORDER BY scheduled_at LIMIT 20"):
         release_one(p)
+    try:
+        gdrive.prefetch()
+    except Exception:
+        traceback.print_exc()
     due = db.q("""SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')='' AND scheduled_at<=?
                   ORDER BY scheduled_at LIMIT 5""", (now_str(),))
     for p in due:

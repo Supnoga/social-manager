@@ -989,7 +989,7 @@ def unlogo_now(video_id):
     v = db.one(f"SELECT v.*, {db.fmt_sql('v')} fmt FROM videos v WHERE v.id=?", (vid,))
     try:
         from . import gdrive
-        if v and gdrive.available(v) and not gdrive.fetch(v):
+        if v and gdrive.available(v) and not gdrive.ready(v):
             return False   # je na Google Disku, len sa práve nestiahlo
         if v and v.get("file_path") and Path(v["file_path"]).exists():
             _unlogo_one(v)
