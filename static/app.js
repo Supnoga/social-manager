@@ -870,6 +870,9 @@ async function pAccounts(m) {
     <p class="small dim">Jeden Google projekt zvládne asi 100 nahratí denne. Koľko z nich je dnes minutých, vidíš vyššie. Keď sa limit minie, video počká do rána.</p>`)}
   ${c('facebook', 'Facebook + Instagram', `<p class="small muted">Vlož System User token z Meta Business. Appka sama načíta všetky stránky aj prepojené Instagram účty. Na odpisovanie na správy musí mať token aj práva pages_messaging, pages_manage_metadata a instagram_manage_messages.</p>
     <textarea id="metaTok" placeholder="EAAG…" style="min-height:70px"></textarea><button class="btn sm" style="margin-top:8px" onclick="connectMeta()">${I('link', 's')}Pripojiť</button> <button class="btn sec sm" style="margin-top:8px" onclick="refreshMeta()">Načítať nové stránky</button>`)}
+  ${c('instagram', 'Instagram bez Facebook stránky', `<p class="small muted">V Meta appke otvor Instagram API → Generate access tokens, pri účte klikni Generate token a skopírovaný token vlož sem.</p>
+    <select id="igPid"><option value="">Vyber projekt…</option>${S.projects.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+    <input id="igTok" type="password" autocomplete="off" placeholder="Token" style="margin:8px 0"><button class="btn sm" onclick="connectIg()">${I('link', 's')}Pripojiť Instagram</button>`)}
   ${c('tiktok', 'TikTok – veľa účtov', `<p class="small muted">Business API: verejne na tvoje vlastné účty (aj 50+). Potrebuje verejnú adresu v Nastaveniach.</p>${h.ttb_creds ? ok : ''}
     <input id="ttbId" placeholder="App ID" style="margin:6px 0"><input id="ttbSec" placeholder="Secret" type="password">
     <p class="small dim">Redirect URL: <code>${esc(S.meta.ttb_redirect)}</code></p>
@@ -899,6 +902,7 @@ async function refreshMeta() { const r = await api('/api/accounts/meta', { metho
 async function connectMeta() { const r = await api('/api/accounts/meta', { method: 'POST', body: { token: $('#metaTok').value } }, 'Načítavam stránky a Instagram…'); toast(`Pripojených ${r.created} účtov`); render(); }
 async function saveTt() { await api('/api/accounts/tiktok/creds', { method: 'POST', body: { client_key: $('#ttKey').value, client_secret: $('#ttSec').value, mode: $('#ttMode').value } }); toast('Uložené'); render(); }
 async function saveTtb() { await api('/api/accounts/ttb/creds', { method: 'POST', body: { app_id: $('#ttbId').value, secret: $('#ttbSec').value } }); toast('Uložené'); render(); }
+async function connectIg() { const r = await api('/api/accounts/instagram', { method: 'POST', body: { token: $('#igTok').value, project_id: $('#igPid').value } }, 'Pripájam Instagram…'); toast(`Pripojený ${r.name}`); render(); }
 async function pasteTtb() { const r = await api('/api/accounts/ttb/paste', { method: 'POST', body: { url: $('#ttbUrl').value } }, 'Pripájam…'); toast(`Pripojených ${r.created}`); render(); }
 async function saveLiLangs() { const v = $$('.liL:checked').map(c => c.value); await api('/api/settings', { method: 'POST', body: { li_page_langs: v } }); S.meta.li.page_langs = v; toast('Uložené'); }
 async function saveLi(org) { await api('/api/accounts/linkedin/creds', { method: 'POST', body: { client_id: $(org ? '#liOId' : '#liId').value, client_secret: $(org ? '#liOSec' : '#liSec').value, org } }); toast('Uložené'); render(); }
