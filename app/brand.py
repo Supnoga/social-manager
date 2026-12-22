@@ -988,6 +988,9 @@ def unlogo_now(video_id):
         return False   # čaká na opravu mapy: staré video by nemalo ísť von
     v = db.one(f"SELECT v.*, {db.fmt_sql('v')} fmt FROM videos v WHERE v.id=?", (vid,))
     try:
+        from . import gdrive
+        if v and gdrive.available(v) and not gdrive.fetch(v):
+            return False   # je na Google Disku, len sa práve nestiahlo
         if v and v.get("file_path") and Path(v["file_path"]).exists():
             _unlogo_one(v)
         db.set_setting("unlogo_done", (db.get_setting("unlogo_done", []) or []) + [vid])
