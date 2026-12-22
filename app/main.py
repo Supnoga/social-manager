@@ -81,6 +81,10 @@ def _mobile_ok(request):
     return bool(c) and len(k) >= 30 and hmac.compare_digest(c, k)
 
 
+# verejné stránky o appke: Google ich vyžaduje pri overení (domov, súkromie, podmienky)
+PUBLIC_PAGES = {"/about": "about.html", "/privacy": "privacy.html", "/terms": "terms.html"}
+
+
 @app.middleware("http")
 async def only_local(request: Request, call_next):
     """Ochrana: zvonka (cez tunel) je dostupné len /pub/ (tajné odkazy na videá), návrat z TikToku a overovací súbor."""
@@ -88,7 +92,7 @@ async def only_local(request: Request, call_next):
     if host not in LOCAL_HOSTS or request.headers.get("cf-connecting-ip"):
         p = request.url.path
         if not (p.startswith("/pub/") or p.startswith("/oauth/ttb/callback") or (p.count("/") == 1 and p.endswith(".txt"))
-                or p.startswith("/m/") or _mobile_ok(request)):
+                or p.startswith("/m/") or p in PUBLIC_PAGES or _mobile_ok(request)):
             if p == "/" or p.startswith("/static/"):
                 return HTMLResponse(_MOBILE_DENIED, status_code=403)
             return JSONResponse({"error": "forbidden"}, status_code=403)
@@ -163,6 +167,13 @@ def mobile_login(key: str):
 def mobile_info(new: int = 0):
     base = (db.get_setting("public_base_url", "") or "").rstrip("/")
     return {"url": f"{base}/m/{_mobile_key(bool(new))}" if base else "", "tunnel": tunnel.status()}
+
+
+@app.get("/about")
+@app.get("/privacy")
+@app.get("/terms")
+def public_page(request: Request):
+    return FileResponse(STATIC / "public" / PUBLIC_PAGES[request.url.path], media_type="text/html")
 
 
 # ---------------- OAuth návraty ----------------
