@@ -1503,7 +1503,9 @@ def _capture(job):
                 if i in probe:   # jedna snímka z každej scény na kontrolu pred zverejnením
                     cover[probe[i]] = _coverage(shot, wide)
                     if job.get("sheet"):   # kino: jedna snímka z každého záberu do prehľadu, na ktorý sa pozrie AI
-                        sheet[probe[i]] = shot
+                        sheet[(probe[i], 1)] = shot
+                if i in (job.get("sheet2") or {}):
+                    sheet[(job["sheet2"][i], 0)] = shot
                 if (i in probe or i in probe2) and i / fps < zo0:   # dve snímky z každej scény: neleží niečo cez seba?
                     _overlap(pg, over, probe.get(i, probe2.get(i)))
                 if proc:
@@ -1530,7 +1532,8 @@ def _capture(job):
 
 
 def _contact_sheet(frames, wide, path, first=0):
-    """Prehľad záberov v jednom obrázku (mriežka s číslami záberov): AI ho pozrie za cenu jedného obrázka."""
+    """Prehľad záberov v jednom obrázku (mriežka s číslami záberov): AI ho pozrie za cenu jedného obrázka.
+    frames = {(záber, 0 = začiatok | 1 = koniec): snímka}. Keď sú z každého záberu dve, sú väčšie a označené a/b."""
     import io
     from PIL import Image, ImageDraw, ImageFont
     try:
@@ -1538,7 +1541,8 @@ def _contact_sheet(frames, wide, path, first=0):
     except Exception:
         font = None
     keys = sorted(frames)
-    cw, ch = (384, 216) if wide else (216, 384)
+    two = any(p == 0 for _, p in keys)
+    cw, ch = (384, 216) if wide else (300, 533) if two else (216, 384)
     cols = 4 if wide else 6
     rows = -(-len(keys) // cols)
     out = Image.new("RGB", (cols * cw + (cols - 1) * 6, rows * ch + (rows - 1) * 6), (60, 60, 60))
@@ -1546,8 +1550,8 @@ def _contact_sheet(frames, wide, path, first=0):
     for n, k in enumerate(keys):
         x, y = (n % cols) * (cw + 6), (n // cols) * (ch + 6)
         out.paste(Image.open(io.BytesIO(frames[k])).convert("RGB").resize((cw, ch)), (x, y))
-        d.rectangle((x, y, x + 34, y + 24), fill=(255, 255, 0))
-        d.text((x + 5, y + 1), str(k - first + 1), fill=(0, 0, 0), font=font)
+        d.rectangle((x, y, x + (46 if two else 34), y + 24), fill=(255, 255, 0))
+        d.text((x + 5, y + 1), str(k[0] - first + 1) + ("ab"[k[1]] if two else ""), fill=(0, 0, 0), font=font)
     out.save(path, "JPEG", quality=85)
 
 
