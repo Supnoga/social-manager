@@ -136,7 +136,8 @@ def build(project_ids=None, start=None, days=30):
         project_ids = [int(k) for k in (db.get_setting("plan_projects", {}) or {})] or [r["id"] for r in db.q("SELECT id FROM projects ORDER BY id")]
         plan["projects"] = {}
     brain = {r["id"] for r in db.q("SELECT id FROM projects WHERE grp='Brainrot'")}   # Brainrot má vlastnú výrobu
-    project_ids = [i for i in project_ids if i not in brain]
+    alive = {r["id"] for r in db.q("SELECT id FROM projects")}   # zmazané kanály ostávali v pláne ako čísla (21.12.)
+    project_ids = [int(i) for i in project_ids if int(i) not in brain and int(i) in alive]
     ids = project_ids
     plan.setdefault("projects", {})
     plan.update(start=start, days=days, built=time.strftime("%Y-%m-%d %H:%M"))
@@ -151,6 +152,7 @@ def get(project_id=0):
     plan = db.get_setting("month_plan", {}) or {}
     names = {str(r["id"]): r["name"] for r in db.q("SELECT id, name FROM projects")}
     projs = plan.get("projects", {})
+    projs = {k: v for k, v in projs.items() if k in names}   # zmazané kanály sa neukazujú
     if project_id:
         projs = {k: v for k, v in projs.items() if k == str(project_id)}
     made_all = db.get_setting("month_plan_made", {}) or {}
@@ -219,3 +221,77 @@ def stock_all():
     """Zásoba dní pre všetky kanály (aj tie, ktoré ešte nemajú plán: 0)."""
     return [{"id": r["id"], "name": r["name"], "days": stock_days(r["id"])} for r in db.q("SELECT id, name FROM projects ORDER BY id")
            ]
+
+
+# ---------- Skutočný kalendár (21.12.2026, Oliver: „mesačné prehľady ukazujú nezmysly“) ----------
+# Starý plán (month_plan) sa skladal z nápadov a skončil 17.12.; zásoba z neho ukazovala všade 0 a zmazané kanály
+# ako čísla. Prehľad teraz ukazuje len to, čo naozaj je: zverejnené, naplánované a hotové videá podľa príspevkov.
+# Iba čítanie, výrobu ani plánovanie nemení.
+
+def _kind(status, when, now):
+    if status == "done":
+        return "public" if when <= now else "planned"
+    if status in ("queued", "uploading"):
+        return "planned"
+    return status   # review, hold, failed
+
+
+def real(project_id=0, days=30, back=30):
+    now_dt = dt.datetime.now()
+    now = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    today = now_dt.date()
+    since = (today - dt.timedelta(days=back)).isoformat()
+    until = (today + dt.timedelta(days=days)).isoformat()
+    where, args = "", [since, until]
+    if project_id:
+        where, args = " AND v.project_id=?", args + [int(project_id)]
+    rows = db.q(f"""SELECT v.project_id pid, v.id vid, v.title, v.lang, {db.fmt_sql('v')} f, p.status, p.scheduled_at t, p.url, a.platform pl
+                    FROM posts p JOIN videos v ON v.id=p.video_id JOIN accounts a ON a.id=p.account_id JOIN projects pr ON pr.id=v.project_id
+                    WHERE p.scheduled_at>=? AND p.scheduled_at<? AND p.status IN ('done','queued','uploading','review','hold','failed'){where}
+                    ORDER BY p.scheduled_at""", tuple(args))
+    pq = "SELECT id, name, color, COALESCE(grp,'') grp FROM projects" + (" WHERE id=?" if project_id else "") + " ORDER BY id"
+    projs = {r["id"]: dict(r, vids={}, waiting=0, held=0) for r in db.q(pq, (int(project_id),) if project_id else ())}
+    for r in rows:
+        x = projs.get(r["pid"])
+        if not x:
+            continue
+        k = _kind(r["status"], r["t"], now)
+        v = x["vids"].get(r["vid"])
+        rank = {"public": 0, "planned": 1, "review": 2, "hold": 3, "failed": 4}
+        if not v or rank.get(k, 9) < rank.get(v["k"], 9):   # video na viacerých sieťach: ráta sa raz, s najlepším stavom
+            x["vids"][r["vid"]] = {"vid": r["vid"], "title": r["title"], "lang": r["lang"], "f": r["f"], "k": k,
+                                   "t": r["t"][:16], "url": r["url"] if (r["url"] or "").startswith("http") else "",
+                                   "pls": sorted({r["pl"]} | set((v or {}).get("pls") or []))}
+        elif r["pl"] not in v["pls"]:
+            v["pls"] = sorted(set(v["pls"]) | {r["pl"]})
+    wq = """SELECT v.project_id pid, COUNT(*) n FROM videos v WHERE v.status='ready' AND COALESCE(v.removed,0)=0
+            AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status NOT IN ('failed','cancelled')) GROUP BY 1"""
+    for r in db.q(wq):
+        if r["pid"] in projs:
+            projs[r["pid"]]["waiting"] = r["n"]
+    for r in db.q("SELECT project_id pid, COUNT(*) n FROM videos WHERE status='hold' AND created_at>=? GROUP BY 1", (since,)):
+        if r["pid"] in projs:
+            projs[r["pid"]]["held"] = r["n"]
+    out = []
+    tday = today.isoformat()
+    for x in projs.values():
+        vids = list(x.pop("vids").values())
+        cnt = lambda k, f=None: sum(1 for v in vids if v["k"] == k and (f is None or (v["f"] == "long") == (f == "long")))
+        covered = {v["t"][:10] for v in vids if v["k"] in ("planned", "public")}
+        stock, d = 0, today
+        while d.isoformat() in covered:   # dni od dnes, na ktoré je niečo zverejnené alebo naplánované, bez prerušenia
+            stock += 1
+            d += dt.timedelta(days=1)
+        nxt = min((v["t"] for v in vids if v["k"] == "planned"), default="")
+        last = max((v["t"] for v in vids if v["k"] == "public"), default="")
+        item = dict(x, stock=stock, next=nxt, last=last,
+                    pub_s=cnt("public", "short"), pub_l=cnt("public", "long"),
+                    plan_s=cnt("planned", "short"), plan_l=cnt("planned", "long"),
+                    review=cnt("review"), hold_posts=cnt("hold"), failed=cnt("failed"),
+                    future=sum(1 for v in vids if v["t"][:10] >= tday and v["k"] == "planned"))
+        if project_id:
+            item["days"] = {}
+            for v in sorted(vids, key=lambda v: v["t"]):
+                item["days"].setdefault(v["t"][:10], []).append(v)
+        out.append(item)
+    return {"today": tday, "days": days, "back": back, "projects": out}

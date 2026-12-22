@@ -20,37 +20,58 @@ function mpSummaryRow(p) {
     <td class="small dim">${miss ? 'chýbajú modely: ' + miss : ''}</td><td style="text-align:right">${I('right', 's')}</td></tr>`;
 }
 
+// ================= SKUTOČNÝ KALENDÁR (21.12.2026) =================
+// Starý mesačný plán sa skladal z nápadov a skončil 17.12. (všade ukazoval zásobu 0 a zmazané kanály ako čísla).
+// Teraz len skutočnosť z publikovania: čo vyšlo za posledných 30 dní, čo je naplánované a na koľko dní dopredu.
+const mrDate = d => mpDay(d.slice(0, 10));
+const mrNum = (s, l) => `<b style="color:#fff">${s + l}</b>${s + l ? `<div class="small dim">${s} krátkych · ${l} dlhých</div>` : ''}`;
+const mrNext = t => t ? `${t.slice(8, 10)}.${t.slice(5, 7)}. ${t.slice(11, 16)}` : '<span class="small" style="color:#ff8080">nič</span>';
+
+function mrRow(x) {
+  return `<tr onclick="go('p/${x.id}/plan')" style="cursor:pointer"><td><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${esc(x.color || 'var(--acc)')}"></span> <b style="color:#fff">${esc(x.name)}</b></td>
+    <td>${mpStock(x.stock)}</td><td class="r">${mrNum(x.pub_s, x.pub_l)}</td><td class="r">${mrNum(x.plan_s, x.plan_l)}</td>
+    <td class="small">${mrNext(x.next)}</td><td class="r">${x.waiting || '<span class="dim">0</span>'}</td>
+    <td class="r">${x.held ? `<span style="color:#d9a400">${x.held}</span>` : '<span class="dim">0</span>'}</td><td style="text-align:right">${I('right', 's')}</td></tr>`;
+}
+
 async function pMonthPlan(m) {
-  const d = await api('/api/month-plan');
-  const ps = d.projects;
-  const tot = k => ps.reduce((a, p) => a + ((p.summary || {})[k] || 0), 0);
-  m.innerHTML = `<div class="top"><div><h1>${I('calendar')}Mesačný plán</h1>
-    <p class="muted">Každý kanál: 1 krátke video denne (18:00) a dlhé každý 3. deň (14:00), kanály sa pri dlhých striedajú. 3 krátke patria k dlhému: prvé ide v jeho deň po ňom, ďalšie 2 dni potom. Plán sa skladá z nápadov, ktoré už máš, bez AI a nič sa podľa neho zatiaľ nevyrába ani nenahráva.</p></div>
-    <span class="sp"></span><button class="btn" onclick="mpBuild(0)">${I('refresh')}Zostaviť plán</button></div>
-    ${ps.length ? `<div class="card"><div class="row" style="gap:18px;margin-bottom:10px"><span>Od <b>${esc(d.start)}</b> na ${d.days} dní</span>
-      <span class="chip ${Math.min(...ps.map(p => p.stock || 0)) >= 7 ? 'ok' : 'warn'}">zásoba: najmenej ${Math.min(...ps.map(p => p.stock || 0))}, priemer ${Math.round(ps.reduce((a, p) => a + (p.stock || 0), 0) / ps.length)} dní</span><span class="chip">${tot('longs')} dlhých · ${tot('shorts')} krátkych</span><span class="chip ok">${tot('model')} dlhých s presným modelom</span><span class="chip warn">${tot('verify')} overí sa pri skladaní</span>${tot('gap') ? `<span class="chip bad">${tot('gap')} chýba téma</span>` : ''}
-      <span class="sp"></span><span class="small dim">zostavené ${esc(d.built)}</span></div>
-      <table>${ps.map(mpSummaryRow).join('')}</table></div>
-      <p class="small dim">Zelená: video ukáže presný model stroja. Žltá: téma bez stroja, obraz skontroluje appka pri skladaní a video, ktoré neprejde, ostane zadržané (plán vezme ďalšiu tému). Červená: na ten deň zatiaľ nie je téma s dobrým obrazom.</p>`
-      : empty('calendar', 'Plán ešte nie je zostavený. Klikni na „Zostaviť plán“.')}`;
+  const d = await api('/api/month-real');
+  const groups = {};
+  for (const x of d.projects) (groups[x.grp || 'Ostatné'] = groups[x.grp || 'Ostatné'] || []).push(x);
+  const all = d.projects, sum = k => all.reduce((a, x) => a + (x[k] || 0), 0);
+  const ok7 = all.filter(x => x.stock >= 7).length;
+  const head = `<thead><tr><th>Kanál</th><th>Zásoba</th><th class="r">Zverejnené za 30 dní</th><th class="r">Naplánované</th><th>Najbližšie</th><th class="r" title="Hotové videá, ktoré ešte nie sú naplánované">Hotové, čakajú</th><th class="r" title="Videá za 30 dní, ktoré neprešli kontrolou obrazu a nezverejnia sa">Zadržané</th><th></th></tr></thead>`;
+  m.innerHTML = `<div class="top"><div><h1>${I('calendar')}Mesačný prehľad</h1>
+    <p class="muted">Skutočný stav každého kanála: čo naozaj vyšlo za posledných 30 dní, čo je naplánované dopredu a na koľko dní má kanál obsah (bez prerušenia od dnes). Video zverejnené na viacerých sieťach sa ráta raz. Zmazané kanály sa neukazujú.</p></div></div>
+    <div class="card"><div class="row" style="gap:10px;margin-bottom:10px">
+      <span class="chip ${ok7 === all.length ? 'ok' : 'warn'}">${ok7} z ${all.length} kanálov má obsah aspoň na 7 dní</span>
+      <span class="chip">zverejnené za 30 dní: ${sum('pub_s') + sum('pub_l')} videí (${sum('pub_s')} krátkych · ${sum('pub_l')} dlhých)</span>
+      <span class="chip">naplánované: ${sum('plan_s') + sum('plan_l')}</span>
+      <span class="chip">hotové, čakajú na naplánovanie: ${sum('waiting')}</span>
+      ${sum('held') ? `<span class="chip warn">zadržané kontrolou za 30 dní: ${sum('held')}</span>` : ''}</div>
+      ${Object.entries(groups).map(([g, xs]) => `<h2 style="margin:16px 0 6px">${esc(g)} <span class="small dim">${xs.length} kanálov</span></h2>
+        <table class="dtab">${head}<tbody>${xs.sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name)).map(mrRow).join('')}</tbody></table>`).join('')}
+    </div>`;
 }
 
 async function pProjectPlan(m, p) {
-  const d = await api('/api/month-plan?project_id=' + p.id);
+  const d = await api('/api/month-real?project_id=' + p.id);
   const x = d.projects[0];
-  const chip = c => c && !c.done ? `<span class="chip ${MP_COVER[c.cover][0]}">${c.cover === 'model' ? esc(mpModel(c.model)) : MP_COVER[c.cover][1]}</span>` : '';
-  const shortTxt = (s, r) => !s ? (r && r.wait ? '<span class="small dim">kanál začína až svojím prvým dlhým videom</span>' : '<span class="small" style="color:#ff8080">krátke chýba</span>')
-    : s.done ? `${FMT('short')} <span class="small">${s.cut ? 'výrez z „' + esc(s.title) + '“' : esc(s.title)}</span> <span class="chip ok">hotové</span>`
-    : s.idea_id ? `${FMT('short')} <span class="small">${esc(s.title)}</span>${s.script ? '' : ' <span class="small dim">· scenár až pri výrobe</span>'}`
-    : `${FMT('short')} <span class="small dim">výrez ${s.cut} z „${esc(s.title)}“</span>`;
-  const row = r => `<tr${r.long ? ' style="background:rgba(255,107,0,.06)"' : ''}><td style="width:90px;white-space:nowrap" class="small muted">${mpDay(r.date)}</td>
-    <td>${r.long ? `<div style="margin-bottom:4px"><span class="small dim">14:00</span> ${FMT('long')} <a href="#/p/${p.id}/v/${r.long.idea_id}" style="color:#fff">${esc(r.long.title)}</a>${r.long.made ? ' <span class="chip ok">hotové</span>' : r.long.script ? '' : ' <span class="small dim">· scenár až pri výrobe</span>'}</div>` : r.long_gap ? '<div class="small" style="color:#ff8080;margin-bottom:4px">dlhé video: zatiaľ nie je téma s dobrým obrazom</div>' : ''}
-      <div>${r.short ? '<span class="small dim">18:00</span> ' : ''}${shortTxt(r.short, r)}</div></td>
-    <td style="text-align:right;white-space:nowrap">${chip(r.long || r.short)}</td></tr>`;
-  m.innerHTML = `<div class="top"><div>${pTitle('Plán na mesiac')}
-    <p class="muted">1 krátke video denne o 18:00, dlhé každý 3. deň o 14:00 a jeho 3 krátke v ten deň po ňom a 2 dni potom. ${x ? `Od ${esc(d.start)} na ${d.days} dní.` : ''}</p></div>
-    <span class="sp"></span><a class="btn ghost" href="#/plan">${I('layers')}Všetky kanály</a><button class="btn" onclick="mpBuild(${p.id})">${I('refresh')}Zostaviť znova</button></div>
-    ${x ? `<div class="card">${(() => { const s = x.summary; const miss = Object.entries(s.missing || {}).map(([k, c]) => esc(mpModel(k)) + ' ' + c).join(', ');
-      return `<div class="row" style="gap:10px;margin-bottom:10px">${mpStock(x.stock || 0)}<span class="chip">${s.longs} dlhých · ${s.shorts} krátkych</span><span class="chip ok">${s.model} s modelom</span><span class="chip warn">${s.verify} overí sa</span>${s.gap ? `<span class="chip bad">${s.gap} chýba</span>` : ''}<span class="chip ok">${s.made || 0} dlhých hotových</span><span class="chip">${s.scripts_ready} dlhých má hotový scenár</span>${x.spare ? `<span class="chip">${x.spare} tém v zálohe</span>` : ''}</div>${miss ? `<p class="small dim">Témy čakajú na modely: ${miss}.</p>` : ''}`; })()}
-      <table>${x.days.map(row).join('')}</table></div>` : empty('calendar', 'Plán pre tento kanál ešte nie je zostavený.')}`;
+  if (!x) { m.innerHTML = empty('calendar', 'Kanál sa nenašiel.'); return; }
+  const KS = { public: ['ok', 'zverejnené'], planned: ['', 'naplánované'], review: ['warn', 'čaká na schválenie'], hold: ['warn', 'zadržané'], failed: ['bad', 'chyba'] };
+  const item = v => `<div style="margin:2px 0"><span class="small dim">${v.t.slice(11, 16)}</span> ${FMT(v.f)} ${v.url ? `<a href="${esc(v.url)}" target="_blank" style="color:#fff">${esc(v.title)}</a>` : `<span style="color:#fff">${esc(v.title)}</span>`} ${v.pls.map(pl => plat(pl, false)).join('')} <span class="chip ${KS[v.k][0]}">${KS[v.k][1]}</span></div>`;
+  const day = (dte, future) => { const vs = x.days[dte] || []; return `<tr${vs.some(v => v.f === 'long') ? ' style="background:rgba(255,107,0,.06)"' : ''}><td style="width:90px;white-space:nowrap" class="small muted">${mpDay(dte)}</td>
+    <td>${vs.length ? vs.map(item).join('') : `<span class="small" style="color:${future ? '#ff8080' : 'var(--muted)'}">${future ? 'nič naplánované' : 'nič nevyšlo'}</span>`}</td></tr>`; };
+  const dates = (from, n, step) => Array.from({ length: n }, (_, i) => { const t = new Date(from + 'T12:00:00'); t.setDate(t.getDate() + step * i); return t.toISOString().slice(0, 10); });
+  const fut = dates(d.today, d.days, 1), past = dates(d.today, d.back, -1).slice(1);
+  const lastFut = Math.max(0, ...fut.map((t, i) => x.days[t] ? i + 1 : 0));
+  m.innerHTML = `<div class="top"><div>${pTitle('Mesačný prehľad')}
+    <p class="muted">Skutočné príspevky tohto kanála: najbližších ${d.days} dní a čo vyšlo za posledných ${d.back} dní.</p></div>
+    <span class="sp"></span><a class="btn ghost" href="#/plan">${I('layers')}Všetky kanály</a></div>
+    <div class="card"><div class="row" style="gap:10px;margin-bottom:10px">${mpStock(x.stock)}
+      <span class="chip">zverejnené za 30 dní: ${x.pub_s + x.pub_l} (${x.pub_s} krátkych · ${x.pub_l} dlhých)</span>
+      <span class="chip">naplánované: ${x.plan_s + x.plan_l}</span><span class="chip">hotové, čakajú: ${x.waiting}</span>
+      ${x.held ? `<span class="chip warn">zadržané kontrolou za 30 dní: ${x.held}</span>` : ''}</div>
+      <h2 style="margin:6px 0">Dopredu</h2><table>${fut.slice(0, Math.max(lastFut + 1, Math.min(7, fut.length))).map(t => day(t, true)).join('')}</table>
+      <h2 style="margin:16px 0 6px">Posledných ${d.back} dní</h2><table>${past.map(t => day(t, false)).join('')}</table></div>`;
 }

@@ -192,7 +192,7 @@ function sidebar() {
   $('#side').innerHTML = `
     <div class="logo"><div class="mark">${I('play')}</div>Social Manager</div>
     ${nav('', 'home', 'Prehľad', !cur)}
-    ${nav('plan', 'calendar', 'Mesačný plán', cur === 'plan')}
+    ${nav('plan', 'calendar', 'Mesačný prehľad', cur === 'plan')}
     <div class="sec-t">Projekty <a href="#/novy" title="Nový projekt">${I('plus', 's')}</a></div>
     ${sideProjects(inP, sub) || `<a class="nav" href="#/novy">${I('plus')}Nový projekt</a>`}
     <div class="sec-t">Nastavenie</div>
@@ -212,7 +212,7 @@ const sideIsOpen = g => { const r = R(), cur = r[0] === 'p' ? +r[1] : 0; return 
 const gLabel = (n, g) => { const k = n.toLowerCase().indexOf(g.toLowerCase()); const t = k < 0 ? n : (n.slice(0, k) + n.slice(k + g.length)).replace(/\s+/g, ' ').trim(); return t || n; };
 function sideProjects(inP, sub) {
   const one = (p, g) => `<a class="nav ${g ? 'gi' : ''} ${inP === p.id ? 'on' : ''}" href="#/p/${p.id}/videa"><span class="dot" style="background:${p.color}"></span>${esc(g ? gLabel(p.name, g) : p.name)}<span class="cnt" ${p.review + p.inbox ? 'style="color:var(--acc);font-weight:700"' : ''}>${inP === p.id ? '' : (p.review + p.inbox || '')}</span></a>
-      ${inP === p.id ? `<div class="subnav">${sub(p, 'videa', 'layers', 'Videá')}${sub(p, 'plan', 'calendar', 'Plán na mesiac')}${sub(p, 'kontrola', 'eye', 'Kontrola', p.review)}${sub(p, 'kalendar', 'calendar', 'Publikovanie', p.failed ? '!' : '')}${sub(p, 'dashboard', 'chart', 'Dashboard')}${sub(p, 'radar', 'radar', 'Radar', p.inbox)}${sub(p, 'komentare', 'message', 'Komentáre')}${sub(p, 'spravy', 'inbox', 'Správy')}${sub(p, 'ucty', 'link', 'Účty a siete')}${sub(p, 'profily', 'user', 'Vzhľad účtov')}${sub(p, 'brief', 'palette', 'Popis a dizajn')}</div>` : ''}`;
+      ${inP === p.id ? `<div class="subnav">${sub(p, 'videa', 'layers', 'Videá')}${sub(p, 'plan', 'calendar', 'Mesačný prehľad')}${sub(p, 'kontrola', 'eye', 'Kontrola', p.review)}${sub(p, 'kalendar', 'calendar', 'Publikovanie', p.failed ? '!' : '')}${sub(p, 'dashboard', 'chart', 'Dashboard')}${sub(p, 'radar', 'radar', 'Radar', p.inbox)}${sub(p, 'komentare', 'message', 'Komentáre')}${sub(p, 'spravy', 'inbox', 'Správy')}${sub(p, 'ucty', 'link', 'Účty a siete')}${sub(p, 'profily', 'user', 'Vzhľad účtov')}${sub(p, 'brief', 'palette', 'Popis a dizajn')}</div>` : ''}`;
   const seen = new Set(), out = [];
   for (const p of S.projects) {
     const g = (p.grp || '').trim();
@@ -288,8 +288,8 @@ async function pHome(m) {
   m.innerHTML = `<div class="top"><div><h1>Prehľad</h1><p class="sub">Všetky projekty a publikovanie na jednom mieste.</p></div><div class="sp"></div>
     <a class="btn" href="#/novy">${I('plus')}Nový projekt</a></div>
   <div class="grid" style="margin-bottom:14px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
-    ${tile('folder', d.projects, 'projektov')}${tile('bulb', d.ideas, 'nápadov v práci')}${tile('file', ((d.scripts || {}).short || 0) + ((d.scripts || {}).long || 0), `scenárov pripravených<br><span class="dim">${(d.scripts || {}).short || 0} krátkych · ${(d.scripts || {}).long || 0} dlhých</span>`)}${tile('film', d.videos, 'videí')}
-    ${tile('clock', d.planned ?? (d.posts.queued || 0), 'naplánovaných')}${tile('check', d.public ?? (d.posts.done || 0), 'zverejnených')}
+    ${tile('folder', d.projects, 'projektov')}${tile('bulb', d.ideas, 'nápadov v práci')}${tile('file', ((d.scripts || {}).short || 0) + ((d.scripts || {}).long || 0), `scenárov čaká na video<br><span class="dim">${(d.scripts || {}).short || 0} krátkych · ${(d.scripts || {}).long || 0} dlhých</span>`)}
+    ${tile('film', d.videos_waiting ?? 0, 'hotových videí čaká na naplánovanie')}${tile('clock', d.planned ?? (d.posts.queued || 0), 'naplánovaných príspevkov')}${tile('check', d.videos, `zverejnených videí${d.public !== d.videos ? `<br><span class="dim">${d.public} príspevkov na sieťach</span>` : ''}`)}
     ${tile('bot', ((d.ai.day.inp + d.ai.day.outp) / 1000).toFixed(1) + 'k', 'AI tokenov za 24 h')}
   </div>
   <div class="card" id="hCm" style="margin-bottom:14px"><h2>${I('message')}Komentáre</h2><div class="small dim">Načítavam…</div></div>
@@ -298,7 +298,7 @@ async function pHome(m) {
   ${(d.reconnect || []).length ? `<div class="hint" style="margin-bottom:14px;border-color:rgba(240,68,56,.4);background:var(--badSoft);color:#ffc9c4">${I('alert')}<div>Tieto účty treba pripojiť znova, sieť im odmietla prihlásenie: ${d.reconnect.map(e => `<b>${esc(e.name)}</b>`).join(', ')}.</div></div>` : ''}
   ${(d.posts.failed || 0) ? `<div class="hint" style="margin-bottom:14px;border-color:rgba(240,68,56,.4);background:var(--badSoft);color:#ffc9c4">${I('alert')}<div>${d.posts.failed} publikovaní skončilo chybou. <a href="#/kalendar?f=failed">Pozrieť</a></div></div>` : ''}
   <div class="g2">
-    <div class="card"><h2>${I('folder')}Projekty</h2>${S.projects.length ? S.projects.map(p => `<a class="nav" href="#/p/${p.id}/videa"><span class="dot" style="background:${p.color}"></span><div><div style="color:#fff">${esc(p.name)}</div><div class="small dim">${p.languages.length} jazykov · ${p.ideas} nápadov · ${p.videos} videí</div></div><span class="sp"></span>${I('right', 's')}</a>`).join('') : empty('folder', 'Zatiaľ žiadny projekt.')}</div>
+    <div class="card"><h2>${I('folder')}Projekty</h2>${S.projects.length ? S.projects.map(p => `<a class="nav" href="#/p/${p.id}/videa"><span class="dot" style="background:${p.color}"></span><div><div style="color:#fff">${esc(p.name)}</div><div class="small dim">${p.languages.length} jazykov · ${p.ideas} nápadov · ${p.pub ?? 0} zverejnených videí</div></div><span class="sp"></span>${I('right', 's')}</a>`).join('') : empty('folder', 'Zatiaľ žiadny projekt.')}</div>
     ${steps.some(s => !s[0]) ? `<div class="card"><h2>${I('target')}Prvé kroky</h2><ul class="check-list">${steps.map(s => `<li><span class="b ${s[0] ? 'ok' : ''}">${I(s[0] ? 'check' : 'right', 's')}</span><a href="#/${s[2]}" style="color:${s[0] ? 'var(--muted)' : '#fff'}">${s[1]}</a></li>`).join('')}</ul></div>`
       : `<div class="card"><h2>${I('check')}Posledné výsledky</h2>${postList(d.recent.slice(0, 6))}</div>`}
   </div>
