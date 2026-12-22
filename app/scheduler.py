@@ -7,7 +7,7 @@ import json
 import traceback
 from datetime import datetime, timedelta
 
-from . import db, nightly
+from . import db, gdrive, nightly
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import tokens
 
@@ -36,7 +36,7 @@ def old_blocked(acc, vid):
         if not acc or acc["platform"] != "youtube" or not db.get_setting("block_old_uploads", True):
             return False
         cut = datetime.fromisoformat(db.get_setting("new_style_since", "2026-11-19 02:20:00")).timestamp()
-        return os.path.getmtime(vid["file_path"]) < cut   # 19.11. Oliver: staré sa nevydá nikdy (ani keď nové neprešlo kontrolou)
+        return gdrive.mtime(vid["file_path"]) < cut   # 19.11. Oliver: staré sa nevydá nikdy (ani keď nové neprešlo kontrolou)
     except Exception:
         return False
 
@@ -50,6 +50,10 @@ def process_one(post):
     if old_blocked(acc, vid):   # čaká na prerobenie do nového štýlu; o 20 minút sa skúsi znova (rad sa nezasekne)
         nxt = (datetime.now() + timedelta(minutes=20)).strftime("%Y-%m-%d %H:%M:%S")
         db.run("UPDATE posts SET scheduled_at=?, error=? WHERE id=?", (nxt, "Čaká na prerobenie do nového štýlu", post["id"]))
+        return
+    if not gdrive.ready(vid) and gdrive.available(vid):   # je na Google Disku, práve sa sťahuje na pozadí: skúsi sa o chvíľu, nepočíta sa ako pokus
+        nxt = (datetime.now() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
+        db.run("UPDATE posts SET scheduled_at=?, error=? WHERE id=?", (nxt, "Video sa z Google Disku sťahuje, o chvíľu vyjde", post["id"]))
         return
     from . import brand
     if brand.unlogo_blocked(vid["id"]) and not brand.unlogo_now(vid["id"]):   # ešte so starým logom: opraví sa hneď
@@ -142,10 +146,10 @@ def stash_one(post):
     """Video čakajúce na schválenie nahrá na YouTube ako súkromné, aby sa mohlo z Macu zmazať."""
     acc = db.one("SELECT * FROM accounts WHERE id=?", (post["account_id"],))
     vid = db.one("SELECT * FROM videos WHERE id=?", (post["video_id"],))
-    if not acc or not vid or not vid["file_path"] or not os.path.exists(vid["file_path"]) or not youtube.quota_ok(acc, reserve=youtube.RELEASE_RESERVE):
+    if not acc or not vid or not gdrive.available(vid) or not youtube.quota_ok(acc, reserve=youtube.RELEASE_RESERVE):
         return False
     from . import brand
-    if brand.unlogo_blocked(vid["id"]) or old_blocked(acc, vid):
+    if brand.unlogo_blocked(vid["id"]) or old_blocked(acc, vid) or not gdrive.ready(vid):
         return False
     state["current"] = f"YouTube (súkromne): {vid['title'] or vid['original_name']}"
     retry = (post.get("error") or "").startswith("Súkromné nahratie:")
@@ -203,7 +207,7 @@ def ahead_one():
         acc = db.one("SELECT * FROM accounts WHERE id=?", (p["account_id"],))
         vid = db.one("SELECT * FROM videos WHERE id=?", (p["video_id"],))
         from . import brand
-        if not acc or not vid or not vid["file_path"] or not os.path.exists(vid["file_path"]) or (brand.unlogo_blocked(vid["id"]) and not brand.unlogo_now(vid["id"])) or old_blocked(acc, vid):
+        if not acc or not vid or not gdrive.available(vid) or (brand.unlogo_blocked(vid["id"]) and not brand.unlogo_now(vid["id"])) or old_blocked(acc, vid):
             continue
         k = youtube._client_idx(acc)
         need = 0
@@ -227,6 +231,8 @@ def ahead_one():
                    JOIN scripts s2 ON s2.id=v2.script_id JOIN ideas i2 ON i2.id=s2.idea_id
                    WHERE p2.account_id=? AND substr(p2.scheduled_at,1,10)=? AND i2.format='long' AND p2.status!='done'""",
                                          (p["account_id"], p["day"])):
+            continue
+        if not gdrive.ready(vid):
             continue
         state["current"] = f"YouTube (dopredu na {p['day']}): {vid['title'] or vid['original_name']}"
         try:
@@ -267,6 +273,10 @@ def tick():
         return
     for p in db.q("SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')!='' ORDER BY scheduled_at LIMIT 20"):
         release_one(p)
+    try:
+        gdrive.prefetch()
+    except Exception:
+        traceback.print_exc()
     due = db.q("""SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')='' AND scheduled_at<=?
                   ORDER BY scheduled_at LIMIT 5""", (now_str(),))
     for p in due:
@@ -296,11 +306,10 @@ def tick():
             nightly.clean()
         except Exception:
             traceback.print_exc()
-    # kópie na Google Disk na pozretie (v pozadí, každých 5 min)
+    # hotové videá na Google Disk a preč z Macu (v pozadí, každých 5 min)
     if time.time() - state.get("last_gdrive_ts", 0) > 300:
         state["last_gdrive_ts"] = time.time()
         try:
-            from . import gdrive
             gdrive.sync_bg()
         except Exception:
             traceback.print_exc()

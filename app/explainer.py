@@ -7,6 +7,7 @@ titulky s aktuálnym slovom a tenká lišta priebehu. Bez AI pri renderi, zadarm
 Každá scéna má v scenári "anim": {"t":"board","d":{"k":"<druh>", ...}}. Texty v ňom sa prekladajú
 spolu so scenárom (anim.texts / anim.with_texts), obraz ostáva vo všetkých jazykoch rovnaký.
 """
+import contextlib
 import json
 import re
 import subprocess
@@ -1205,6 +1206,21 @@ class _Slots:
 
 
 _lock = _Slots()
+# 23.12.2026: skúška záberov (pár snímok, sekundy) má vlastné miesto. Predtým stála v rade za skladaním dlhého videa
+# a krátke video čakalo desiatky minút pri každom kroku.
+_probe = threading.BoundedSemaphore(1)
+
+
+@contextlib.contextmanager
+def slot(first=False):
+    """Miesto na skladanie videa. first = krátke video: dostane najbližšie voľné miesto skôr ako dlhé (o pár minút je hotové)."""
+    old = getattr(PRIO, "on", False)
+    PRIO.on = bool(old or first)
+    try:
+        with _lock:
+            yield
+    finally:
+        PRIO.on = old
 # plátna sa kreslia bez grafickej karty: na Macu sa inak plátno samo vynulovalo a model ostal malý v rohu
 CANVAS_ARGS = ["--disable-accelerated-2d-canvas"]
 

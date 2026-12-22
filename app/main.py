@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
@@ -232,8 +232,8 @@ def public_video(vid: int, fname: str):
     """Verejný (tajný) odkaz na video - odtiaľ si ho stiahne TikTok Business."""
     if Path(fname).stem != tiktok_business.video_token(vid):
         raise HTTPException(404)
-    v = db.one("SELECT file_path FROM videos WHERE id=?", (vid,))
-    if not v or not Path(v["file_path"]).exists():
+    v = db.one("SELECT id, file_path FROM videos WHERE id=?", (vid,))
+    if not v or not gdrive.fetch(v):
         raise HTTPException(404)
     return FileResponse(v["file_path"], media_type="video/mp4")
 
@@ -464,9 +464,16 @@ def _posts(where, order, limit, args=()):
 
 
 @app.get("/api/file")
-def get_file(path: str):
+def get_file(path: str, request: Request):
     p = Path(path).resolve()
-    if not p.exists():  # video už je na YouTube a z Macu zmazané: ukáž malý náhľad, ak ešte je
+    if not p.exists():  # video je na Google Disku: prehrá sa odtiaľ; inak malý náhľad, ak ešte je
+        try:
+            st = gdrive.stream(path, request.headers.get("range"))
+        except Exception as e:
+            print("prehratie z Disku:", e)
+            st = None
+        if st:
+            return StreamingResponse(st[2], status_code=st[0], headers=st[1], media_type="video/mp4")
         v = db.one("SELECT COALESCE(preview_path,'') pv FROM videos WHERE file_path=?", (path,))
         if v and v["pv"]:
             p = Path(v["pv"]).resolve()
@@ -480,8 +487,8 @@ def get_file(path: str):
 def video_save_copy(vid: int, data: dict = Body(default={})):
     """Uloží kópiu videa do priečinka Stiahnuté (Downloads), aby sa dalo ľahko poslať alebo skontrolovať."""
     import re
-    v = db.one("SELECT file_path, title FROM videos WHERE id=?", (vid,))
-    if not v or not Path(v["file_path"]).exists():
+    v = db.one("SELECT id, file_path, title FROM videos WHERE id=?", (vid,))
+    if not v or not gdrive.fetch(v):
         raise HTTPException(404)
     name = re.sub(r"[^\w.-]+", "-", str(data.get("name") or v["title"] or f"video-{vid}")).strip("-")[:80] or f"video-{vid}"
     if not name.lower().endswith(".mp4"):
@@ -700,7 +707,7 @@ def swap_left():
 
 def _new_style(vid_row, cut_ts):
     try:
-        return os.path.getmtime(vid_row["file_path"]) >= cut_ts
+        return gdrive.mtime(vid_row["file_path"]) >= cut_ts
     except Exception:
         return False
 
@@ -3235,7 +3242,7 @@ def schedule(data: dict = Body(...)):
 # ---------------- Kontrola pred zverejnením ----------------
 def _review_rows():
     return db.q(f"""SELECT p.id post_id, p.scheduled_at, a.platform, a.name account, v.id video_id, v.lang, v.title,
-                          v.caption, v.hashtags, CASE WHEN COALESCE(v.removed,0)=1 THEN COALESCE(v.preview_path,'') ELSE v.file_path END file_path,
+                          v.caption, v.hashtags, CASE WHEN COALESCE(v.removed,0)=1 AND COALESCE(v.preview_path,'')!='' THEN v.preview_path ELSE v.file_path END file_path,
                           v.project_id, v.original_name, s.idea_id, s.is_source, COALESCE(p.stash_id,'') stash_id, {db.fmt_sql('v')} fmt
                    FROM posts p JOIN videos v ON v.id=p.video_id JOIN accounts a ON a.id=p.account_id
                    LEFT JOIN scripts s ON s.id=v.script_id WHERE p.status='review' ORDER BY p.scheduled_at""")
