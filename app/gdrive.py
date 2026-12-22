@@ -127,6 +127,11 @@ def group_of(project_name):
         return over[low]
     if "brainrot" in low or "brain rot" in low:
         return "Brainrot"
+    try:
+        if (db.one("SELECT grp FROM projects WHERE name=? LIMIT 1", (n,)) or {}).get("grp") == "Brainrot":
+            return "Brainrot"
+    except Exception:
+        pass
     if "xplained" in low:
         return "Xplained"
     if "n2n" in low:
@@ -233,6 +238,47 @@ def _number(project, day, account):
     return names.index(account) + 1 if account in names else len(names) + 1
 
 
+def pending_brainrot(limit=20):
+    """Hotové Brainrot videá v zásobe (ešte nenaplánované), aby ich Oliver videl na Disku hneď:
+    Social Manager / Brainrot / <kanál> / Zásoba (Oliver 21.12.: „potrebujem to všetko vidieť“)."""
+    done = db.get_setting("gdrive_done", {}) or {}
+    rows = db.q("""SELECT v.id, v.file_path, v.title, COALESCE(v.duration,0) dur, pr.name project
+                   FROM videos v JOIN projects pr ON pr.id=v.project_id
+                   WHERE pr.grp='Brainrot' AND v.status IN ('ready','hold') AND COALESCE(v.removed,0)=0
+                   ORDER BY v.id""")
+    out = [r for r in rows if str(r["id"]) not in done and r["file_path"] and Path(r["file_path"]).exists()]
+    # najprv po jednom videu z každého kanála, aby bolo hneď vidieť všetky formáty
+    seen, first, rest = set(), [], []
+    for r in out:
+        (rest if r["project"] in seen else first).append(r)
+        seen.add(r["project"])
+    return (first + rest)[:limit]
+
+
+def _sync_brainrot(limit):
+    n = 0
+    for r in pending_brainrot(limit):
+        small = _small(r["file_path"], False)
+        if not small:
+            continue
+        try:
+            root = _folder(None, ROOT_NAME)
+            parent = _folder(_folder(_folder(root, "Brainrot"), r["project"]), "Zásoba")
+            fid = _upload(small, _name(r["id"], r["project"], r["title"]), parent)
+            done = db.get_setting("gdrive_done", {}) or {}
+            done[str(r["id"])] = fid
+            db.set_setting("gdrive_done", done)
+            n += 1
+            STATE["uploaded"] += 1
+        except Exception as e:
+            STATE["error"] = str(e)[:300]
+            if "accessNotConfigured" in str(e) or "HTTP 401" in str(e):
+                break
+        finally:
+            Path(small).unlink(missing_ok=True)
+    return n
+
+
 def sync(limit=6):
     """Nahrá na Disk najviac `limit` videí. Bezpečné spustiť kedykoľvek."""
     if not enabled() or not _lock.acquire(blocking=False):
@@ -260,6 +306,8 @@ def sync(limit=6):
                     break
             finally:
                 Path(small).unlink(missing_ok=True)
+        if n < limit:
+            n += _sync_brainrot(limit - n)
     except Exception as e:
         STATE["error"] = str(e)[:300]
         traceback.print_exc()

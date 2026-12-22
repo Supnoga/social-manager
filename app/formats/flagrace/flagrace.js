@@ -3,7 +3,9 @@ const W=1080,H=1920,FPS=30,SUB=10,dt=1/FPS/SUB,SP=1.3,PI=Math.PI;
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),EB=p=>{p=cl(p);const c=2.2;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
 let seed=(DATA.seed|0)||7;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-const CN=DATA.countries;const R=CN.length>14?30:36,G=2300;
+const CN=DATA.countries;const MANY=CN.length>40,R=CN.length>120?17:CN.length>60?21:CN.length>14?30:36,G=2300;
+// všetky krajiny sveta (séria): vlajky z atlasu flags.jpg (flag-icons, MIT), 16 v riadku po 96 px
+const FA=new Image();FA.src='flags.jpg';
 const ORANGE='#FF6B00',THEME=['#FF6B00','#00D1FF','#B4FF39','#FF3DA6','#FFD23F','#9b6bff'];
 // ---------- vlajky ----------
 function flag(x,n,s){
@@ -67,7 +69,7 @@ function flag(x,n,s){
  }}
 const SPR={};
 function sprite(i,r){const k=i+'_'+r;if(SPR[k])return SPR[k];const c=document.createElement('canvas');c.width=c.height=r*2+8;const x=c.getContext('2d');x.translate(r+4,r+4);
- x.save();x.beginPath();x.arc(0,0,r,0,7);x.clip();flag(x,CN[i].n,r*1.05);x.restore();SPR[k]=c;return c}
+ x.save();x.beginPath();x.arc(0,0,r,0,7);x.clip();const f=CN[i].f;if(f!=null)x.drawImage(FA,(f%16)*96,Math.floor(f/16)*96,96,96,-r,-r,2*r,2*r);else flag(x,CN[i].n,r*1.05);x.restore();SPR[k]=c;return c}
 function shade(x,y,r){const gr=g.createRadialGradient(x-r*.4,y-r*.45,r*.1,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.35,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.6)';g.stroke()}
 function ball(i,x,y,r,rot=0,a=1){g.save();g.globalAlpha=a;g.translate(x,y);g.rotate(rot);g.drawImage(sprite(i,Math.round(r)),-r-4,-r-4);g.restore();g.save();g.globalAlpha=a;shade(x,y,r);g.restore()}
 function txt(s,x,y,px,o={}){g.save();g.font=`900 ${px}px "Arial Black", Inter, sans-serif`;g.textAlign=o.al||'center';g.textBaseline='middle';g.globalAlpha=o.a??1;g.lineJoin='round';g.lineWidth=o.st??px*.2;g.strokeStyle=o.sc||'#000';g.strokeText(s,x,y);g.fillStyle=o.c||'#fff';g.fillText(s,x,y);g.restore()}
@@ -76,7 +78,7 @@ function seg(a,b,c,d,r=9){return{x1:a,y1:b,x2:c,y2:d,r}}
 function buildTrack(k){
   const S=[],ROT=[],P=[];let y=300;
   const zig=(n,gap)=>{for(let i=0;i<n;i++){const left=i%2==0;const y0=y,y1=y+380;if(left)S.push(seg(40,y0,W-gap,y1));else S.push(seg(W-40,y0,gap,y1));y+=440}};
-  const pegs=(rows)=>{for(let r=0;r<rows;r++){const off=r%2?0:85;for(let x=70+off;x<W-60;x+=170)P.push({x,y,r:14});y+=150}y+=60};
+  const pegs=(rows)=>{for(let r=0;r<rows;r++){const off=r%2?0:85;for(let x=(MANY?115:70)+off;x<W-(MANY?115:60);x+=170)P.push({x,y,r:14});y+=150}y+=60};
   const spinners=(n)=>{for(let i=0;i<n;i++){const cx=i%2?W*.32:W*.68;ROT.push({cx,cy:y+120,L:190,w:(i%2?1:-1)*(2.2+rnd()),a0:rnd()*6});y+=330}};
   const wheels=()=>{ROT.push({cx:W*.3,cy:y+170,L:230,w:2.6,a0:0,cross:1});ROT.push({cx:W*.7,cy:y+170,L:230,w:-2.6,a0:.6,cross:1});y+=420};
   const funnel=()=>{S.push(seg(30,y,W/2-70,y+300));S.push(seg(W-30,y,W/2+70,y+300));y+=300};
@@ -84,6 +86,7 @@ function buildTrack(k){
   // trať: 3 náhodné diely + lievik, pri kole 0 vždy začiatok kolíkmi (rýchly štart)
   if(k===0)parts[0]();else parts[Math.floor(rnd()*4)]();
   funnel();parts[Math.floor(rnd()*4)]();parts[Math.floor(rnd()*4)]();funnel();
+  if(DATA.long){for(let j=0;j<(MANY?9:4);j++){parts[Math.floor(rnd()*4)]();parts[Math.floor(rnd()*4)]();funnel()}}
   const finishY=y+40;S.push(seg(18,0,18,finishY+60,12));S.push(seg(W-18,0,W-18,finishY+60,12));
   return{S,ROT,P,finishY};
 }
@@ -92,7 +95,7 @@ function planFor(n){const p=[];let a=n;const rounds=Math.min(5,n-1);for(let k=0;
 const SIM={rounds:[],frames:[]};
 function simulate(){let alive=CN.map((c,i)=>i);const plan=DATA.plan||planFor(CN.length);
  for(let k=0;k<plan.length&&alive.length>1;k++){const tr=buildTrack(k),need=alive.length-plan[k];
-  const order=alive.slice().sort(()=>rnd()-.5),per=Math.max(2,Math.min(8,Math.ceil(order.length/2)));
+  const order=alive.slice().sort(()=>rnd()-.5),per=Math.max(2,Math.min(MANY?Math.floor((W-160)/(2*R+6))+1:8,Math.ceil(order.length/2)));
   const B=order.map((id,i)=>({id,x:80+((i%per)*(W-160)/(per-1))+rnd()*8,y:80+Math.floor(i/per)*(2*R+8),vx:(rnd()-.5)*120,vy:0,done:false}));
   const finished=[];let t=0;const f0=SIM.frames.length;
   while(true){
@@ -107,7 +110,7 @@ function simulate(){let alive=CN.map((c,i)=>i);const plan=DATA.plan||planFor(CN.
     for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],c=B[j];if(a.done||c.done)continue;const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);if(d<2*R&&d>1e-6){const nx=dx/d,ny=dy/d,o=(2*R-d)/2;a.x-=nx*o;a.y-=ny*o;c.x+=nx*o;c.y+=ny*o;const vn=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;if(vn<0){const im=-(1.5)*vn/2;a.vx-=im*nx;a.vy-=im*ny;c.vx+=im*nx;c.vy+=im*ny}}}
     for(const b of B){if(!b.done&&Math.hypot(b.vx,b.vy)<15&&t>2){b.vx+=(rnd()-.5)*400;b.vy-=150}}}
    SIM.frames.push(B.map(b=>[b.id,Math.round(b.x),Math.round(b.y),b.done?1:0]));
-   if(finished.length>=need||t>22)break}
+   if(finished.length>=need||t>(DATA.long?(MANY?90:60):22))break}
   // pri časovom limite: dobehnuté podľa výšky
   if(finished.length<need){B.filter(b=>!b.done).sort((a,b)=>b.y-a.y).slice(0,need-finished.length).forEach(b=>{b.done=true;finished.push({id:b.id,t})})}
   const eliminated=B.filter(b=>!b.done).map(b=>b.id);
@@ -117,15 +120,16 @@ function simulate(){let alive=CN.map((c,i)=>i);const plan=DATA.plan||planFor(CN.
 const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const nm=i=>CN[i].say||CN[i].n;
 const list=ids=>ids.length>1?ids.slice(0,-1).map(nm).join(', ')+' and '+nm(ids.at(-1)):nm(ids[0]);
-window.prepare=()=>{simulate();const L=[{id:'intro',text:(NUM[CN.length]||CN.length)+' '+(DATA.who||'countries')+'. Only one survives. Find yours!'}];
+const EP=DATA.ep|0,SER=EP>0&&CN.length>2;
+window.prepare=async()=>{await FA.decode().catch(()=>{});simulate();const L=[{id:'intro',text:SER?`Episode ${EP}. ${CN.length} countries left. One will be eliminated. Find yours!`:(NUM[CN.length]||CN.length)+' '+(DATA.who||'countries')+'. Only one survives. Find yours!'}];
  SIM.rounds.forEach((r,k)=>{if(k>0)L.push({id:'r'+k,text:k==SIM.rounds.length-1?'Final round!':'Round '+NUM[k+1]+'!'});L.push({id:'out'+k,text:list(r.eliminated)+(r.eliminated.length>1?' are out!':' is out!')})});
- L.push({id:'win',text:nm(SIM.winner)+' wins! Did your country survive?'});return{lines:L,winner:CN[SIM.winner].n,order:SIM.rounds.map(r=>r.eliminated.map(i=>CN[i].n))}};
+ L.push({id:'win',text:SER?`${CN.length-1} countries left. See you in episode ${EP+1}!`:nm(SIM.winner)+' wins! Did your country survive?'});return{lines:L,winner:CN[SIM.winner].n,order:SIM.rounds.map(r=>r.eliminated.map(i=>CN[i].n))}};
 let TL=null;
 window.timeline=(V)=>{V=V||{};const seg=[],at={},fx=[];let t=0;at.intro=.15;
  SIM.rounds.forEach((r,k)=>{const d=(r.f1-r.f0)/SP/FPS;seg.push({type:'race',r:k,t0:t,t1:t+d,f0:r.f0,f1:r.f1});fx.push(['whoosh',t,.8,.6]);if(k>0)at['r'+k]=t+.1;t+=d;
   const cd=Math.max(1.5,(V['out'+k]||1.6)+.35);seg.push({type:'out',r:k,t0:t,t1:t+cd,ids:r.eliminated});at['out'+k]=t+.12;r.eliminated.forEach((_,i)=>fx.push(['boom',t+i*.18,.9,1.0]));t+=cd});
  at.win=t+.15;const wd=Math.max(3.2,(V.win||2.5)+.9);seg.push({type:'win',t0:t,t1:t+wd,id:SIM.winner});fx.push(['fanfare',t,1.2],['boom',t,.6,1.2]);t+=wd;
- const cam={};SIM.rounds.forEach((r,k)=>{let c=0;const arr=[];for(let f=r.f0;f<r.f1;f++){const ys=SIM.frames[f].filter(x=>!x[3]).map(x=>x[2]).sort((a,b)=>a-b);const tgt=ys.length?(ys[0]*.35+ys.at(-1)*.65):r.track.finishY;if(f==r.f0)c=Math.max(0,tgt-760);c+=(Math.max(0,Math.min(r.track.finishY+260-1920,tgt-760))-c)*.12;arr.push(Math.round(c))}cam[k]=arr});
+ const cam={};SIM.rounds.forEach((r,k)=>{let c=0;const arr=[];for(let f=r.f0;f<r.f1;f++){const ys=SIM.frames[f].filter(x=>!x[3]).map(x=>x[2]).sort((a,b)=>a-b);const tgt=ys.length?(MANY?ys[0]+300:ys[0]*.35+ys.at(-1)*.65):r.track.finishY;if(f==r.f0)c=Math.max(0,tgt-760);c+=(Math.max(0,Math.min(r.track.finishY+260-1920,tgt-760))-c)*.12;arr.push(Math.round(c))}cam[k]=arr});
  TL={seg,T:t,cam};return{T:t,at,fx,frames:Math.round(t*FPS)}};
 // ---------- kreslenie ----------
 const BG=document.createElement('canvas');BG.width=W;BG.height=H;{const x=BG.getContext('2d');const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#141a3a');gr.addColorStop(1,'#07091a');x.fillStyle=gr;x.fillRect(0,0,W,H);x.strokeStyle='rgba(255,255,255,.04)';x.lineWidth=2;for(let i=-H;i<W;i+=90){x.beginPath();x.moveTo(i,H);x.lineTo(i+H,0);x.stroke()}}
@@ -135,8 +139,8 @@ function track(k,cy,t){const tr=SIM.rounds[k].track,col=THEME[k%THEME.length];g.
  for(const p of tr.P){g.fillStyle=col+'66';g.beginPath();g.arc(p.x,p.y,p.r+8,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
  for(const o of tr.ROT){const arms=o.cross?2:1;for(let a=0;a<arms;a++){const ang=o.a0+o.w*t+a*PI/2,ex=Math.cos(ang)*o.L,ey=Math.sin(ang)*o.L;L(o.cx-ex,o.cy-ey,o.cx+ex,o.cy+ey,36,col+'66');L(o.cx-ex,o.cy-ey,o.cx+ex,o.cy+ey,22,col)}g.fillStyle='#fff';g.beginPath();g.arc(o.cx,o.cy,16,0,7);g.fill()}
  const fy=tr.finishY;for(let i=0;i<27;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#fff':'#111';g.fillRect(i*40,fy+j*20,40,20)}txt('FINISH',W/2,fy+90,64,{c:col});g.restore()}
-function hud(k,safe,need,outN){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,250);txt('ROUND '+(k+1)+'/'+SIM.rounds.length,W/2,70,64,{c:THEME[k%THEME.length]});txt(`SAFE ${safe}/${need}   ·   LAST ${outN} ${outN>1?'ARE':'IS'} OUT`,W/2,165,46)}
-function roster(outSet){const n=CN.length,per=n>13?Math.ceil(n/2):n,r=n>13?30:34,step=Math.min(86,(W-60)/per);const rows=Math.ceil(n/per);const y0=H-150-(rows-1)*40;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,y0-70,W,140+(rows-1)*80);
+function hud(k,safe,need,outN){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,250);txt(SER?'EPISODE '+EP:'ROUND '+(k+1)+'/'+SIM.rounds.length,W/2,70,64,{c:THEME[k%THEME.length]});txt(`SAFE ${safe}/${need}   ·   LAST ${outN} ${outN>1?'ARE':'IS'} OUT`,W/2,165,46)}
+function roster(outSet){if(MANY)return;const n=CN.length,per=n>30?Math.ceil(n/3):n>13?Math.ceil(n/2):n,r=n>30?21:n>13?30:34,step=Math.min(86,(W-60)/per);const rows=Math.ceil(n/per);const y0=H-150-(rows-1)*40;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,y0-70,W,140+(rows-1)*80);
  for(let i=0;i<n;i++){const row=Math.floor(i/per),c=i%per,cnt=Math.min(per,n-row*per);const x=W/2+(c-(cnt-1)/2)*step,y=y0+row*80;const o=outSet.has(i);ball(i,x,y,r,0,o?.35:1);if(o){g.save();g.strokeStyle='#ff2a2a';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(x-20,y-20);g.lineTo(x+20,y+20);g.moveTo(x+20,y-20);g.lineTo(x-20,y+20);g.stroke();g.restore()}}}
 function outBefore(k){const s=new Set();for(let j=0;j<k;j++)SIM.rounds[j].eliminated.forEach(i=>s.add(i));return s}
 function frame(t){g.drawImage(BG,0,0);const s=TL.seg.find(x=>t>=x.t0&&t<x.t1)||TL.seg.at(-1);
@@ -145,9 +149,9 @@ function frame(t){g.drawImage(BG,0,0);const s=TL.seg.find(x=>t>=x.t0&&t<x.t1)||T
   const run=fr.filter(b=>!b[3]).sort((a,b)=>a[2]-b[2]);const danger=new Set(run.slice(0,rd.eliminated.length).map(b=>b[0]));
   for(const b of fr){if(b[3])continue;const x=b[1],y=b[2]-cy;if(y<-60||y>H+60)continue;
    if(danger.has(b[0])&&doneN>=need-3){g.strokeStyle='rgba(255,40,40,'+(.6+.4*Math.sin(t*14))+')';g.lineWidth=8;g.beginPath();g.arc(x,y,R+10,0,7);g.stroke()}
-   ball(b[0],x,y,R,x/R);txt(CN[b[0]].c,x,y-R-22,30,{st:7})}
+   ball(b[0],x,y,R,x/R);if(!MANY)txt(CN[b[0]].c,x,y-R-22,30,{st:7});else if(danger.has(b[0])&&doneN>=need-12)txt(CN[b[0]].n.toUpperCase(),x,y-R-24,34,{st:8,c:'#ff4a4a'})}
   hud(k,Math.min(doneN,need),need,rd.eliminated.length);roster(outBefore(k));
-  if(k===0&&t<3.2){const a=cl((3.2-t)/.4);g.fillStyle=`rgba(0,0,0,${.35*a})`;g.fillRect(0,600,W,420);txt(CN.length+' '+(DATA.who||'countries').toUpperCase(),W/2,700,108,{a,c:ORANGE});txt('ONLY 1 SURVIVES',W/2,830,96,{a});txt(DATA.sub||'Find your country!',W/2,950,58,{a,c:'#ffe14a'})}
+  if(k===0&&t<3.2){const a=cl((3.2-t)/.4);g.fillStyle=`rgba(0,0,0,${.35*a})`;g.fillRect(0,600,W,420);if(SER){txt('EPISODE '+EP,W/2,700,108,{a,c:ORANGE});txt(CN.length+' COUNTRIES LEFT',W/2,830,90,{a});}else{txt(CN.length+' '+(DATA.who||'countries').toUpperCase(),W/2,700,108,{a,c:ORANGE});txt('ONLY 1 SURVIVES',W/2,830,96,{a});}txt(DATA.sub||'Find your country!',W/2,950,58,{a,c:'#ffe14a'})}
   if(k>0&&t-s.t0<1.1){const a=cl((1.1-(t-s.t0))/.3);txt(k==SIM.rounds.length-1?'FINAL ROUND':'ROUND '+(k+1),W/2,H/2-100,130,{a,c:THEME[k%THEME.length]})}}
  else if(s.type==='out'){const k=s.r,p=t-s.t0,rd=SIM.rounds[k],fi=rd.f1-1,loc=fi-rd.f0;track(k,TL.cam[k][loc],loc/FPS);g.fillStyle='rgba(20,0,0,.72)';g.fillRect(0,0,W,H);
   txt('ELIMINATED',W/2,430,120,{c:'#ff2a2a'});const ids=s.ids,n=ids.length,cols=n>4?3:Math.min(n,2),rr=n>4?110:n>2?150:190;
@@ -155,6 +159,7 @@ function frame(t){g.drawImage(BG,0,0);const s=TL.seg.find(x=>t>=x.t0&&t<x.t1)||T
    const e=EB((p-i*.18)/.45);if(e<=0)return;ball(id,x,y,rr*e,0);const q=cl((p-i*.18-.35)/.2);
    if(q>0){g.save();g.globalAlpha=q;g.strokeStyle='#ff2a2a';g.lineWidth=rr*.14;g.lineCap='round';const d=rr*.6;g.beginPath();g.moveTo(x-d,y-d);g.lineTo(x+d,y+d);g.moveTo(x+d,y-d);g.lineTo(x-d,y+d);g.stroke();g.restore()}
    txt(CN[id].n.toUpperCase(),x,y+rr+50,n>4?48:64,{a:cl(e)})});roster(outBefore(k+1))}
+ else if(SER){const p=t-s.t0;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,H);txt('EPISODE '+EP+' DONE',W/2,620,104,{c:'#FFD23F'});txt((CN.length-1)+' COUNTRIES LEFT',W/2,780,92,{a:cl(p/.4)});txt('Who goes next?',W/2,920,70,{a:cl((p-.5)/.4),c:'#ffe14a'});txt('Episode '+(EP+1)+' tomorrow',W/2,1040,58,{a:cl((p-.9)/.4)});roster(outBefore(SIM.rounds.length))}
  else{const p=t-s.t0,id=s.id;g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,W,H);
   g.save();g.translate(W/2,860);g.rotate(p*.4);for(let i=0;i<16;i++){g.rotate(PI/8);g.fillStyle=i%2?'rgba(255,107,0,.18)':'rgba(255,215,0,.12)';g.beginPath();g.moveTo(0,0);g.lineTo(-90,-1400);g.lineTo(90,-1400);g.fill()}g.restore();
   const e=EB(p/.6);ball(id,W/2,860,260*e,Math.sin(p*2)*.15);
