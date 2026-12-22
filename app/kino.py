@@ -115,15 +115,16 @@ def _arm(s, wide=False):
     cfg = db.get_setting("kino_ab", {}) or {}
     if wide or not isinstance(cfg, dict) or not (cfg.get("on") or cfg.get("all")):
         return ""
+    fresh = "film" if cfg.get("mode") == "film" else "new"   # film = spoločná knižnica kresieb (kino_film.py), new = Opus píše zadanie a lacnejší model kreslí
     if cfg.get("all"):
-        return "new"
+        return fresh
     pid = int(s.get("project_id") or 0)
     row = db.one("SELECT COUNT(*) c FROM scripts WHERE project_id=? AND kino LIKE '%\"ab\": \"%'", (pid,))
-    return "new" if ((row["c"] if row else 0) + pid) % 2 else "old"
+    return fresh if ((row["c"] if row else 0) + pid) % 2 else "old"
 
 
 def _new(s):
-    return s.get("_ab") == "new"
+    return s.get("_ab") in ("new", "film")
 
 
 def _ask(s, *a, model=None, **k):
@@ -468,6 +469,10 @@ def page(codes, pl, words, total, acc, logo=None, font=None, wide=False, cuts=No
     cuts = cuts or [(0, len(pl))]
     fcss = explainer._font_face("BrandF", font)
     js = lambda x: json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
+    real = [c for c in codes if c]
+    if any(c.startswith("/*FILM*/") for c in real):   # zoznam záberov zo spoločnej knižnice: knižnica sa vloží až tu (v databáze ostane len krátky zoznam)
+        film = (DIR / "film.js").read_text(encoding="utf-8")
+        codes = [film + "\n" + c if c and c.startswith("/*FILM*/") else c for c in codes]
     boot = ("const CODES=" + js([None if c is None else c + "\n;if(typeof THUMB=='function')SHOTS.thumb=THUMB;if(typeof HOOK=='string')SHOTS.hook=HOOK;return SHOTS;" for c in codes]) + ",CUTS=" + js([list(c) for c in cuts]) + ",P=PLAN;"
             "CODES.forEach((c,k)=>{const [i0,i1]=CUTS[k];let S=[];if(c!=null){try{S=new Function(c)();"
             "if(S&&S.thumb&&!THUMBFN)THUMBFN=S.thumb;if(k==0&&S&&S.hook&&!HOOKTXT)HOOKTXT=String(S.hook).toUpperCase().slice(0,30);if(!Array.isArray(S)||S.length<i1-i0){ERRS.push('expected '+(i1-i0)+' shots in SHOTS, got '+(S&&S.length));S=Array.isArray(S)?S:[]}}"
@@ -477,7 +482,6 @@ def page(codes, pl, words, total, acc, logo=None, font=None, wide=False, cuts=No
             "if(SHOTS.length)SHOTS[SHOTS.length-1].b=TOTAL+1")
     cw, ch = (1920, 1080) if wide else (1080, 1920)
     subc, calm = cut_map(pl, words, total, wide)
-    real = [c for c in codes if c]
     assets = ("const SUBC=" + js(subc) + ",CALMI=" + js(calm) + ",PICSRC=" + js(kino_lib.pic_src(real)) + ";"
               + ("const MODELDOC=" + js(kino_lib.model_doc(acc)) + ";" if kino_lib.uses_model(real) else ""))
     return ("<!doctype html><html><head><meta charset='utf-8'><style>" + fcss + "html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>"
@@ -554,8 +558,30 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
     return errs
 
 
+def _film(s, pl, words, total, acc, channel, cut):
+    """Krátke video zo spoločnej knižnice (kino_film.py): AI píše len zoznam záberov. None = použije sa doterajší postup."""
+    from . import ai, kino_film
+    ask = lambda p, why, system, raw: _ask(s, p, why, kind="cheap", system=system, raw=raw, effort=db.get_setting("kino_plan_effort", "medium") or "medium" if why == "kino-film" else "low", timeout=900)
+    try:
+        return kino_film.write(s, pl, words, total, acc, channel, ask,
+                               lambda code, **k: test(code, pl, words, total, acc, False, cut, **k),
+                               lambda code: _look(code, s, pl, pl, words, total, acc, False, cut), clean, static_errors, OPENING.split("Write one line")[0])
+    except ai.AIError as e:
+        if "limit" in str(e).lower():   # vyčerpaný limit: nemá zmysel skúšať drahší postup
+            raise
+        print("kino-film zlyhal:", str(e)[:200])
+    except Exception as e:
+        print("kino-film zlyhal:", type(e).__name__, str(e)[:200])
+    return None
+
+
 def _write(s, pl, words, total, acc, channel, wide, cut, part):
     """Jedna kapitola: kód od AI s kontrolou a najviac 2 opravami. None = nepodarilo sa."""
+    if s.get("_ab") == "film" and not wide:
+        code = _film(s, pl, words, total, acc, channel, cut)
+        if code:
+            return code
+        s["_ab"] = "fallback"
     # 5.12.: kreslenie zjedlo ~70 % limitu; kino_draw_model = lacnejší model len na kreslenie (režisér ostáva na kino_model)
     model = opt("kino_draw_model", wide, "") or opt("kino_model", wide, "") or None
     effort = opt("kino_effort", wide, "low") or "low"   # 3.12.: pri „medium“ išlo 80 % výstupu na premýšľanie

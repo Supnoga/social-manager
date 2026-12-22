@@ -28,7 +28,7 @@ ALIAS = {"car": "automobile", "cars": "automobile", "sports_car": "automobile", 
          "police": "police_car", "truck": "delivery_truck", "lorry": "articulated_lorry", "bus": "bus", "boat": "speedboat",
          "cargo_ship": "ship", "container_ship": "ship", "phone": "mobile_phone", "smartphone": "mobile_phone", "tv": "television",
          "heart": "anatomical_heart", "doctor": "health_worker", "nurse": "health_worker", "worker": "construction_worker",
-         "meteor": "comet", "cheetah": "leopard", "jaguar": "leopard", "panther": "leopard", "asteroid": "rock", "stone": "rock", "oil_rig": "oil_drum", "factory": "factory", "fuel": "fuel_pump"}
+         "meteor": "comet", "cheetah": "leopard", "jaguar": "leopard", "panther": "leopard", "asteroid": "rock", "stone": "rock", "magnifying_glass": "magnifying_glass_tilted_left", "magnifier": "magnifying_glass_tilted_left", "oil_rig": "oil_drum", "factory": "factory", "fuel": "fuel_pump"}
 
 
 @lru_cache(maxsize=1)
