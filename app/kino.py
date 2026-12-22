@@ -544,7 +544,7 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
             job["sheet2"] = {i: k for i, k in job["probe2"].items() if i == min(job["n"] - 1, int((pl[k][0] + (min(pl[k][1], total) - pl[k][0]) * .3) * 30))}
     if still is not None:
         job["motion"] = [cut[0], cut[1]]
-    with explainer._lock:
+    with explainer._probe:
         cover, over = explainer.capture_job(job)
     mot = (over or {}).pop("motion", None) or {}   # {číslo záberu v kapitole: prečo obraz stojí}; nie je to chyba, len podnet na prekreslenie
     if still is not None:
@@ -749,7 +749,7 @@ def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="
     ti = cuts[0][0] if codes[0] is not None else next((c[0] for c, k in zip(cuts, codes) if k is not None), 0)
     job = _job(page(codes, pl, words, total, acc, logo, font, wide, cuts), pl, total, fps, cmd, str(thumb) if thumb else "",
                (thumb_text or "").strip(), wide, thumb_i=min(len(pl) - 1, ti + 1), tail=length - total)
-    with explainer._lock:
+    with explainer.slot(first=not wide):
         cover, over = explainer.capture_job(job)
     if explainer._all_black(out, length):
         raise RuntimeError("Video vyšlo celé čierne")
