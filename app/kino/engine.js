@@ -18,10 +18,17 @@ function flushLabels(){const q=DEFER||[],put=[];DEFER=null;q.forEach(o=>{const m
  // dva nápisy sa nikdy neprekryjú: neskorší uhne pod (alebo nad) skorší
  for(let n=0;n<4;n++){const c=put.find(r=>Math.abs(r.x-x)<r.hw+hw&&Math.abs(r.y-y)<r.hh+hh);if(!c)break;const dn=c.y+c.hh+hh+12,up=c.y-c.hh-hh-12;y=dn<=bot?dn:up>=top?up:y;if(y!=dn&&y!=up)break}
  put.push({x,y,hw,hh});g.save();g.setTransform(m.a*f,m.b*f,m.c*f,m.d*f,x,y);g.globalAlpha=o.al;try{o.fn()}catch(e){}g.restore()})}
+// 22.12.2026: čitateľnosť nápisov sa stráži tu (AI dávala čierny text s čiernym obrysom, tmavú farbu na tmavú tabuľku)
+const COLC={};function rgbOf(c){c=String(c);if(COLC[c])return COLC[c];if(typeof c!='string'||!CSS.supports('color',c))return COLC[c]=[255,255,255];const o=g.fillStyle;g.fillStyle='#fff';g.fillStyle=c;const v=String(g.fillStyle);g.fillStyle=o;
+ const m=v[0]=='#'?[1,3,5].map(k=>parseInt(v.substr(k,2),16)):(v.match(/[\d.]+/g)||[255,255,255]).slice(0,3).map(Number);return COLC[c]=m}
+function lumOf(c){const v=(Array.isArray(c)?c:rgbOf(c)).map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function contrast(a,b){a=lumOf(a);b=lumOf(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}
+function mixc(a,b,p){a=rgbOf(a);b=rgbOf(b);return `rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],p))).join(',')})`}
+function readable(c,bg,min=4.5){let r=c;const to=lumOf(bg)<.18?'#fff':'#000';for(let k=1;k<=8&&contrast(r,bg)<min;k++)r=mixc(c,to,k/8);return r}
 let THUMBFN=null,NOTXT=0,NUMLOG=null,INCNT=0;
 function txt(s,x,y,px,o={}){if(NOTXT)return;s=String(s);if(NUMLOG&&!INCNT)NUMLOG.push(s);g.save();g.font=F(px,o.w||900);const mw=o.max||W-80;let tw=g.measureText(s).width;if(tw>mw){px*=mw/tw;tw=mw}g.restore();
  const al=o.al||'center',cx=al=='left'?x+tw/2:al=='right'?x-tw/2:x;label(cx,y,tw/2+px*.1,px*.62,()=>{g.font=F(px,o.w||900);g.textAlign='center';g.textBaseline='middle';g.globalAlpha*=o.a==null?1:o.a;
-  if(o.st!==0){g.lineJoin='round';g.lineWidth=o.st||px*.16;g.strokeStyle=o.sc||'#000';g.strokeText(s,0,0)}g.fillStyle=o.c||'#fff';g.fillText(s,0,0)})}
+  if(o.st!==0){g.lineJoin='round';g.lineWidth=o.st||px*.16;const fc=o.c||'#fff';g.strokeStyle=o.sc&&contrast(o.sc,fc)>=3?o.sc:contrast('#000',fc)>=3?'#000':'#fff';g.strokeText(s,0,0)}g.fillStyle=o.c||'#fff';g.fillText(s,0,0)})}
 function glow(x,y,r,col,a=1){if(!(r>0)||!(a>0))return;if(typeof col!='string'||!CSS.supports('color',col))col='rgba(255,255,255,.6)';const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalAlpha*=cl(a);g.globalCompositeOperation='lighter';g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
 function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,Math.max(0,r))}
 // prechody znesú aj nepresný zápis od AI (len farby bez pozícií, zlá farba): video kvôli tomu nespadne
@@ -34,7 +41,7 @@ function vignette(a=.55){const q=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*
 function shake(t,amp){g.translate(Math.sin(t*61)*amp,Math.cos(t*53)*amp)}
 // ---- nápisy
 function stamp(s,x,y,px,col,p,rot=-.04){if(!(p>0)||NOTXT)return;s=String(s);if(NUMLOG)NUMLOG.push(s);g.save();g.font=F(px,900);let w=g.measureText(s).width+px*.7;if(w>W-80){px*=(W-80)/w;w=W-80}g.restore();
- label(x,y,w/2+px*.1,px*.8,()=>{g.rotate(rot);const k=1+.9*(1-EB(p));g.scale(k,k);g.globalAlpha*=cl(p*3);g.font=F(px,900);g.fillStyle='rgba(0,0,0,.74)';rr(-w/2,-px*.72,w,px*1.44,px*.22);g.fill();g.strokeStyle=col;g.lineWidth=px*.09;g.stroke();
+ label(x,y,w/2+px*.1,px*.8,()=>{g.rotate(rot);const k=1+.9*(1-EB(p));g.scale(k,k);g.globalAlpha*=cl(p*3);g.font=F(px,900);col=readable(col,'#1c1c1c',5.5);g.fillStyle='rgba(14,16,20,.9)';rr(-w/2,-px*.72,w,px*1.44,px*.22);g.fill();g.strokeStyle=col;g.lineWidth=px*.09;g.stroke();
   g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(s,0,px*.04)})}
 function counter(t,t0,t1,from,to,x,y,px,o={}){if(t<t0-.1||NOTXT)return;if(NUMLOG)NUMLOG.push((o.dec?(+to).toFixed(o.dec):String(Math.round(to))));INCNT++;try{_counter(t,t0,t1,from,to,x,y,px,o)}finally{INCNT--}}
 function _counter(t,t0,t1,from,to,x,y,px,o={}){const p=ph(t,t0,t1),v=lerp(from,to,E(p)),dec=o.dec||0,s=(o.pre||'')+(dec?v.toFixed(dec):Math.round(v).toLocaleString('en-US'))+(o.suf||'');
@@ -60,7 +67,7 @@ function water(y,t,h=300){g.fillStyle=vgrad(y,y+h,[[0,'#0d2236'],[1,'#06101a']])
  for(let i=0;i<h/16;i++){const yy=y+10+i*16,o=((t*30*(1+i*.2)+rnd(i)*400)%400);for(let k=-1;k<W/400+2;k++){g.beginPath();g.moveTo(k*400+o,yy);g.lineTo(k*400+o+60+i*8,yy);g.stroke()}}}
 // ---- efekty
 function cloud(x,y,r,t,a=1,n=26,seed=0){for(let i=0;i<n;i++){const an=rnd(i+seed)*6.28+t*.25*(rnd(i+seed+3)-.5),d=r*.62*Math.sqrt(rnd(i+seed+9)),r2=r*(.34+.3*rnd(i+seed+5))*(1+.06*Math.sin(t*2+i)),yy=y+Math.sin(an)*d*.8;
-  glow(x+Math.cos(an)*d,yy,r2*1.5,yy>y+r*.15?'rgba(150,175,205,.34)':'rgba(240,247,255,.42)',a)}}
+  if(!(r2>0)||!(a>0))continue;const cx=x+Math.cos(an)*d,R2=r2*1.4,lo=yy>y+r*.15,c=lo?'196,212,230':'246,250,255',q=g.createRadialGradient(cx,yy,0,cx,yy,R2);q.addColorStop(0,`rgba(${c},${.62*cl(a)})`);q.addColorStop(.55,`rgba(${c},${.42*cl(a)})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(cx-R2,yy-R2,R2*2,R2*2)}}
 function smoke(x,y,t,n=18,sp=300,r=120,a=.22,dir=0){for(let i=0;i<n;i++){const l=((t*(.18+rnd(i)*.2)+rnd(i+1))%1),d=dir||(rnd(i+2)<.5?-1:1),px=x+d*l*sp*(1+rnd(i+3)),py=y-l*l*r*1.4-rnd(i+4)*20;
   const q=g.createRadialGradient(px,py,0,px,py,r*(.5+l));q.addColorStop(0,`rgba(190,200,210,${a*(1-l)})`);q.addColorStop(1,'rgba(190,200,210,0)');g.fillStyle=q;g.fillRect(px-r*2,py-r*2,r*4,r*4)}}
 function embers(x,y,w,t,n=40,col='255,170,70'){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<n;i++){const l=((t*(.25+rnd(i)*.4)+rnd(i+1))%1),px=x+(rnd(i+2)-.5)*w+Math.sin(t*2+i)*30*l,py=y-l*(500+rnd(i+3)*500);
@@ -115,11 +122,20 @@ function runShots(t,shots){let i=shots.findIndex(s=>t<s.b);if(i<0)i=shots.length
  if(i==0)k*=1+.2*(1-E(ph(t,0,.5)));
  if(typeof CALMI!='undefined'&&i===CALMI)tx+=lerp(-110,110,EI(lt/d));   // recept 9.12.: jeden pokojný záber bez strihu, kamera plynule letí   // 5.12.: prvá polsekunda nikdy nestojí (rýchly odjazd kamery), tam sa divák rozhoduje
  if(mode==0)k*=1+.16*e;else if(mode==1)tx+=e*160;else if(mode==2)ty+=e*160;else if(mode==3)k*=1-.1*e;
- g.save();g.translate(fx+tx,fy+ty);g.scale(k,k);g.rotate(Math.sin(t*.7)*.005+(mode==1?e*.03:0));g.translate(-fx,-fy);
+ // 22.12.2026: kamera ostane vždy vnútri kresby (posun aj natočenie sa obmedzia podľa priblíženia), inak boli na kraji čierne pruhy
+ const rot=Math.sin(t*.7)*.005+(mode==1?e*.03:0),mx=Math.abs(rot)*Math.max(fy,H-fy)*1.1+2,my=Math.abs(rot)*Math.max(fx,W-fx)*1.1+2;k=Math.max(k,1.03,1+2*mx/W,1+2*my/H);
+ {const lim=(v,f,S,m)=>{const lo=-(k-1)*(S-f)+m,hi=(k-1)*f-m;return lo<=hi?cl(v,lo,hi):(lo+hi)/2};tx=lim(tx,fx,W,mx);ty=lim(ty,fy,H,my)}
+ g.save();g.translate(fx+tx,fy+ty);g.scale(k,k);g.rotate(rot);g.translate(-fx,-fy);
  DEFER=[];try{s.draw(lt,d,t)}catch(err){try{g.setTransform(1,0,0,1,0,0);fallback(i,lt,d,t)}catch(e2){}const m='shot '+(i+1)+' at '+t.toFixed(2)+'s: '+err.message;if(ERRS.length<12&&!ERRS.includes(m))ERRS.push(m)}
- g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);g.shadowBlur=0;bokeh(t);flushLabels();if(i>0&&p<1&&i%4==1){g.save();g.globalAlpha=(1-p)*.5;speedLines(t*3,.5,i%2);g.restore()}   // pohybový prechod len na ~25 % strihov
+ g.restore();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.setLineDash([]);g.shadowBlur=0;underfill();flushLabels();if(i>0&&p<1&&i%4==1){g.save();g.globalAlpha=(1-p)*.5;speedLines(t*3,.5,i%2);g.restore()}   // pohybový prechod len na ~25 % strihov
  return i}
-function bokeh(t){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const x=((rnd(i+40)*(W+400)+t*(30+rnd(i)*50))%(W+400))-200,y=rnd(i+50)*H*.8+Math.sin(t*.6+i)*40,r=60+rnd(i+60)*90;glow(x,y,r,'rgba(255,255,255,.09)')}g.restore()}
+// 22.12.2026: namiesto bielych svetelných fľakov cez každý záber (bokeh, zrušené) sa doplnia miesta, ktoré kresba nechala prázdne:
+// farba najbližšieho okraja kresby sa pretiahne ďalej, takže nikde neostane čierny pás.
+let UFC=null;function underfill(){try{const w=27,h=WIDE?15:48;if(!UFC){const c=document.createElement('canvas');c.width=w;c.height=h;UFC=c.getContext('2d',{willReadFrequently:true})}
+ UFC.clearRect(0,0,w,h);UFC.drawImage(cv,0,0,w,h);const im=UFC.getImageData(0,0,w,h),q=im.data,ok=[];let miss=0;for(let i=0;i<w*h;i++){ok[i]=q[i*4+3]>=250;if(!ok[i])miss++}
+ if(miss&&miss<w*h){let left=miss;for(let n=0;n<w+h&&left;n++){const nx=ok.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(ok[i])continue;let r=0,G=0,b=0,c=0;[[x,y-1],[x,y+1],[x-1,y],[x+1,y]].forEach(([X,Y])=>{const j=Y*w+X;if(X>=0&&Y>=0&&X<w&&Y<h&&ok[j]){r+=q[j*4];G+=q[j*4+1];b+=q[j*4+2];c++}});if(c){q[i*4]=r/c;q[i*4+1]=G/c;q[i*4+2]=b/c;q[i*4+3]=255;nx[i]=true;left--}}for(let i=0;i<ok.length;i++)ok[i]=nx[i]}
+  UFC.putImageData(im,0,0);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='destination-over';g.imageSmoothingEnabled=true;g.drawImage(UFC.canvas,0,0,W,H);g.restore()}}catch(e){}
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='destination-over';g.fillStyle='#000';g.fillRect(0,0,W,H);g.restore()}
 // náhradný záber (keď kresba od AI spadne): kľúčové slová vety ako veľký pohyblivý nápis, nikdy prázdny obraz
 function fallback(i,lt,d,t){bgGrid(t);const s=SHOTS[i],ws=WORDS.filter(w=>w.s>=s.a-.05&&w.s<s.b).filter(w=>w.w.replace(/\W/g,'').length>3||/\d/.test(w.w)).slice(0,4);glow(W/2,MIDY,500,ACC,.25+.1*Math.sin(t*3));
  ws.forEach((w,k)=>{const p=ph(lt,w.s-s.a,w.s-s.a+.25);if(p>0)txt(w.w.replace(/[.,:;!?]/g,'').toUpperCase(),W/2+(k%2?60:-60)*(1-E(p)),MIDY-(ws.length-1)*(WIDE?70:95)+k*(WIDE?140:190),WIDE?120:170,{c:k%2?ACC:'#fff',st:26,a:p})})}
@@ -150,13 +166,14 @@ window.kinoMotion=(i0,i1)=>{const SP=spokenNums(),out={},w=54,h=WIDE?30:96,c=doc
   if(bn.length)why.push('it shows the number '+bn.map(x=>'"'+x+'"').join(', ')+' that the voice never says: show only numbers the voice says in this video, with exactly the same value');
   if(window.MOTDBG)window.MOTDBG.push([i+1,first,worst]);if(why.length)out[i-i0+1]=why.join('; ')}
  frame(0);return out};
-function frame(t){if(g.reset)g.reset();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);if(!SHOTS.length)return;
+function frame(t){if(g.reset)g.reset();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(!SHOTS.length){g.fillStyle='#000';g.fillRect(0,0,W,H);return}g.clearRect(0,0,W,H);
  runShots(t,SHOTS);vignette(.3);tone();if(!WIDE)capStrip();if(!window.NOCAP&&!WIDE)captions(t,WORDS,ACC);grain(t);if(LOGO)try{g.globalAlpha=.95;g.drawImage(LOGO,36,WIDE?30:60,LOGO.width*((WIDE?70:96)/LOGO.height),WIDE?70:96);g.globalAlpha=1}catch(e){}}
 // recept 9.12.2026: obraz nesmie byť presvetlený (cieľ jas 85-130, 58 % videí malo nad 140). Zmeria zmenšenú snímku a stlmí celý obraz
 // rovnako (farby ostanú), len keď je priemerný jas nad hranicou. Bez AI, čistá funkcia snímky.
 let TONEC=null;function tone(){if(window.NOTONE)return;try{if(!TONEC){const c=document.createElement('canvas');c.width=24;c.height=42;TONEC=c.getContext('2d',{willReadFrequently:true})}
- TONEC.drawImage(cv,0,0,24,42);const q=TONEC.getImageData(0,0,24,42).data;let y=0;for(let k=0;k<q.length;k+=4)y+=.299*q[k]+.587*q[k+1]+.114*q[k+2];y/=q.length/4;
- const LIM=window.TONELIM||128;if(y<=LIM)return;const v=Math.round(255*Math.max(.72,LIM/y));g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='multiply';g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(0,0,W,H);g.restore()}catch(e){}}
+ TONEC.drawImage(cv,0,0,24,42);const q=TONEC.getImageData(0,0,24,42).data;let y=0,y2=0;for(let k=0;k<q.length;k+=4){y+=.299*q[k]+.587*q[k+1]+.114*q[k+2];y2+=(.299*q[k]*q[k]+.587*q[k+1]*q[k+1]+.114*q[k+2]*q[k+2])/255}y/=q.length/4;y2/=q.length/4;
+ // 22.12.2026: stlmí sa násobením obrazu samým sebou (biela ostane biela, farby zosýtejú), nie šedou vrstvou, ktorá robila závoj
+ const LIM=window.TONELIM||128;if(y<=LIM||y-y2<1)return;const v=cl((y-LIM)/(y-y2),0,.7);g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=v;g.globalCompositeOperation='multiply';g.drawImage(cv,0,0);g.restore()}catch(e){}}
 // ---- skutočné obrázky a presné modely strojov (recept 9.12.2026, kino_lib.py) ----
 let PICIMG={},MODELWIN=null;const MODELS={};
 async function kinoAssets(){const src=typeof PICSRC!='undefined'?PICSRC:{};const ps=Object.keys(src).map(k=>new Promise(r=>{const im=new Image();im.onload=()=>{PICIMG[k]=im;r()};im.onerror=()=>r();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src[k])}));
