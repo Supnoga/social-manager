@@ -354,7 +354,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "kino_ab", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -378,7 +378,9 @@ def api_settings(data: dict = Body(...)):
 
 @app.get("/api/dashboard")
 def dashboard():
-    c = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM posts GROUP BY status")}
+    # 21.12.2026 (Oliver): len skutočné čísla. Príspevky zmazaných kanálov (video aj účet už neexistujú) sa nerátajú,
+    # „videá“ = zverejnené / naplánované / hotové a čakajú, nie všetky pokusy vrátane zadržaných a nahradených.
+    c = {r["status"]: r["n"] for r in db.q(f"SELECT p.status, COUNT(*) n FROM {LIVE_POSTS} GROUP BY p.status")}
     import time as _t
     expiring = []
     for a in db.q("SELECT id, name, tokens, external_id FROM accounts WHERE platform='linkedin'"):
@@ -386,17 +388,25 @@ def dashboard():
         if exp and exp < _t.time() + 7 * 86400:
             expiring.append({"name": a["name"], "days": max(0, int((exp - _t.time()) / 86400)),
                              "org": (a["external_id"] or "").startswith("urn:li:organization")})
+    month = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
     return {
         "projects": db.one("SELECT COUNT(*) n FROM projects")["n"],
-        "videos": db.one("SELECT COUNT(*) n FROM videos")["n"],
-        "ideas": db.one("SELECT COUNT(*) n FROM ideas WHERE status IN ('new','approved')")["n"],
+        "videos": db.one(f"SELECT COUNT(DISTINCT p.video_id) n FROM {LIVE_POSTS} WHERE p.status='done' AND NOT {FUTURE}")["n"],
+        "videos_waiting": db.one("""SELECT COUNT(*) n FROM videos v JOIN projects pr ON pr.id=v.project_id
+                   WHERE v.status='ready' AND COALESCE(v.removed,0)=0
+                   AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status NOT IN ('failed','cancelled'))""")["n"],
+        "videos_hold": db.one("SELECT COUNT(*) n FROM videos v JOIN projects pr ON pr.id=v.project_id WHERE v.status='hold' AND v.created_at>=?", (month,))["n"],
+        "ideas": db.one("SELECT COUNT(*) n FROM ideas i JOIN projects pr ON pr.id=i.project_id WHERE i.status IN ('new','approved')")["n"],
         "accounts": db.one("SELECT COUNT(*) n FROM accounts")["n"],
+        # scenáre z posledných 30 dní, z ktorých ešte nie je video (staršie nevyrobené scenáre výroba už nepoužije)
         "scripts": {r["f"]: r["n"] for r in db.q("""SELECT CASE WHEN i.format='long' THEN 'long' ELSE 'short' END f, COUNT(*) n
-                   FROM scripts s LEFT JOIN ideas i ON i.id=s.idea_id WHERE s.is_source=1 AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.script_id=s.id)
-                   AND (s.idea_id IS NULL OR NOT EXISTS (SELECT 1 FROM scripts s2 JOIN videos v ON v.script_id=s2.id WHERE s2.idea_id=s.idea_id)) GROUP BY f""")},
+                   FROM scripts s JOIN projects pr ON pr.id=s.project_id LEFT JOIN ideas i ON i.id=s.idea_id
+                   WHERE s.is_source=1 AND s.created_at>=? AND COALESCE(i.status,'') NOT IN ('rejected','snoozed')
+                   AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.script_id=s.id)
+                   AND (s.idea_id IS NULL OR NOT EXISTS (SELECT 1 FROM scripts s2 JOIN videos v ON v.script_id=s2.id WHERE s2.idea_id=s.idea_id)) GROUP BY f""", (month,))},
         "posts": c,
-        "planned": db.one(f"SELECT COUNT(*) n FROM posts p WHERE p.status IN ('queued','uploading') OR {FUTURE}")["n"],
-        "public": db.one(f"SELECT COUNT(*) n FROM posts p WHERE p.status='done' AND NOT {FUTURE}")["n"],
+        "planned": db.one(f"SELECT COUNT(*) n FROM {LIVE_POSTS} WHERE p.status IN ('queued','uploading') OR {FUTURE}")["n"],
+        "public": db.one(f"SELECT COUNT(*) n FROM {LIVE_POSTS} WHERE p.status='done' AND NOT {FUTURE}")["n"],
         "upcoming": _posts(f"(p.status IN ('queued','uploading','review') OR {FUTURE})", "p.scheduled_at", 12),
         "recent": _posts(f"((p.status='done' AND NOT {FUTURE}) OR p.status='failed')", "p.scheduled_at DESC", 12),
         "reconnect": _broken_accounts(),
@@ -404,6 +414,10 @@ def dashboard():
         "scheduler": scheduler.state,
         "expiring": expiring,
     }
+
+
+# príspevky, ktorých video, účet aj projekt ešte existujú (po zmazaní kanála ostali v databáze siroty)
+LIVE_POSTS = "posts p JOIN videos v ON v.id=p.video_id JOIN accounts a ON a.id=p.account_id JOIN projects pr ON pr.id=v.project_id"
 
 
 # 'done' s časom v budúcnosti = video už leží na sieti s nastaveným časom zverejnenia, verejné ešte nie je
@@ -821,6 +835,8 @@ PROJECT_FIELDS = ["name", "description", "audience", "tone", "goals", "source_la
 @app.get("/api/projects")
 def projects():
     rows = db.q("""SELECT p.*, (SELECT COUNT(*) FROM videos v WHERE v.project_id=p.id) videos,
+                   (SELECT COUNT(DISTINCT po.video_id) FROM posts po JOIN videos v ON v.id=po.video_id JOIN accounts a ON a.id=po.account_id
+                    WHERE v.project_id=p.id AND po.status='done' AND po.scheduled_at<=datetime('now','localtime')) pub,
                    (SELECT COUNT(*) FROM ideas i WHERE i.project_id=p.id AND i.status NOT IN ('rejected','inbox','snoozed')) ideas,
                    (SELECT COUNT(*) FROM ideas i WHERE i.project_id=p.id AND i.status='inbox') inbox,
                    (SELECT COUNT(*) FROM posts po JOIN videos v ON v.id=po.video_id WHERE v.project_id=p.id AND po.status='review') review,
@@ -1758,6 +1774,13 @@ def month_plan_get(project_id: int = 0):
     """Mesačný plán po kanáloch: každý deň 1 dlhé + 3 krátke, s tým, čím je téma pokrytá (model / overí sa / medzera)."""
     from . import monthplan
     return monthplan.get(project_id)
+
+
+@app.get("/api/month-real")
+def month_real(project_id: int = 0, days: int = 30, back: int = 30):
+    """Skutočný kalendár kanálov z príspevkov: zverejnené za posledných 30 dní, naplánované dopredu, zásoba dní."""
+    from . import monthplan
+    return monthplan.real(project_id, max(1, min(int(days), 62)), max(1, min(int(back), 62)))
 
 
 @app.get("/api/stock")

@@ -58,9 +58,9 @@ math: cl(x,a=0,b=1) clamp | lerp(a,b,p) | ph(t,a,b) 0..1 progress | E(p) ease-ou
 drawing: rr(x,y,w,h,r) rounded-rect path (then g.fill()/g.stroke()) | vgrad(y0,y1,[[pos,color],...]) | hgrad(x0,x1,[[pos,color],...]) | glow(x,y,r,color,a=1) soft additive light | arrow(x0,y0,x1,y1,width,color) | shake(t,amp) (inside g.save/g.restore)
 text: txt(str,x,y,px,{c:color,st:strokeWidth,max:maxWidth,al:'center'|'left'|'right',a:alpha}) auto-shrinks to fit | stamp(str,x,y,px,color,p,rot=-.04) boxed label that pops in while p goes 0->1 (p=ph(lt,a,a+.3); hide with *(1-ph(lt,b,b+.2))) | counter(lt,t0,t1,from,to,x,y,px,{pre,suf,dec,c,glow}) number counting up
 PLACES (call first; y = ground line, default {FLOOR}): bgCity(t,y,night=0) skyline + street | bgNature(t,y) hills, trees, mountains | bgSea(t,y,night=0) sea with horizon at y | bgFactory(t,y) industrial hall | bgLab(t,y) bright laboratory | bgHome(t,y) room with window and wooden floor | bgStorm(t,y) storm clouds + rain | bgStadium(t,y) running track + crowd | bgStudio(t,color) coloured studio backdrop with spotlight | bgSky(t,night=1) open sky (night=0 day) | bgSpace(t) stars | bgRoom(t,y,warm=0) dark tiled room | bgGrid(t) technical grid (only for a true blueprint moment) | extra: ground(y,t,{heat,hx}) metal deck/road, water(y,t,h) water strip
-effects: cloud(x,y,r,t,a=1,n=26,seed=0) steam/cloud | smoke(x,y,t,n=18,spread=300,r=120,a=.22) | embers(x,y,width,t) | flame(x,y,w,h,t,blue=0) base at y | plume(x,y0,y1,w,t,hot=1) jet/exhaust beam | splash(x,y,r,t,a=1) sparks | burst(x,y,r,p,color) impact rays p 0->1 | explosion(x,y,r,p) p 0->1 | speedLines(t,a=.35,dir=0) | lightning(x0,y0,x1,y1,t,color) | rain(t,a=.5)
+effects: cloud(x,y,r,t,a=1,n=26,seed=0) soft white steam/cloud | smoke(x,y,t,n=18,spread=300,r=120,a=.22) | embers(x,y,width,t) | flame(x,y,w,h,t,blue=0) base at y | plume(x,y0,y1,w,t,hot=1) jet/exhaust beam | splash(x,y,r,t,a=1) sparks | burst(x,y,r,p,color) impact rays p 0->1 | explosion(x,y,r,p) p 0->1 | speedLines(t,a=.35,dir=0) | lightning(x0,y0,x1,y1,t,color) | rain(t,a=.5)
 THINGS (x,y = bottom centre where the thing stands, s = scale, s=1 is about 300 px wide; use s=1.5-3 for the main subject):
-human(x,y,h,t,{pose:'stand'|'walk'|'run'|'cheer'|'point'|'sit'|'think',col:shirt,mood:'calm'|'happy'|'surprised'|'worried'|'angry',hat:'bicorne'|'top'|'cap'|'hardhat'|'helmet'|'beret'|'crown'|'shako'|'hood',hatCol}) a person with a face, h = height (250-450 for a main character, 600+ for a close-up of the face); hats, helmets and crowns ONLY through the hat option, never draw them yourself (the head is NOT at y-h); after human() the global HEAD={x,y,r,top} is the real head position for anything else on the head | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
+human(x,y,h,t,{pose:'stand'|'walk'|'run'|'cheer'|'point'|'sit'|'think',col:shirt,mood:'calm'|'happy'|'surprised'|'worried'|'angry',hat:'bicorne'|'top'|'cap'|'hardhat'|'helmet'|'beret'|'crown'|'shako'|'hood',hatCol}) a person with a face, h = height (250-450 for a main character, 600+ for a close-up of the face); hats, helmets and crowns ONLY through the hat option, never draw them yourself (the head is NOT at y-h); after human() the global HEAD={x,y,r,top} is the real head position for anything else on the head and HAND={x,y} its right hand (put a held thing there; never draw extra arms, hands or legs for human()) | crowd(x,y,n,h,t) | house(x,y,s,wall,roof) | bank(x,y,s) building with columns | tower(x,y,w,h,t) skyscraper with lit windows | factory(x,y,s,t) | tree(x,y,h) | mountain(x,y,w,h)
 REAL PICTURES AND MACHINES (they look far better than shapes you draw; prefer them for the hero):
 pic(name,x,y,size,{rot,flip,a}) a detailed colour picture of a real everyday thing by its plain English name: animals ('shark','cheetah'->'leopard','eagle','ant','whale'), body ('brain','tooth','lungs','anatomical_heart','bone','eye','foot'), food ('bread','pizza','red_apple'), vehicles ('automobile','racing_car','ambulance','tractor','bicycle','helicopter','ship','airplane','rocket'), objects ('dollar_banknote','credit_card','light_bulb','oil_drum','magnet','battery','stopwatch','microscope','satellite'), places ('volcano','house','factory','castle'). x,y = bottom centre, size = width in px (350-900 for a hero, it may also be a big close-up). It is a still picture: make it move yourself (g.save, translate, rotate, scale, then pic, g.restore). Use one simple English noun; when unsure, draw it yourself.
 model(name,x,y,w,t) a precise animated cutaway of a real machine that already moves correctly by itself (x,y = bottom centre, w = width in px, 650-1000 on a Short, 900-1400 on a long video). MODELS: {MODELS}. Put it on a bright place and let the camera push in on its working part.
@@ -103,6 +103,53 @@ def opt(name, wide=False, default=None):
         if v not in (None, ""):
             return v
     return db.get_setting(name, default)
+
+
+# ---------- 22.12.2026: nový postup krátkych (Opus 5.6) a jeho porovnanie s doterajším ----------
+NEW_MODEL = "claude-opus-5-6"
+
+
+def _arm(s, wide=False):
+    """'new' = nový postup (novší model, výber z 5 začiatkov, prísnejšia kontrola), 'old' = doterajší, '' = porovnanie vypnuté.
+    Nastavenie kino_ab: {"on": true} strieda oba postupy na každom kanáli po jednom videu, {"all": true} = všetko novým postupom."""
+    cfg = db.get_setting("kino_ab", {}) or {}
+    if wide or not isinstance(cfg, dict) or not (cfg.get("on") or cfg.get("all")):
+        return ""
+    if cfg.get("all"):
+        return "new"
+    pid = int(s.get("project_id") or 0)
+    row = db.one("SELECT COUNT(*) c FROM scripts WHERE project_id=? AND kino LIKE '%\"ab\": \"%'", (pid,))
+    return "new" if ((row["c"] if row else 0) + pid) % 2 else "old"
+
+
+def _new(s):
+    return s.get("_ab") == "new"
+
+
+def _ask(s, *a, model=None, **k):
+    """ai.ask, v novom postupe s novším modelom. Keď ho Claude na tomto počítači nepozná, video sa dokončí doterajším."""
+    if _new(s):
+        try:
+            return ai.ask(*a, model=(db.get_setting("kino_ab", {}) or {}).get("model") or NEW_MODEL, **k)
+        except ai.AIError as e:
+            if "model" not in str(e).lower():
+                raise
+            print("kino: nový model nie je dostupný, kreslím doterajším:", str(e)[:160])
+            s["_ab"] = "fallback"
+    return ai.ask(*a, model=model, **k)
+
+
+OPENING = """
+
+THE OPENING DECIDES EVERYTHING: two of three viewers swipe away in the first second. Before writing, silently invent 5 clearly different pictures for shot 1 and pick the one that would stop a stranger's thumb with the sound off:
+- a well-known physical thing or a human face / body part in extreme CLOSE-UP, caught in the middle of something going wrong, breaking, or being absurdly big, small, fast or heavy (the contradiction must be visible, not explained);
+- recognisable in half a second, two strong contrasting colours, one subject, no text;
+- it is the thing the first sentence names. For an abstract subject (money, law, data, statistics) show what it does to one everyday object at home or to one person's body or face, never symbols, charts or rows of generic objects.
+Write one line "OPENING: ..." with the winner under VIDEO THREAD and build SHOT 1 from it. Real flags, uniforms, maps, logos of countries and machines must be the correct ones for the words; describe their exact colours and layout, or leave them out."""
+
+LOOK_NEW = """
+
+Every shot is shown TWICE, side by side: number+"a" early in the shot, number+"b" late in it. Look closely at each picture and also list a shot as bad when: arms, legs, heads or parts of a machine are detached, merged or in the wrong place; a thing floats, or stands in front of what should cover it; a flag, map, uniform, number or object is factually wrong for the words; a label cannot be read at a glance or covers the hero; the hero is something a stranger could not name; an area of the frame is plainly unfinished."""
 
 
 def enabled(wide=False):
@@ -364,9 +411,10 @@ def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
             "object and look through all parts. The whole voice-over, for context:\n" + whole[:6000] if part else "")
          + f"\nSHOT LIST ({len(pl)} shots, word@time inside the shot)\n" + _shot_list(pl)
          + (THUMB_PLAN if wide and (not part or part[0] == 0) else "")
+         + (OPENING if _new(s) else "")
          + f"\n\nWrite the storyboard now: VIDEO THREAD, then exactly {len(pl)} SHOT blocks.")
     try:
-        out = ai.ask(p, "kino-plan", kind="cheap", system=DIR_SYSTEM, raw=True, model=opt("kino_model", wide, "") or None,
+        out = _ask(s, p, "kino-plan", kind="cheap", system=DIR_SYSTEM, raw=True, model=opt("kino_model", wide, "") or None,
                      effort=db.get_setting("kino_plan_effort", "medium") or "medium", timeout=900)
     except Exception as e:
         print("kino: režisér zlyhal:", e)
@@ -468,7 +516,7 @@ def _problems(pl, cover, over):
     return out
 
 
-def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=None, still=None):
+def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=None, still=None, twice=False):
     """Skúška kódu jednej kapitoly bez skladania videa (pár snímok z každého záberu). Vráti zoznam chýb.
     sheet = cesta, kam uložiť prehľad snímok (jedna z každého záberu) pre kontrolu obrazu AI.
     shots = množina, do ktorej sa doplnia čísla záberov s chybou (od 1 v rámci kapitoly); pri chybe celého kódu ostane prázdna.
@@ -484,6 +532,8 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
     job = _job(html, pl, total, 30, wide=wide, only=cut)
     if sheet:
         job.update(sheet=str(sheet), sheet_from=cut[0])
+        if twice:   # nový postup: z každého záberu dve väčšie snímky (začiatok a koniec)
+            job["sheet2"] = {i: k for i, k in job["probe2"].items() if i == min(job["n"] - 1, int((pl[k][0] + (min(pl[k][1], total) - pl[k][0]) * .3) * 30))}
     if still is not None:
         job["motion"] = [cut[0], cut[1]]
     with explainer._lock:
@@ -513,7 +563,7 @@ def _write(s, pl, words, total, acc, channel, wide, cut, part):
         board = storyboard(s, sub, channel, wide, part, " ".join(w["w"] for w in words))
     p0 = prompt(s, sub, channel, acc, wide, part, board)
     tmo = 2400 if board else 900
-    ask = lambda txt, why: clean(ai.ask(txt, why, kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=tmo))
+    ask = lambda txt, why: clean(_ask(s, txt, why, kind="cheap", system=SYSTEM, raw=True, model=model, effort=effort, timeout=tmo))
     code = ask(p0, "kino")
     for attempt in range(3):
         bad, still = set(), ({} if want_motion else None)
@@ -602,7 +652,7 @@ def _look(code, s, pl, sub, words, total, acc, wide, cut):
     with tempfile.TemporaryDirectory() as d:
         sheet = Path(d) / "zabery.jpg"
         try:
-            if test(code, pl, words, total, acc, wide, cut, sheet=sheet) or not sheet.exists():
+            if test(code, pl, words, total, acc, wide, cut, sheet=sheet, twice=_new(s)) or not sheet.exists():
                 return None
             ask_txt = (QUALITY + "\nThe image shows one frame of every shot of a " + ("landscape" if wide else "vertical")
                        + " video, numbered in the yellow corner. The word captions near the bottom belong to the video and are fine. "
@@ -612,9 +662,10 @@ def _look(code, s, pl, sub, words, total, acc, wide, cut):
                           'with the fix) when the thing the first words name is not the biggest object in the frame, is not recognisable in half '
                           'a second with the sound off, shows big text, or looks like a calm establishing view, a diagram or a title card.'
                           '\nTHE LAST SHOT must show the same thing as shot 1 again (it closes the story); list it as bad if it shows something unrelated.')
+                       + (LOOK_NEW if _new(s) else "")
                        + '\n\nList the shots that are clearly BAD by the QUALITY BAR, worst first. Be strict but fair: only real problems '
                        'a viewer would notice. Reply JSON: {"bad":[{"shot":n,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine).')
-            res = ai.ask(ask_txt, "kino-review", kind="cheap", image=str(sheet), system=REVIEW_SYSTEM,
+            res = _ask(s, ask_txt, "kino-review", kind="cheap", image=str(sheet), system=REVIEW_SYSTEM,
                          model=opt("kino_review_model", wide, "") or opt("kino_model", wide, "") or None, effort="low", timeout=600)
         except Exception as e:
             print("kino: kontrola obrazu zlyhala:", e)
@@ -633,6 +684,8 @@ def codes_for(s, pl, words, total, acc, channel="", wide=False):
         saved = {}
     if saved.get("plan") == key and len(saved.get("codes") or []) == len(cuts):
         return saved["codes"], cuts
+    s = dict(s)
+    s["_ab"] = _arm(s, wide)
     if len(cuts) == 1:
         codes = [_write(s, pl, words, total, acc, channel, wide, cuts[0], None)]
     else:
@@ -642,7 +695,7 @@ def codes_for(s, pl, words, total, acc, channel="", wide=False):
     miss = sum(1 for c in codes if c is None)
     if miss and (len(cuts) == 1 or miss > len(cuts) / 4):
         return None, cuts
-    db.run("UPDATE scripts SET kino=? WHERE id=?", (json.dumps({"codes": codes, "plan": key}, ensure_ascii=False), s["id"]))
+    db.run("UPDATE scripts SET kino=? WHERE id=?", (json.dumps(dict({"codes": codes, "plan": key}, **({"ab": s["_ab"]} if s["_ab"] else {})), ensure_ascii=False), s["id"]))
     return codes, cuts
 
 

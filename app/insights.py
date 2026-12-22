@@ -498,6 +498,11 @@ def views_daily(since_day):
     return out
 
 
+def _month():
+    """Scenáre staršie ako 30 dní bez videa výroba už nepoužije: do „pripravených“ sa nerátajú (21.12.2026)."""
+    return (dt.datetime.now() - dt.timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+
+
 def production(since):
     """Koľko je vymyslené, napísané, vyrobené, na schválenie, naplánované a zverejnené (po projektoch).
     Každé číslo má aj časť pre dlhé videá (kľúč s príponou _l); krátke = celok mínus dlhé."""
@@ -511,14 +516,17 @@ def production(since):
             d[key] = d.get(key, 0) + r["n"]
             if r["f"] == "long":
                 d[key + "_l"] = d.get(key + "_l", 0) + r["n"]
-    add(f"SELECT i.project_id p, {IF} f, COUNT(*) n FROM ideas i WHERE i.status IN ('new','approved','inbox') GROUP BY 1, 2", "ideas")
+    add(f"SELECT i.project_id p, {IF} f, COUNT(*) n FROM ideas i WHERE i.status IN ('new','approved') GROUP BY 1, 2", "ideas")
     add(f"""SELECT s.project_id p, {IF} f, COUNT(*) n FROM scripts s LEFT JOIN ideas i ON i.id=s.idea_id
             WHERE s.is_source=1 AND s.created_at>=? GROUP BY 1, 2""", "scripts", (since,))
-    add(f"SELECT v.project_id p, {VF} f, COUNT(*) n FROM videos v WHERE v.created_at>=? GROUP BY 1, 2", "made", (since,))
+    # 21.12.2026: vyrobené = prešlo kontrolou (zadržané kontrolou obrazu sa nerátajú, majú vlastné číslo)
+    add(f"SELECT v.project_id p, {VF} f, COUNT(*) n FROM videos v WHERE v.created_at>=? AND v.status='ready' GROUP BY 1, 2", "made", (since,))
+    add(f"SELECT v.project_id p, {VF} f, COUNT(*) n FROM videos v WHERE v.created_at>=? AND v.status='hold' GROUP BY 1, 2", "held", (since,))
     add(f"""SELECT s.project_id p, {IF} f, COUNT(*) n FROM scripts s LEFT JOIN ideas i ON i.id=s.idea_id
             WHERE s.is_source=1 GROUP BY 1, 2""", "scripts_all")
     add(f"""SELECT s.project_id p, {IF} f, COUNT(*) n FROM scripts s LEFT JOIN ideas i ON i.id=s.idea_id WHERE s.is_source=1 AND NOT EXISTS (SELECT 1 FROM videos v WHERE v.script_id=s.id)
-                   AND (s.idea_id IS NULL OR NOT EXISTS (SELECT 1 FROM scripts s2 JOIN videos v ON v.script_id=s2.id WHERE s2.idea_id=s.idea_id)) GROUP BY 1, 2""", "ready")
+                   AND s.created_at>=? AND COALESCE(i.status,'') NOT IN ('rejected','snoozed')
+                   AND (s.idea_id IS NULL OR NOT EXISTS (SELECT 1 FROM scripts s2 JOIN videos v ON v.script_id=s2.id WHERE s2.idea_id=s.idea_id)) GROUP BY 1, 2""", "ready", (_month(),))
     for st, key in (("review", "review"), ("queued", "queued"), ("uploading", "queued"), ("failed", "failed")):
         add(f"""SELECT v.project_id p, {VF} f, COUNT(*) n FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.status=? GROUP BY 1, 2""",
             key, (st,))
