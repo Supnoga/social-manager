@@ -130,7 +130,11 @@ def _ask(s, *a, model=None, **k):
     """ai.ask, v novom postupe s novším modelom. Keď ho Claude na tomto počítači nepozná, video sa dokončí doterajším."""
     if _new(s):
         try:
-            return ai.ask(*a, model=(db.get_setting("kino_ab", {}) or {}).get("model") or NEW_MODEL, **k)
+            cfg = db.get_setting("kino_ab", {}) or {}
+            m = cfg.get("model") or NEW_MODEL
+            if a[1] in ("kino", "kino-fix", "kino-patch"):   # 22.12.2026: Opus píše zadanie, kreslí lacnejší model (draw_model)
+                m = cfg.get("draw_model") or m
+            return ai.ask(*a, model=m, **k)
         except ai.AIError as e:
             if "model" not in str(e).lower():
                 raise
