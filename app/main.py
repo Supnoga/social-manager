@@ -2569,8 +2569,12 @@ def _kd_accounts(cfg):
 
 
 def _kd_count(aid, day):
-    return db.one("""SELECT COUNT(*) n FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.account_id=? AND substr(p.scheduled_at,1,10)=?
-                     AND p.status!='failed' AND v.qa LIKE '%"style": "kino"%'""", (aid, day))["n"]
+    """Koľko kino krátkych má účet na daný deň. Dlhé video ani zastavený príspevok (hold) sa neráta,
+    inak kanál ostane bez krátkeho (23.12.2026: takto chýbalo na 17 kanáloch)."""
+    return db.one("""SELECT COUNT(*) n FROM posts p JOIN videos v ON v.id=p.video_id
+                     LEFT JOIN scripts s ON s.id=v.script_id LEFT JOIN ideas i ON i.id=s.idea_id
+                     WHERE p.account_id=? AND substr(p.scheduled_at,1,10)=? AND p.status NOT IN ('failed','cancelled','hold')
+                     AND COALESCE(i.format,'short')!='long' AND v.qa LIKE '%"style": "kino"%'""", (aid, day))["n"]
 
 
 def _kd_need(a, cfg):
@@ -2589,7 +2593,7 @@ def _kd_teaser(pid, aid, used):
     (zverejnené alebo naplánované). Popis krátkeho potom dostane odkaz na celé video (youtube.full_video_line). 0 = nie je z čoho."""
     try:
         lg = db.one("""SELECT i.id FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id JOIN posts p ON p.video_id=v.id
-                       WHERE i.project_id=? AND i.format='long' AND p.account_id=? AND p.status NOT IN ('failed','cancelled')
+                       WHERE i.project_id=? AND i.format='long' AND p.account_id=? AND p.status NOT IN ('failed','cancelled','hold')
                        AND v.qa LIKE '%"style": "kino"%' AND substr(COALESCE(p.scheduled_at,''),1,10) <= date('now','localtime','+1 day')
                        ORDER BY p.id DESC LIMIT 1""", (pid, aid))
         if not lg:
