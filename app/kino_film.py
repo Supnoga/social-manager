@@ -64,7 +64,9 @@ cast: {"skin":0-3,"cut":"short|long|curly|bun|bald","hair":"#hex","top":"tee|sui
 
 WHAT MAKES IT GOOD
 - Every shot shows LITERALLY what the voice says in that second, in a real place, with one big hero (60-100 % of the frame width). Nothing important above y=150, right of x=1000 or below y=1380.
-- Something moves at 0.0 s and something new happens on every key word (appears, falls, changes mood, value or place). The hero has mv or moving values.
+- The object the voice names in that shot is IN the picture as itself, also in a comparison ("a tenth of a paperclip" = a big paperclip). A plain drop, star or cloud floating in front of things is not an illustration; a person riding or driving something is one "need" thing.
+- Never an empty frame: the hero is already in view when the shot starts, or arrives within 0.3 s. Something moves at 0.0 s and something new happens on every key word (appears, falls, changes mood, value or place). The hero has mv or moving values.
+- Nothing covers a face: no thing, picture, label or glass in front of the eyes, nose or mouth.
 - A human face in close-up in 2-4 shots, with an emotion that changes on a word. Neighbouring shots differ in place, scale and subject; at least every third shot is a close-up.
 - Bright daylight places. At most one label at a time, 1-3 words, never the words being spoken except a number; the number is exactly the spoken one. NO text in shot 1.
 - Shot 1 is the hook: the thing or person of the first sentence, huge, already in the middle of its extreme moment. The last shot returns to it.
@@ -110,8 +112,10 @@ def keep(new, sid=0):
 
 
 def _pic_names():
-    skip = re.compile(r"^(man|men|woman|women|person|people|deaf|family|kiss|couple|flag|keycap|input|curly_loop|sign|button)_|_(clock|thirty|button|face|symbol|arrow|square|circle|diamond|moon|suit|heart|hand)$|"
-                      r"_facing_right|_oclock|geometric|zodiac|_hair$")
+    skip = re.compile(r"^(man|men|woman|women|person|people|deaf|family|kiss|couple|old|older|pregnant|breast|flag|keycap|input|curly_loop|sign|button)_|_(clock|thirty|button|face|symbol|arrow|square|circle|diamond|moon|suit|heart|hand)$|"
+                      r"_facing_right|_oclock|geometric|zodiac|_hair$|"
+                      r"^(baby|boy|girl|child|cook|pilot|guard|detective|judge|singer|artist|farmer|astronaut|scientist|teacher|student|mechanic|firefighter|technologist|"
+                      r"construction_worker|factory_worker|health_worker|office_worker|police_officer)$")   # ľudí kreslí knižnica; hotové obrázky ľudí majú iný štýl
     return [n for n in kino_lib._pics()["n"] if not skip.search(n)]
 
 
@@ -135,7 +139,7 @@ def problems(film, n, extra=()):
     if len(film["shots"]) != n:
         out.append(f"shots has {len(film['shots'])} entries, it must have exactly {n}")
     cast = film.get("cast") if isinstance(film.get("cast"), dict) else {}
-    models = set(kino_lib.model_names())
+    models, pics = set(kino_lib.model_names()), set(_pic_names())
     for i, s in enumerate(film["shots"], 1):
         if not isinstance(s, dict) or not isinstance(s.get("do"), list) or not s["do"]:
             out.append(f"shot {i}: no items")
@@ -148,6 +152,8 @@ def problems(film, n, extra=()):
                 out.append(f"shot {i}: unknown thing '{nm}'")
             elif k == "pic" and not kino_lib.resolve(nm):
                 out.append(f"shot {i}: unknown picture '{nm}'")
+            elif k == "pic" and kino_lib.resolve(nm) not in pics:   # napr. person_biking: hlava prilepená na bicykli
+                out.append(f"shot {i}: picture '{nm}' is a person or a symbol: draw people with who or man")
             elif k == "model" and nm not in models:
                 out.append(f"shot {i}: unknown model '{nm}'")
             elif k in ("who", "man") and nm not in cast and nm != "crew":
@@ -242,38 +248,43 @@ def write(s, pl, words, total, acc, channel, ask, test, look, clean, static_erro
         if len(new) != len(need):
             return None
     code = build(film, new)
-    bad, still = set(), {}
-    errs = test(code, shots=bad, still=still)
-    if errs and not bad:
-        print(f"kino-film: scenár {s['id']}:", "; ".join(errs)[:300])
-        return None
-    why = {k: "; ".join(errs)[:300] for k in bad}
-    for k, w in list(still.items())[:4]:
-        why.setdefault(k, w)
-    ugly = set()
-    res = look(code)
-    for b in (res or {}).get("bad", [])[:4]:
-        if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= n:
-            why[int(b["shot"])] = str(b.get("why", ""))[:300]
-            ugly.add(int(b["shot"]))
-    # dokreslená vec, ktorá je len v označených záberoch, sa do knižnice neuloží (vo videu ostane)
-    uses = lambda k: {str(film["shots"][k - 1].get("at"))} | {str(it[1]) for it in _items(film["shots"][k - 1])}
-    fine = set().union(*[uses(k) for k in range(1, n + 1) if k not in ugly])
-    in_bad = {x for k in ugly for x in uses(k)} - fine
-    if why:
+    uses = lambda f, k: {str(f["shots"][k - 1].get("at"))} | {str(it[1]) for it in _items(f["shots"][k - 1])}
+    in_bad, seen = set(), False
+    for _round in range(2):   # druhé kolo len vtedy, keď prvé opravovalo chyby kódu a obraz ešte nikto nevidel (23.12.2026)
+        bad, still = set(), {}
+        errs = test(code, shots=bad, still=still)
+        if errs and not bad:
+            print(f"kino-film: scenár {s['id']}:", "; ".join(errs)[:300])
+            return None
+        why = {k: "; ".join(errs)[:300] for k in bad}
+        for k, w in list(still.items())[:4]:
+            why.setdefault(k, w)
+        ugly = set()
+        res = None if errs else look(code)
+        seen = seen or isinstance(res, dict)
+        for b in (res or {}).get("bad", [])[:4]:
+            if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= n:
+                why[int(b["shot"])] = str(b.get("why", ""))[:300]
+                ugly.add(int(b["shot"]))
+        # dokreslená vec, ktorá je len v označených záberoch, sa do knižnice neuloží (vo videu ostane)
+        fine = set().union(*[uses(film, k) for k in range(1, n + 1) if k not in ugly])
+        in_bad |= {x for k in ugly for x in uses(film, k)} - fine
+        if not why:
+            break
         print(f"kino-film: scenár {s['id']}, meniam zábery", sorted(why))
         fix = ask(p + "\n\nYOUR PREVIOUS ANSWER\n" + json.dumps(film, ensure_ascii=False) + "\n\nThe rendered frames were checked. Change ONLY these shots:\n"
                   + "\n".join(f"- shot {k}: {w}" for k, w in sorted(why.items()))
                   + '\nReply JSON {"shots":{"<number>":{complete new shot}}}; no new "need", use what exists.', "kino-film-fix", SYSTEM, False)
         ch = (fix or {}).get("shots") if isinstance(fix, dict) else None
+        ok = False
         if isinstance(ch, dict):
-            f2 = dict(film, shots=[ch.get(str(i + 1)) if isinstance(ch.get(str(i + 1)), dict) and i + 1 in why else sh for i, sh in enumerate(film["shots"])])
-            f2 = tidy(f2)
+            f2 = tidy(dict(film, shots=[ch.get(str(i + 1)) if isinstance(ch.get(str(i + 1)), dict) and i + 1 in why else sh for i, sh in enumerate(film["shots"])]))
             if not problems(f2, n, list(new)):
                 c2 = build(f2, new)
-                e2 = test(c2)
-                if not e2:
-                    code, errs = c2, []
+                if not test(c2):
+                    film, code, errs, ok = f2, c2, [], True
+        if seen or not ok:
+            break
     if errs:
         return None
     keep({k: v for k, v in new.items() if k not in in_bad}, s["id"])
