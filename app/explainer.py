@@ -1586,12 +1586,18 @@ def _job_key(job):
 
 
 def _alive(pid):
+    """Beží skladanie videa s týmto číslom procesu? Po reštarte Macu dostane staré číslo iný program
+    (23.12.2026: appka naň čakala a stála celá výroba), preto sa overí aj to, čo to je za proces."""
     import os
     try:
         os.kill(pid, 0)
-        return True
     except Exception:
         return False
+    try:
+        r = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True, timeout=10)
+    except Exception:
+        return True   # bez príkazu ps sa druh procesu overiť nedá
+    return "app.render_child" in r.stdout
 
 
 def capture_job(job):

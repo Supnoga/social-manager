@@ -1,4 +1,5 @@
 """Poradie pri skladaní videí: krátke ide pred dlhým, skúška záberov nečaká na skladanie. Bez AI a bez prehliadača."""
+import subprocess
 import sys
 import threading
 import time
@@ -37,3 +38,18 @@ def test_short_goes_before_waiting_long(monkeypatch):
     for t in ts:
         t.join(20)
     assert order == ["probe", "short", "long"]
+
+
+def test_reused_process_number_is_not_our_render():
+    """Po reštarte počítača môže mať číslo starého skladania iný program: nečaká sa naň ani sa nezastaví."""
+    code = "import time; time.sleep(30)"
+    other = subprocess.Popen([sys.executable, "-c", code])
+    ours = subprocess.Popen([sys.executable, "-c", code, "app.render_child"])
+    try:
+        _wait(lambda: explainer._alive(ours.pid))
+        assert not explainer._alive(other.pid)
+    finally:
+        for p in (other, ours):
+            p.kill()
+            p.wait()
+    assert not explainer._alive(ours.pid)
