@@ -22,7 +22,8 @@ def _candidates(acc, platforms_of):
                    COALESCE(i.markets,'') markets, COALESCE(i.format,'short') fmt, COALESCE(i.pillar,'') pillar,
                    COALESCE(i.parent_id,0) parent FROM videos v
                    LEFT JOIN scripts s ON s.id=v.script_id LEFT JOIN ideas i ON i.id=s.idea_id
-                   WHERE v.status='ready' AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.account_id=?
+                   WHERE v.status='ready' AND COALESCE(v.removed,0)=0   -- zmazaný súbor sa už zverejniť nedá
+                         AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.account_id=?
                          AND p.status!='failed')
                    ORDER BY v.id DESC""", (acc["id"],))
     used_ideas = {r["idea_id"] for r in db.q("""SELECT s.idea_id FROM posts p JOIN videos v ON v.id=p.video_id

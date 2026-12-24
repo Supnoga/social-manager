@@ -1643,6 +1643,7 @@ def _prod_supply(pid, fmt):
     """Koľko hotových videí daného formátu ešte čaká na zverejnenie (nenaplánované + naplánované do budúcna)."""
     return db.one("""SELECT COUNT(DISTINCT s.idea_id) n FROM videos v JOIN scripts s ON s.id=v.script_id JOIN ideas i ON i.id=s.idea_id
                      WHERE v.project_id=? AND v.status='ready' AND COALESCE(i.format,'short')=?
+                     AND (COALESCE(v.removed,0)=0 OR EXISTS (SELECT 1 FROM posts q WHERE q.video_id=v.id AND COALESCE(q.stash_id,'')!=''))
                      AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed'
                                      AND (p.status='done' OR p.scheduled_at<=datetime('now','localtime')))""", (pid, fmt))["n"]
 
@@ -2651,7 +2652,7 @@ def _kd_pick(pid, aid):
         return None
 
     ready = """SELECT i.id, v.id vid FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
-                  WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND v.status='ready' AND v.qa LIKE '%"style": "kino"%'
+                  WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND v.status='ready' AND COALESCE(v.removed,0)=0 AND v.qa LIKE '%"style": "kino"%'
                   AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used
     # Oliver 21.12.: najprv 3 krátke z posledného dlhého videa kanála (dlhé -> 3 krátke -> ďalšie dlhé), až potom zásoba
     for _ in range(3):
