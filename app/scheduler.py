@@ -281,6 +281,11 @@ def tick():
                   ORDER BY scheduled_at LIMIT 5""", (now_str(),))
     for p in due:
         process_one(p)
+    try:
+        from . import stories
+        stories.tick()   # denná story na Instagram (len projekty, kde je zapnutá)
+    except Exception:
+        traceback.print_exc()
     if not due:
         try:
             ahead_one()

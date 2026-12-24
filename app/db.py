@@ -123,6 +123,9 @@ CREATE TABLE IF NOT EXISTS fetch_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts T
   key TEXT DEFAULT '', ok INTEGER DEFAULT 1, units INTEGER DEFAULT 0, note TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS post_stats (post_id INTEGER PRIMARY KEY, views INTEGER DEFAULT 0, likes INTEGER DEFAULT 0,
   comments INTEGER DEFAULT 0, shares INTEGER DEFAULT 0, ratio REAL DEFAULT 0, error TEXT DEFAULT '', fetched_at TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS stories (id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER, post_id INTEGER, day TEXT,
+  status TEXT DEFAULT 'working', attempts INTEGER DEFAULT 0, external_id TEXT DEFAULT '', url TEXT DEFAULT '', error TEXT DEFAULT '',
+  updated_at TEXT DEFAULT '', UNIQUE(account_id, day));
 CREATE TABLE IF NOT EXISTS account_stats (account_id INTEGER, day TEXT, followers INTEGER, views_total INTEGER, media_count INTEGER,
   fetched_at TEXT DEFAULT '', PRIMARY KEY(account_id, day));
 CREATE TABLE IF NOT EXISTS yt_daily (account_id INTEGER, day TEXT, views INTEGER DEFAULT 0, watch_min REAL DEFAULT 0,
