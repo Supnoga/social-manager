@@ -146,20 +146,19 @@ def upload_facebook(account, video, privacy="public"):
     return vid, f"https://www.facebook.com/reel/{vid}"
 
 
-def upload_instagram(account, video, privacy="public"):
+def _ig_container(account, path, spec):
+    """Vytvorí na Instagrame kontajner, nahrá doň video a počká, kým ho Instagram spracuje. Ešte nič nezverejní."""
     U, tok, ig = ig_ctx(account)
-    _, text = text_for(video, "instagram", account)
-    size = os.path.getsize(video["file_path"])
+    size = os.path.getsize(path)
     auth = {"Authorization": f"OAuth {tok}"}
     q = {"access_token": tok}
     with client(timeout=3600) as c:
-        r = check(c.post(U(f"{ig}/media"), headers=auth, params=q, json={
-            "media_type": "REELS", "upload_type": "resumable", "caption": text, "share_to_feed": True}), "IG kontajner")
+        r = check(c.post(U(f"{ig}/media"), headers=auth, params=q, json=dict(spec, upload_type="resumable")), "IG kontajner")
         cont = r.json()
         cid = cont["id"]
         uri = cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{ver()}/{cid}"
         # Meta chce buď Content-Length s X-Entity-Length, alebo len Transfer-Encoding: posielame celý súbor naraz
-        with open(video["file_path"], "rb") as fh:
+        with open(path, "rb") as fh:
             body = fh.read()
         check(c.post(uri, headers=dict(auth, offset="0", file_size=str(size), **{"X-Entity-Length": str(size)}),
                      content=body), "IG nahrávanie")
@@ -168,12 +167,19 @@ def upload_instagram(account, video, privacy="public"):
             s = check(c.get(U(cid), headers=auth, params=dict(q, fields="status_code,status")), "IG stav").json()
             code = s.get("status_code")
             if code == "FINISHED":
-                break
+                return cid
             if code in ("ERROR", "EXPIRED"):
                 raise PlatformError("Instagram video odmietol: " + str(s.get("status")))
             time.sleep(10)
-        else:
-            raise PlatformError("Instagram spracováva video príliš dlho, skúsim neskôr.")
+    raise PlatformError("Instagram spracováva video príliš dlho, skúsim neskôr.")
+
+
+def ig_publish(account, cid):
+    """Zverejní pripravený kontajner (reel aj story). Vráti (id, odkaz)."""
+    U, tok, ig = ig_ctx(account)
+    auth = {"Authorization": f"OAuth {tok}"}
+    q = {"access_token": tok}
+    with client(timeout=3600) as c:
         r = check(c.post(U(f"{ig}/media_publish"), headers=auth, params=q, data={"creation_id": cid}), "IG publikovanie")
         mid = r.json()["id"]
         link = ""
@@ -182,3 +188,23 @@ def upload_instagram(account, video, privacy="public"):
         except Exception:
             pass
     return mid, link
+
+
+def upload_instagram(account, video, privacy="public"):
+    _, text = text_for(video, "instagram", account)
+    cid = _ig_container(account, video["file_path"], {"media_type": "REELS", "caption": text, "share_to_feed": True})
+    return ig_publish(account, cid)
+
+
+def story_container(account, path):
+    """Pripraví story (video 3 až 60 s, do 100 MB). Popis ani odkaz Meta pri stories cez API nedovolí."""
+    return _ig_container(account, path, {"media_type": "STORIES"})
+
+
+def media_url(account, media_id):
+    """Priamy odkaz na súbor už zverejneného videa (Meta ho pri videách s cudzou hudbou nevráti)."""
+    U, tok, _ = ig_ctx(account)
+    with client() as c:
+        r = check(c.get(U(media_id), headers={"Authorization": f"OAuth {tok}"},
+                        params={"fields": "media_url", "access_token": tok}), "IG video")
+    return r.json().get("media_url", "")

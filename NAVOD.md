@@ -48,6 +48,9 @@ Podrobný návod na registrácie je v samostatnom návode „Registrácie na pla
 - **Projekt a jazyk**: v zozname účtov zaškrtni viac účtov naraz a hore nastav projekt alebo jazyk jedným klikom. Zoznam sa dá filtrovať podľa siete, projektu a mena.
 - **Limit YouTube**: jeden Google projekt zvládne cca 100 nahratí denne (všetky kanály spolu). Pri 40 kanáloch × 1–2 videá denne to stačí. Pri viac vytvor v Google Cloud ďalší projekt (rovnaký postup) a nahraj jeho JSON tlačidlom *Pridať ďalší Google projekt* – nové kanály sa rozložia samé. Keď sa denný limit minie, video nezlyhá, len počká do rána.
 
+### Instagram stories (od 1.133)
+V *Účty a siete* pri projekte s Instagramom je karta **Instagram stories**. Po zapnutí vyjde na každom Instagrame projektu raz denne jedna story, sama z videí, ktoré na ňom už vyšli (bez AI). *Ukážka* ju len prehrá, nič nezverejní. Predvolene je vypnutá. Uložiť story do výberu na profile sa dá len ručne v mobile, Instagram to appkám nedovolí.
+
 ### Verejná adresa (len pre TikTok Business)
 TikTok Business si videá **sťahuje z internetu**, nevie ich prijať priamo. Riešenie:
 1. Vyber si jednu zo svojich domén (takú, na ktorej nemáš dôležitý e-mail ani web) a pridaj ju do Cloudflare (bezplatný plán).

@@ -3548,6 +3548,8 @@ from . import dashboard as dash_page  # noqa: E402
 app.include_router(dash_page.router)
 from . import inspire  # noqa: E402
 app.include_router(inspire.router)
+from . import stories  # noqa: E402
+app.include_router(stories.router)
 from . import weather  # noqa: E402
 app.include_router(weather.router)
 from . import audio  # noqa: E402
