@@ -18,7 +18,7 @@ def base(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "_local", threading.local())
 
 
-@pytest.mark.parametrize("fmt", ["wyr", "sand", "sizecomp", "softbody"])
+@pytest.mark.parametrize("fmt", ["wyr", "sand", "sizecomp", "softbody", "flagrace"])
 def test_ideas_never_run_out(base, fmt):
     pid = db.run("INSERT INTO projects(name,grp,format) VALUES('X','Brainrot',?)", (fmt,))
     p = {"id": pid, "name": "X", "format": fmt}
@@ -55,3 +55,37 @@ def test_schedule_respects_approval(base, auto, cfg, status):
     db.set_setting("auto_approve_projects", auto)
     brainrot._schedule(1, 1, "2027-01-05", 9, 7)
     assert db.one("SELECT status FROM posts")["status"] == status
+
+
+def test_wyr_redo_keeps_questions(base):
+    from app.formats import wyr
+    a = wyr._pick(1, {}, 5)
+    b = wyr._pick(2, {}, 6)
+    assert wyr._pick(1, {}, 5) == a and not {wyr._key(q) for q in a} & {wyr._key(q) for q in b}
+
+
+def test_flag_series_redo_keeps_episode(base, monkeypatch, tmp_path):
+    from app.formats import flagrace as f
+
+    class Page:
+        def __init__(self, d, js, data):
+            self.data = data
+
+        def ev(self, js, arg=None):
+            names = [c["n"] for c in self.data["countries"]]
+            return {"lines": [], "order": [[names[0]]], "winner": names[1], "T": 1, "fx": [], "frames": 1, "at": {}}
+
+        def film(self, n, out):
+            pass
+
+        def close(self):
+            pass
+    monkeypatch.setattr(f._kit, "Page", Page)
+    monkeypatch.setattr(f._kit, "say", lambda *a, **k: [])
+    monkeypatch.setattr(f._kit, "synth", lambda *a, **k: None)
+    monkeypatch.setattr(f._kit, "mux", lambda *a, **k: None)
+    ctx = {"project": {"id": 72}}
+    r1, r2, r3 = (f.make({"id": i}, tmp_path / "x.mp4", ctx) for i in (1, 2, 3))
+    assert [r["title"][:14] for r in (r1, r2, r3)] == ["Episode 1: 195", "Episode 2: 194", "Episode 3: 193"]
+    assert f.make({"id": 2}, tmp_path / "x.mp4", ctx) == r2
+    assert f.make({"id": 4}, tmp_path / "x.mp4", ctx)["title"].startswith("Episode 4: 192")

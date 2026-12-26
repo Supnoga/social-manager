@@ -57,8 +57,14 @@ def ideas(project, n):
     return [random.choice(SEED) for _ in range(n)]
 
 
-def _pick(seed, names):
+def _pick(seed, names, idea_id=0):
     from app import db
+    made = db.get_setting("wyr_made", {}) or {}   # prerobenie toho istého nápadu = tie isté otázky, aby sedel názov
+    if str(idea_id) in made:
+        byk = {_key(q): q for q in _stock()}
+        old = [byk[k] for k in made[str(idea_id)] if k in byk]
+        if len(old) == PER_VIDEO:
+            return old
     used = set(db.get_setting("wyr_used", []) or [])
     free = [q for q in _stock() if _key(q) not in used]
     if len(free) < PER_VIDEO:
@@ -71,6 +77,8 @@ def _pick(seed, names):
         used, free = set(), _stock()
     qs = random.Random(seed).sample(free, PER_VIDEO)
     db.set_setting("wyr_used", sorted(used | {_key(q) for q in qs}))
+    if idea_id:
+        db.set_setting("wyr_made", {**made, str(idea_id): [_key(q) for q in qs]})
     return qs
 
 
@@ -78,7 +86,7 @@ def make(idea, out, ctx=None):
     ctx = ctx or {}
     seed = int(idea.get("id") or 0) * 7919 + 29
     names = _pics()
-    qs = _pick(seed, names)
+    qs = _pick(seed, names, idea.get("id") or 0)
     data = {"seed": seed, "qs": [dict(q, sa=names.get(q.get("pa") or ""), sb=names.get(q.get("pb") or "")) for q in qs]}
     tmp = Path(tempfile.mkdtemp())
     pg = _kit.Page(HERE, "wyr.js", data)

@@ -32,6 +32,7 @@ GROUPS = [  # (kľúčové slová v názve, krajiny, ako ich volať)
     (r"world cup|football|soccer", ["Brazil", "Argentina", "France", "Germany", "Spain", "Portugal", "Netherlands", "UK", "Croatia", "Belgium", "USA", "Mexico", "Japan", "South Korea"], "World Cup teams"),
     (r"superpower|biggest|g7|g20", ["USA", "China", "India", "Japan", "Germany", "UK", "France", "Brazil", "Canada", "Australia", "South Korea", "Indonesia"], "big countries"),
 ]
+REPEAT = True   # názov dielu vznikne zo série, nápad je len poradové číslo
 SEED = ["12 Countries Enter… Only 1 Survives", "Can Your Country Survive This Race?", "EU Elimination Race: Who Wins?",
         "Europe Marble Race: Only One Survives", "Neighbors Battle: Only One Survives", "Nordic Countries Marble Race",
         "Asia Elimination Race: Who Wins?", "Tricolor Flags Race: Who Survives?", "Red And White Flags Battle",
@@ -60,11 +61,12 @@ WIDX = {n: i for i, n in enumerate(WORLD)}
 
 def _series_key(ctx):
     pid = ((ctx or {}).get("project") or {}).get("id")
-    return f"flagrace_series_{pid}" if pid else ""
+    return f"flagrace_serie2_{pid}" if pid else ""   # 27.12.: nová séria od 1. dielu (v starej sa pri prerábaní prečíslovali diely)
 
 
 def make(idea, out, ctx=None):
     """Séria (Oliver 21.12.): v 1. diele štartujú všetky krajiny, v každom ďalšom diele vypadne jedna, kto vypadol, už nejazdí.
+    Prerobenie toho istého nápadu dá ten istý diel s tými istými krajinami (názov tak vždy sedí s videom).
     Stav série je v nastavení flagrace_series_<projekt>; keď ostane posledná, je víťaz a séria začne odznova."""
     ctx = ctx or {}
     seed = int(idea.get("id") or 0) * 7919 + 13
@@ -73,7 +75,10 @@ def make(idea, out, ctx=None):
         from .. import db
         st = db.get_setting(key, None)
         if not st or any(n not in WIDX for n in st["left"]):
-            st = {"ep": 1, "left": list(WORLD)}
+            st = {"ep": 1, "left": list(WORLD), "run": (st or {}).get("run", 0) + 1, "out": [], "made": {}}
+        redo = st["made"].get(str(idea.get("id")))
+        if redo:   # nápad sa už raz vyrobil: ten istý diel, séria sa neposúva
+            st = dict(st, ep=redo, left=[n for n in WORLD if n not in set(st["out"][:redo - 1])])
         names, who = list(st["left"]), "countries"
         random.Random(seed).shuffle(names)
     else:
@@ -107,7 +112,11 @@ def make(idea, out, ctx=None):
         title = (f"Episode {st['ep']}: {n} Countries Left. Who Gets Eliminated?" if n > 2
                  else f"Final Episode: {names[0]} vs {names[1]}. Who Wins It All?")
         left = [x for x in st["left"] if x != out_name]
-        db.set_setting(key, {"ep": st["ep"] + 1, "left": left} if len(left) > 1 else {"ep": 1, "left": list(WORLD)})
+        if not redo:
+            if len(left) > 1:
+                db.set_setting(key, dict(st, ep=st["ep"] + 1, left=left, out=st["out"] + [out_name], made={**st["made"], str(idea.get("id")): st["ep"]}))
+            else:
+                db.set_setting(key, {"ep": 1, "left": list(WORLD), "run": st["run"] + 1, "out": [], "made": {}})
         desc = (f"Episode {st['ep']} of the country elimination race. {n} countries race, the last one is out for good. "
                 f"Out today: {out_name}. Is your country still in? Comment who you are rooting for!\n#marblerace #countryballs #flags")
         return {"ok": True, "why": [], "title": title, "description": desc, "hashtags": "#marblerace #countryballs #flags",
