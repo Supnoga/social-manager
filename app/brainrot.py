@@ -109,7 +109,7 @@ def _schedule(vid, aid, day, hour, pid=0):
     when = dt.datetime.combine(dt.date.fromisoformat(day), dt.time(min(23, hour))) + dt.timedelta(minutes=random.randint(0, 25))
     if when < now + dt.timedelta(minutes=20):
         when = now + dt.timedelta(minutes=25 + random.randint(0, 10))
-    free = cfg()["approved"].get(str(pid)) or pid in {int(x) for x in (db.get_setting("auto_approve_projects", []) or [])}   # Oliver kanál pustil bez Kontroly
+    free = cfg()["approved"].get(str(pid))   # len výslovne pustený Brainrot kanál ide bez Kontroly
     status = "review" if db.get_setting("require_approval", True) and not free else "queued"
     db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
            (vid, aid, when.strftime("%Y-%m-%d %H:%M:%S"), "public", status))

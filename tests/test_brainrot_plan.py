@@ -48,7 +48,7 @@ def test_published_channel_fills_stock_only_at_night(base, monkeypatch, hour, fi
         assert todo[-1][1] is None   # najprv plán, až potom zásoba
 
 
-@pytest.mark.parametrize("auto,cfg,status", [([], {}, "review"), ([7], {}, "queued"), ([], {"7": True}, "queued"), ([], {"8": True}, "review")])
+@pytest.mark.parametrize("auto,cfg,status", [([], {}, "review"), ([7], {}, "review"), ([], {"7": True}, "queued"), ([], {"8": True}, "review")])
 def test_schedule_respects_approval(base, auto, cfg, status):
     db.set_setting("brainrot", {"approved": cfg})
     db.set_setting("require_approval", True)
