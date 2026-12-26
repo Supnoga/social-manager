@@ -1,6 +1,7 @@
 // „Uhádni výslednú farbu“: miešanie farieb v leskom slime (21.12.2026). Vlastná simulácia kvapaliny (mriežka 180x180),
 // farby sa miešajú ako farby (nie ako svetlo), lopatka krúti, na konci odhalenie výslednej farby. 3 kolá v jednom videu.
 const G = 180, SC = 5, OX = 90, OY = 560, RT = 9.0;
+const PRE = 1.0;   // video začína až 1 s po začiatku prvého kola: na prvej snímke sú farby už v miske (26.12.2026)
 const PAL = { RED: [.92, .10, .16], BLUE: [.12, .30, .95], YELLOW: [1, .86, .08], WHITE: [.98, .98, .98], GREEN: [.10, .75, .30],
   PINK: [1, .42, .72], ORANGE: [1, .52, .05], PURPLE: [.55, .18, .85], CYAN: [0, .8, .95], BLACK: [.08, .08, .1] };
 const NAMED = [['PURPLE', [.5, .25, .62]], ['LAVENDER', [.72, .6, .9]], ['VIOLET', [.45, .2, .75]], ['MAGENTA', [.85, .15, .6]], ['PINK', [1, .55, .75]],
@@ -31,11 +32,11 @@ function setup(D) {
     ROUNDS.push({ names: set, cols, fin, finName: nameOf(fin), key: set.slice().sort().join('+') });
   }
   // zvuky
-  for (let r = 0; r < 3; r++) { const t0 = r * RT; ROUNDS[r].names.forEach((_, i) => sfx(t0 + .15 + i * .3, 'pour')); sfx(t0 + 7.6, 'reveal'); }
+  for (let r = 0; r < 3; r++) { const t0 = r * RT; ROUNDS[r].names.forEach((_, i) => { const a = t0 + .15 + i * .3 - PRE; if (a > -.5) sfx(Math.max(0, a), 'pour'); }); sfx(t0 + 7.6 - PRE, 'reveal'); }
   const T = RT * 3;
-  for (let t = 1.5; t < T; t += 1 / 12) { const lt = t % RT; if (lt > 1.5 && lt < 8.0) sfx(t + Math.random() * .05, 'squish', { amt: Math.min(1, (lt - 1.4) / 1.5) }); }
+  for (let t = 1.5; t < T; t += 1 / 12) { const lt = t % RT; if (lt > 1.5 && lt < 8.0) sfx(t - PRE + Math.random() * .05, 'squish', { amt: Math.min(1, (lt - 1.4) / 1.5) }); }
   const r0 = ROUNDS[0];
-  return { frames: Math.round(T * FPS), fps: FPS, kind: 'colormix', rounds: ROUNDS.map(r => r.names.join(' + ') + ' = ' + r.finName),
+  return { frames: Math.round((T - PRE) * FPS), fps: FPS, kind: 'colormix', rounds: ROUNDS.map(r => r.names.join(' + ') + ' = ' + r.finName),
     description: ROUNDS.map(r => r.names.map(n => n[0] + n.slice(1).toLowerCase()).join(' + ') + ' = ?').join('\n') + '\nDid you guess all 3 right? Comment your score!',
     tags: ['color mixing', 'satisfying', 'slime', 'guess the color', 'asmr'] };
 }
@@ -88,6 +89,7 @@ function paintFluid(r, lt) {
   TX.putImageData(IMG, 0, 0); X.save(); rrect(OX, OY, 900, 900, 80); X.clip(); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; X.drawImage(TMP, OX, OY, 900, 900); X.restore();
 }
 function frame(f) {
+  f += PRE * FPS;
   const r = Math.min(2, Math.floor(f / (RT * FPS))), lf = f - r * RT * FPS, lt = lf / FPS;
   if (r !== CUR) { alloc(ROUNDS[r].cols.length); CUR = r; LASTF = -1; }
   while (LASTF < lf) { LASTF++; simStep(r, LASTF / FPS); }
@@ -113,7 +115,7 @@ function frame(f) {
   else if (lt > 3) text('Comment your guess!', W / 2, 1700, 52, 'rgba(255,255,255,.85)', { weight: 700 });
 }
 function sound() {
-  return renderSound(RT * 3 + .2, { bpm: 92, key: 65, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], drums: true }, (ac, d, t, kind, o) => {
+  return renderSound(RT * 3 - PRE + .2, { bpm: 92, key: 65, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], drums: true }, (ac, d, t, kind, o) => {
     if (kind === 'pour') { nz(ac, d, t, .5, .5, 'lowpass', 700, 1, .05, 0, 300); osc(ac, d, t + .15, 160, 'sine', .4, .25, .005, 0, 70); }
     if (kind === 'squish') { const a = .15 + .45 * o.amt * Math.random(); nz(ac, d, t, .05 + Math.random() * .05, a, 'bandpass', 400 + Math.random() * 900, 3, .004, (Math.random() - .5) * .6);
       if (Math.random() < .4) osc(ac, d, t, 300 + Math.random() * 500, 'sine', a * .5, .05, .003, 0, 150); }

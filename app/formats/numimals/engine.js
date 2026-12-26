@@ -16,7 +16,7 @@ function setup(animal,opts){
  FIT={s,tx:540-(x0+bw/2)*s,ty:1010-(y0+bh/2)*s};
  A.items.forEach(it=>Object.assign(it,mk(it.d)));(A.fills||[]).forEach(f=>f.p2=new Path2D(f.d));
  // časová os
- TL=[];let t=.35;const nums=A.items.filter(i=>i.k==='num'),rest=A.items.filter(i=>i.k!=='num');
+ TL=[];let t=-.45;const nums=A.items.filter(i=>i.k==='num'),rest=A.items.filter(i=>i.k!=='num');
  const nl=nums.reduce((a,i)=>a+i.len,0);
  for(const it of nums){const d=Math.max(.3,1.35*it.len/nl);TL.push({it,t0:t,t1:t+d});t+=d+.05}
  K={numEnd:t};const rot=nums.find(i=>i.rot);
@@ -54,6 +54,9 @@ function applyT(bt){if(!bt)return;X.translate(bt.p[0]+bt.dx,bt.p[1]+bt.dy);X.rot
 function partT(g,t){const a=t>K.alive0&&t<K.erase1?t-K.alive0:0;if(!a||!g)return;const pt=((A.alive||{}).parts||[]).find(q=>q.g===g);if(!pt)return;
  const w=Math.sin(a*(pt.sp||6)+(pt.ph||0))*cl(a/.5);X.translate(pt.piv[0],pt.piv[1]);if(pt.flap)X.scale(1-pt.flap*Math.abs(w),1);else if(pt.flapY)X.scale(1,1-pt.flapY*Math.abs(w));else X.rotate(w*(pt.amp||12)*Math.PI/180);X.translate(-pt.piv[0],-pt.piv[1])}
 function numT(it,t){if(!it.rot)return;const q=K.rot0!=null?ease(ph(t,K.rot0,K.rot1)):1;X.translate(it.piv[0],it.piv[1]);X.rotate(it.rot*Math.PI/180*q);X.translate(-it.piv[0],-it.piv[1])}
+// bledé číslo pod fixkou: prvá snímka (a koniec slučky) nesmie byť prázdny papier (26.12.2026)
+function ghost(){X.save();X.translate(FIT.tx,FIT.ty);X.scale(FIT.s,FIT.s);for(const it of A.items)if(it.k==='num')
+ strokeIt(it,1,'rgba(27,27,34,.16)',(it.w||15)*1.25/Math.sqrt(FIT.s));X.restore()}
 function strokeIt(it,p,col,w){if(p<=0)return;X.save();X.strokeStyle=col;X.lineWidth=w;X.lineCap='round';X.lineJoin='round';X.setLineDash([it.len*p,it.len+10]);X.stroke(it.p2);X.restore()}
 function ptOf(it,p,t){const q=it.el.getPointAtLength(it.len*p);let x=q.x,y=q.y;
  if(it.rot&&K.rot0!=null&&t>K.rot0){const a=it.rot*Math.PI/180*ease(ph(t,K.rot0,K.rot1)),dx=x-it.piv[0],dy=y-it.piv[1];x=it.piv[0]+dx*Math.cos(a)-dy*Math.sin(a);y=it.piv[1]+dx*Math.sin(a)+dy*Math.cos(a)}
@@ -69,7 +72,7 @@ function fx(t){const a=t>K.alive0&&t<K.erase1?t-K.alive0:0,f=(A.alive||{}).fx;if
   X.restore()}}
  X.restore()}
 function frame(t){
- paper();X.save();X.translate(FIT.tx,FIT.ty);X.scale(FIT.s,FIT.s);
+ paper();if(t<K.numEnd)ghost();X.save();X.translate(FIT.tx,FIT.ty);X.scale(FIT.s,FIT.s);
  const bt=bodyT(t),fp=ease(ph(t,K.fill0,K.fill1)),clipY=(1500-fp*1300-FIT.ty)/FIT.s;
  const wipe=()=>{X.beginPath();X.rect(-5000,clipY,20000,20000);X.clip()};
  const fills=A.fills||[];
@@ -97,14 +100,14 @@ function frame(t){
  X.restore();
  // fixka: počas kreslenia, medzi ťahmi sa presúva
  const pEnd=K.fill0+.05;
- if(t>.15&&t<pEnd){let xy=penAt;if(!xy){const nxt=TL.find(r=>r.t0>t),prv=[...TL].reverse().find(r=>r.t1<=t);
+ if(t<pEnd){let xy=penAt;if(!xy){const nxt=TL.find(r=>r.t0>t),prv=[...TL].reverse().find(r=>r.t1<=t);
    const a=prv?ptOf(prv.it,1,t):[900,1500],b=nxt?ptOf(nxt.it,0,t):(K.eye>t&&A.eyes&&A.eyes[0]?[A.eyes[0][0]*FIT.s+FIT.tx,A.eyes[0][1]*FIT.s+FIT.ty]:[1150,1700]);
    const t0=prv?prv.t1:.15,t1=nxt?nxt.t0:(K.eye>t?K.eye:pEnd),q=ease(ph(t,t0,t1));xy=[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q-Math.sin(q*Math.PI)*60]}
-  X.save();X.globalAlpha=Math.min(ph(t,.15,.35),ph(pEnd,t,t+.25)||cl((pEnd-t)/.25));pen(xy[0],xy[1]);X.restore()}
+  X.save();X.globalAlpha=Math.min(1,ph(pEnd,t,t+.25)||cl((pEnd-t)/.25));pen(xy[0],xy[1]);X.restore()}
  // titulok hore
  const q=A.num+' \u2192 ?',ans=A.num+' = '+A.name;
  if(t<K.cap||t>K.erase1-.05)caption(q,1+(t>K.numEnd&&t<K.parts0?.05*Math.sin(t*9):0));else caption(ans,outB(ph(t,K.cap,K.cap+.45)));
- if(t>K.erase0){const e=ease(ph(t,K.erase0,K.erase1));X.save();X.beginPath();X.rect(0,0,W,H*e);X.clip();paper();caption(q);X.restore()}
+ if(t>K.erase0){const e=ease(ph(t,K.erase0,K.erase1));X.save();X.beginPath();X.rect(0,0,W,H*e);X.clip();paper();ghost();caption(q);X.restore()}
 }
 
 // ---------- zvuk (zadarmo, v prehliadači) ----------
@@ -131,8 +134,8 @@ async function makeAudio(){
   if(k%2===1)noise(t,.04,9000,.7,.05,mus);if(k%4===2)noise(t,.09,2500,.6,.12,mus);
   const m=mel[k%16];if(m!=null&&k%2===0)note(root*2*Math.pow(2,m/12),t,.45,'sine',.12,mus,1.2)}
  // fixka: škrabanie pri každom ťahu
- for(const r of TL){const d=r.t1-r.t0,n=Math.max(8,Math.round(d*60)),cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);cv[i]=(.55+.45*Math.abs(Math.sin(x*d*2*Math.PI*7)))*Math.min(1,x*8,(1-x)*10)}
-  noise(r.t0,d,3600,.7,.5,sfx,cv)}
+ for(const r of TL){const at=Math.max(0,r.t0),d=r.t1-at;if(d<.05)continue;const n=Math.max(8,Math.round(d*60)),cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);cv[i]=(.55+.45*Math.abs(Math.sin(x*d*2*Math.PI*7)))*Math.min(1,x*8,(1-x)*10)}
+  noise(at,d,3600,.7,.5,sfx,cv)}
  if(K.rot0!=null)noise(K.rot0,K.rot1-K.rot0,1200,.8,.3,sfx,new Float32Array([0,.8,1,.4,0]));
  note(900,K.eye,.12,'sine',.3,sfx);note(1800,K.eye,.06,'sine',.12,sfx);
  [1046.5,1318.5,1568,2093].forEach((f,i)=>note(f,K.cap+i*.07,.8,'sine',.16,sfx));

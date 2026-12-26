@@ -29,7 +29,7 @@ window.timeline=(V)=>{const d=k=>V[k]||2,at={},fx=[];let t=.15;const q=[];at.int
   t=o.cd+2.1;fx.push(['ding',t,.9,1568]);t+=.25;o.ca=t;fx.push(['boing',t-.08,.8]);at['a'+i]=t+.2;t+=.2+d('a'+i);o.cb=t+.2;fx.push(['boing',o.cb-.08,.8]);at['b'+i]=o.cb+.2;t=o.cb+.2+d('b'+i)+.7;o.t1=t;q.push(o)});
  const outro=[t,t+d('outro')];at.outro=t;fx.push(['ding',t,.7,1320]);const T=outro[1]+.6;TL={q,intro,outro,T};return{T,at,fx,frames:Math.round(T*FPS)}};
 function frame(t){g.clearRect(0,0,W,H);const qs=TL.q;let qi=qs.findIndex(o=>t<o.t1);const outro=qi<0;if(outro)qi=qs.length-1;const o=qs[qi],q=QS[qi],lt=t-o.t0;
- const sl=qi===0?E(t/.5):E(lt/.45),cA=t>=o.ca,cB=t>=o.cb,bob=S(t*3)*14;
+ const sl=qi===0?1:E(lt/.45),cA=t>=o.ca,cB=t>=o.cb,bob=S(t*3)*14;
  g.save();g.translate(-(1-sl)*W,0);panel(0,HT,P[0],P[1],t,0);pic(IMG[qi*2],W/2,410+bob,cA?560:600,cA?S(t*14)*.08:S(t*1.7)*.05,0);if(cA){sweat(W/2,180,t-o.ca);stamp(W/2,150,t-o.ca)}g.restore();
  g.save();g.translate((1-sl)*W,0);panel(HT+60,H-HT-60,P[2],P[3],t,1);pic(IMG[qi*2+1],W/2,1520-bob,cB?560:600,cB?S(t*14)*.08:S(t*1.9)*.05,0);if(cB){sweat(W/2,1300,t-o.cb);stamp(W/2,1780,t-o.cb)}g.restore();
  g.fillStyle=INK;g.fillRect(0,HT,W,60);

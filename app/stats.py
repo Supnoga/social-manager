@@ -204,10 +204,14 @@ def ideas_perf(pid, days=90):
 def group_winners(pid, n=8, days=14):
     """Najlepšie krátke videá celej skupiny kanálov (napr. Xplained) za posledné dni: text pre vymýšľanie tém (bez AI). Prázdne = nie sú čísla."""
     try:
-        rows = db.q("""SELECT v.title, ps.views FROM post_stats ps JOIN posts p ON p.id=ps.post_id JOIN videos v ON v.id=p.video_id
+        q = """SELECT v.title, ps.views FROM post_stats ps JOIN posts p ON p.id=ps.post_id JOIN videos v ON v.id=p.video_id
                        JOIN projects pr ON pr.id=v.project_id
                        WHERE pr.grp!='' AND pr.grp=(SELECT grp FROM projects WHERE id=?) AND ps.error='' AND p.scheduled_at>=?
-                       AND COALESCE(v.duration,0)<=70 AND ps.views>0 ORDER BY ps.views DESC LIMIT ?""", (pid, _ago(days), n))
+                       AND COALESCE(v.duration,0)<=70 AND ps.views>0 {} ORDER BY ps.views DESC LIMIT ?"""
+        # 26.12.2026: vzorom je video, pri ktorom ľudia po prvých sekundách ostali (≥ 45 %); pod 40 % nemalo nad 2 000 pozretí ani jedno z 384
+        rows = db.q(q.format("AND ps.stayed_pct>=45"), (pid, _ago(days), n))
+        if len(rows) < 4:
+            rows = db.q(q.format(""), (pid, _ago(days), n))
     except Exception:
         return ""
     if len(rows) < 4 or rows[0]["views"] < 300:

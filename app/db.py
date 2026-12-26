@@ -195,6 +195,7 @@ MIGRATIONS = [
     "ALTER TABLE post_stats ADD COLUMN stayed_pct REAL DEFAULT -1",
     "ALTER TABLE projects ADD COLUMN grp TEXT DEFAULT ''",
     "ALTER TABLE projects ADD COLUMN format TEXT DEFAULT ''",
+    "ALTER TABLE ideas ADD COLUMN first_frame TEXT DEFAULT ''",
 ]
 
 
