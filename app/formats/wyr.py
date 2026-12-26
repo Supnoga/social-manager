@@ -12,6 +12,7 @@ from app.formats import _kit
 HERE = Path(__file__).with_name("wyr")
 PICS = Path(__file__).resolve().parent.parent / "kino" / "pics.json.gz"
 PER_VIDEO = 3
+REPEAT = True   # názov videa vznikne z otázok, nápad je len poradové číslo
 SEED = ["Would You Rather... But There's a Catch",
         "Would You Rather? (Every Choice Has a Catch)",
         "Pick One... But There's a Catch",
@@ -96,7 +97,7 @@ def make(idea, out, ctx=None):
     q = qs[0]
     title = f"Would You Rather: {q['a']} or {q['b']}? (There's a Catch)"
     if len(title) > 95:
-        title = (idea.get("title") or SEED[0]).strip()
+        title = (idea.get("title") or SEED[0]).split(" #")[0].strip()
     tags = "#wouldyourather #thisorthat #quiz"
     desc = ("Would you rather... but every choice has a catch! Pick red or blue before the timer ends, then see the twist.\n\n"
             + "\n".join(f"{x['a']} or {x['b']}?" for x in qs) + "\n\nComment your picks!\n" + tags)

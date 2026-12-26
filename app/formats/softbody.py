@@ -13,6 +13,7 @@ from . import _canvas
 SHAPES = {"ball": "Ball", "cube": "Cube", "star": "Star"}
 TEMPLATES = ["What happens if a {s} is 0% vs 100% soft?", "0% vs 100% Soft {S} Through Tiny Holes",
              "Rigid vs Soft vs Super Soft {S}", "Can a 100% Soft {S} Squeeze Through?", "Which {s} makes it to the bottom?"]
+REPEAT = True
 SEED = [t.format(s=s.lower(), S=s) for s in ("Ball", "Cube", "Star") for t in TEMPLATES[:3]]
 
 
