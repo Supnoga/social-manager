@@ -159,7 +159,7 @@ function frame(t){g.globalAlpha=1;g.globalCompositeOperation='source-over';{cons
    const e=EB((p-i*.18)/.45);if(e<=0)return;ball(id,x,y,rr*e,0);const q=cl((p-i*.18-.35)/.2);
    if(q>0){g.save();g.globalAlpha=q;g.strokeStyle='#ff2a2a';g.lineWidth=rr*.14;g.lineCap='round';const d=rr*.6;g.beginPath();g.moveTo(x-d,y-d);g.lineTo(x+d,y+d);g.moveTo(x+d,y-d);g.lineTo(x-d,y+d);g.stroke();g.restore()}
    txt(CN[id].n.toUpperCase(),x,y+rr+50,n>4?48:64,{a:cl(e)})});roster(outBefore(k+1))}
- else if(SER){const p=t-s.t0;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,H);txt('EPISODE '+EP+' DONE',W/2,620,104,{c:'#FFD23F'});txt((CN.length-1)+' COUNTRIES LEFT',W/2,780,80,{a:cl(p/.4)});txt('Who goes next?',W/2,920,70,{a:cl((p-.5)/.4),c:'#ffe14a'});txt('Episode '+(EP+1)+' tomorrow',W/2,1040,58,{a:cl((p-.9)/.4)});roster(outBefore(SIM.rounds.length))}
+ else if(SER){const p=t-s.t0;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,H);txt('EPISODE '+EP+' DONE',W/2,620,104,{c:'#FFD23F'});txt((CN.length-1)+' COUNTRIES LEFT',W/2,780,80,{a:cl(p/.4)});txt('Who goes next?',W/2,920,70,{a:cl((p-.5)/.4),c:'#ffe14a'});txt('Episode '+(EP+1)+' is next',W/2,1040,58,{a:cl((p-.9)/.4)});roster(outBefore(SIM.rounds.length))}
  else{const p=t-s.t0,id=s.id;g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,W,H);
   g.save();g.translate(W/2,860);g.rotate(p*.4);for(let i=0;i<16;i++){g.rotate(PI/8);g.fillStyle=i%2?'rgba(255,107,0,.18)':'rgba(255,215,0,.12)';g.beginPath();g.moveTo(0,0);g.lineTo(-90,-1400);g.lineTo(90,-1400);g.fill()}g.restore();
   const e=EB(p/.6);ball(id,W/2,860,260*e,Math.sin(p*2)*.15);
