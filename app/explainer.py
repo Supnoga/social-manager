@@ -1512,10 +1512,13 @@ def _capture(job):
             pg.set_content(html)
             pg.wait_for_function("window.READY===true", timeout=20000)
             for i in range(n):
-                if check_only and i not in probe and i not in probe2:
+                if check_only and i not in probe and i not in probe2 and not (i == 0 and job.get("first")):
                     continue
                 pg.evaluate(f"renderAt({i / fps:.4f})")
                 shot = pg.screenshot(type="jpeg", quality=90)
+                if i == 0 and job.get("first"):   # kino: úplne prvá snímka videa (26.12.2026)
+                    over["first"] = _coverage(shot, wide)
+                    _first_shot(shot, job["first"])
                 if i in probe:   # jedna snímka z každej scény na kontrolu pred zverejnením
                     cover[probe[i]] = _coverage(shot, wide)
                     if job.get("sheet"):   # kino: jedna snímka z každého záberu do prehľadu, na ktorý sa pozrie AI
@@ -1545,6 +1548,15 @@ def _capture(job):
                 proc.kill()
             b.close()
     return cover, over
+
+
+def _first_shot(jpg, path):
+    """Prvá snímka zmenšená na veľkosť, v akej ju divák vidí v mobile (AI ju pozrie za cenu malého obrázka)."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(jpg)).convert("RGB")
+    im.thumbnail((640, 640))
+    im.save(path, "JPEG", quality=85)
 
 
 def _contact_sheet(frames, wide, path, first=0):

@@ -2422,9 +2422,7 @@ def _prod_project(pid_s, c):
                 before = {r["id"] for r in db.q("SELECT id FROM ideas WHERE project_id=?", (pid,))}
                 content.run_task("ideas", dict({"project_id": pid, "count": 20 if fmt == "short" else 8, "format": fmt},
                                                **({"focus": _models_focus(pid)} if _precise_only() else {})))
-                for r in db.q("SELECT id, score FROM ideas WHERE project_id=?", (pid,)):
-                    if r["id"] not in before and (r["score"] or 0) >= max(7, int(c.get("min_score") or 0)):
-                        db.run("UPDATE ideas SET status='approved' WHERE id=?", (r["id"],))
+                content.approve_new(pid, before, max(7, int(c.get("min_score") or 0)), 3 if fmt == "short" else 0)
                 ids, left = _prod_pick(pid, fmt, need, int(c.get('min_score') or 0))
             except Exception as e:
                 PROD["log"].append(f"nápady: {e}")
@@ -2678,9 +2676,7 @@ def _kd_pick(pid, aid):
             break
         before = {x["id"] for x in db.q("SELECT id FROM ideas WHERE project_id=?", (pid,))}
         content.run_task("ideas", {"project_id": pid, "count": 12, "format": "short"})
-        for x in db.q("SELECT id, score FROM ideas WHERE project_id=?", (pid,)):
-            if x["id"] not in before and (x["score"] or 0) >= 7:
-                db.run("UPDATE ideas SET status='approved' WHERE id=?", (x["id"],))
+        content.approve_new(pid, before)
     return 0, 0
 
 

@@ -17,10 +17,17 @@ function frame(f) {
   const Q = D.qs; let cur = null;
   for (let i = 0; i < Q.length; i++) if (Q[i].qs - .3 <= t && t < (i + 1 < Q.length ? Q[i + 1].qs - .3 : TT)) cur = i;
   if (cur === null) {
-    const k = back(t / .5); X.save(); X.translate(W / 2, 760); X.scale(k, k);
-    text('ONLY 1%', 0, -100, 170, '#FFC300', { stroke: 18 }); text(`GET ALL ${Q.length} RIGHT`, 0, 80, 100, '#fff', { stroke: 14 }); X.restore();
-    if (D.theme) text(D.theme.toUpperCase(), W / 2, 1060, 64, '#FF6B00', { stroke: 10, maxw: 980 });
-    text('3 seconds per question', W / 2, 1160, 56, 'rgba(255,255,255,.85)', { weight: 700 });
+    // prvá snímka musí hneď povedať, že je to kvíz (26.12.2026): nadpis, bežiaci odpočet a možnosti prvej otázky, nič nenabieha z prázdna
+    const k = 1 + .08 * (1 - ease(t / .4)); X.save(); X.translate(W / 2, 420); X.scale(k, k);
+    text('ONLY 1%', 0, -110, 190, '#FFC300', { stroke: 18 }); text(`GET ALL ${Q.length} RIGHT`, 0, 60, 108, '#fff', { stroke: 14, maxw: 940 }); X.restore();
+    if (D.theme) text(D.theme.toUpperCase(), W / 2, 630, 76, '#FF6B00', { stroke: 12, maxw: 980 });
+    const u = (t % D.cd) / D.cd;
+    X.lineWidth = 24; X.strokeStyle = 'rgba(255,255,255,.14)'; circle(W / 2, 860, 130); X.stroke();
+    X.strokeStyle = '#17D17A'; X.lineCap = 'round'; X.beginPath(); X.arc(W / 2, 860, 130, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - u * .999)); X.stroke();
+    text(String(Math.max(1, 3 - Math.floor(u * 3))), W / 2, 862, 160, '#fff', { stroke: 12 });
+    Q[0].o.forEach((o, j) => { const x = W / 2 + 10 * Math.sin(t * 3 + j * 1.4), y = 1130 + j * 190;
+      X.fillStyle = 'rgba(0,0,0,.35)'; rrect(x - 422, y - 70, 860, 160, 40); X.fill(); X.fillStyle = COLS[j]; rrect(x - 430, y - 80, 860, 160, 40); X.fill();
+      X.fillStyle = 'rgba(255,255,255,.95)'; circle(x - 340, y, 50); X.fill(); text('ABC'[j], x - 340, y, 60, COLS[j]); text(o, x + 40, y, 76, '#fff', { maxw: 600 }); });
     return;
   }
   const q = Q[cur], lt = t - q.qs;
