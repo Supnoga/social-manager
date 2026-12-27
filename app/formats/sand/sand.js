@@ -4,12 +4,12 @@ const D0=window.DATA||{};const N=D0.slices||8,X0=-2.2,X1=2.2,HT=1.8,D=2.3,SL=(X1
 const PER=2.35,T0=1.0,TOTAL_T=T0+N*PER+1.6;window.TOTAL=Math.round(TOTAL_T*FPS);
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(1);r.domElement.id='gl';document.getElementById('c')?.remove();r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
 r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.NoToneMapping;document.body.appendChild(r.domElement);
-const sc=new THREE.Scene();sc.background=new THREE.Color('#2a1f3d');
+const sc=new THREE.Scene();sc.background=new THREE.Color((D0.world||['#2a1f3d'])[0]);
 const cam=new THREE.PerspectiveCamera(36,W/H,.1,100);
 sc.add(new THREE.HemisphereLight('#fff6fb','#c9a9bb',1.1));
 const L=new THREE.DirectionalLight('#ffffff',1.9);L.position.set(7,8,3);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-7,right:7,top:7,bottom:-7});L.shadow.radius=6;L.shadow.bias=-.0005;sc.add(L);
 // stôl
-const tbl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:'#3a2d52',roughness:.85}));tbl.rotation.x=-Math.PI/2;tbl.receiveShadow=true;sc.add(tbl);
+const tbl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:(D0.world||[0,'#3a2d52'])[1],roughness:.85}));tbl.rotation.x=-Math.PI/2;tbl.receiveShadow=true;sc.add(tbl);
 // zrnitosť
 let s0=(D0.seed|0)%2147483646+1;const rnd=()=>{s0=(s0*16807)%2147483647;return s0/2147483647};
 const LAYERS=D0.layers||['#ff5c9a','#ffc233','#33d1a0','#3aa8ff','#9b6bff','#ff7a3d'];
@@ -20,7 +20,7 @@ function fillShape(ctx,cx,cy,s,col){shapePath(ctx,cx,cy,s);if(ctx._letter){ctx.f
 function heartPath(ctx,cx,cy,s){ctx.beginPath();ctx.moveTo(cx,cy+s*.9);ctx.bezierCurveTo(cx-s*1.5,cy-s*.1,cx-s*.9,cy-s*1.15,cx,cy-s*.45);ctx.bezierCurveTo(cx+s*.9,cy-s*1.15,cx+s*1.5,cy-s*.1,cx,cy+s*.9);ctx.closePath()}
 function faceTex(x,isCut){ // textúra plochy (šírka D, výška HT) v pozícii x
  const w=512,h=Math.round(512*HT/D),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
- const n=LAYERS.length;g.fillStyle=LAYERS[0];g.fillRect(0,0,w,h);for(let i=1;i<n;i++){g.fillStyle=LAYERS[i];const y0=h-(i+1)*h/n;g.beginPath();g.moveTo(-5,-5);g.lineTo(-5,y0+h/n);for(let k=0;k<=32;k++)g.lineTo(k*w/32,y0+h/n+Math.sin(k*.7+i*2)*5);g.lineTo(w+5,-5);g.fill()}
+ const n=LAYERS.length,PT=isCut||D0.pat==='check'?D0.pat:0;if(PT==='rings'){for(let i=0;i<n*2;i++){g.fillStyle=LAYERS[(n*2-1-i)%n];g.beginPath();g.ellipse(w/2,h/2,w*.78*(1-i/(n*2)),h*.86*(1-i/(n*2)),0,0,7);if(!i)g.rect(0,0,w,h);g.fill()}}else if(PT==='swirl'){const m=n*2;for(let i=0;i<m;i++){g.fillStyle=LAYERS[i%n];g.beginPath();g.moveTo(w/2,h/2);for(let q=0;q<=40;q++){const R=q/40*w,a=i/m*6.2832+q*.06;g.lineTo(w/2+R*Math.cos(a),h/2+R*Math.sin(a))}for(let q=40;q>=0;q--){const R=q/40*w,a=(i+1.03)/m*6.2832+q*.06;g.lineTo(w/2+R*Math.cos(a),h/2+R*Math.sin(a))}g.fill()}}else if(PT==='stripes'){for(let i=0;i<n*2;i++){g.fillStyle=LAYERS[i%n];g.save();g.translate(w/2,h/2);g.rotate(.6);g.fillRect(-w+i*w/n,-w,w/n+1,2*w);g.restore()}}else if(PT==='check'){for(let y=0;y<5;y++)for(let x=0;x<6;x++){g.fillStyle=LAYERS[(x+y*2)%n];g.fillRect(x*w/6,y*h/5,w/6+1,h/5+1)}}else{g.fillStyle=LAYERS[0];g.fillRect(0,0,w,h);for(let i=1;i<n;i++){g.fillStyle=LAYERS[i];const y0=h-(i+1)*h/n;g.beginPath();g.moveTo(-5,-5);g.lineTo(-5,y0+h/n);for(let k=0;k<=32;k++)g.lineTo(k*w/32,y0+h/n+Math.sin(k*.7+i*2)*5);g.lineTo(w+5,-5);g.fill()}}
  if(isCut){const u=(x-0)/2.0;const s=1-u*u;if(s>0){const sz=Math.sqrt(s)*h*.34;fillShape(g,w/2,h*.5,sz,HEART);fillShape(g,w/2,h*.5,sz*.82,HEART2)}}
  grain(g,w,h,isCut?46:40);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 const bumpC=document.createElement('canvas');bumpC.width=bumpC.height=512;{const g=bumpC.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,512,512);grain(g,512,512,160)}
@@ -29,11 +29,13 @@ const topC=document.createElement('canvas');topC.width=topC.height=256;{const g=
 const topT=new THREE.CanvasTexture(topC);topT.colorSpace=THREE.SRGBColorSpace;
 const M=(map)=>new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.9,roughness:1});
 const sideT=faceTex(0,false);
-const slices=[];
-for(let i=0;i<N;i++){const a=X0+i*SL,b=a+SL;const geo=new THREE.BoxGeometry(SL,HT,D);geo.translate(SL/2,HT/2,0); // pivot na ľavej spodnej hrane
+const slices=[];const LOAF=D0.loaf||'block';
+function section(){const q=new THREE.Shape(),w=D/2;if(LOAF==='log'){q.absellipse(0,HT/2,w*.86,HT/2,0,Math.PI*2)}else if(LOAF==='dome'){q.moveTo(w,0);q.lineTo(w,HT*.25);q.absellipse(0,HT*.25,w,HT*.8,0,Math.PI);q.lineTo(-w,0)}else if(LOAF==='heart'){const a=HT*1.08;q.moveTo(0,0);q.bezierCurveTo(-w*1.7,a*.5,-w*1.05,a*1.22,0,a*.78);q.bezierCurveTo(w*1.05,a*1.22,w*1.7,a*.5,0,0)}else if(LOAF==='house'){q.moveTo(-w*.85,0);q.lineTo(w*.85,0);q.lineTo(w*.85,HT*.55);q.lineTo(0,HT*1.15);q.lineTo(-w*.85,HT*.55)}else if(LOAF==='star'){for(let i=0;i<10;i++){const a=-Math.PI/2+Math.PI/5+i*Math.PI/5,R=i%2?.62:1.12;q[i?'lineTo':'moveTo'](Math.cos(a)*R*w*.98,HT*.5+Math.sin(a)*R*HT*.6)}}else{for(let i=0;i<6;i++){const a=i*Math.PI/3;q[i?'lineTo':'moveTo'](Math.cos(a)*w,HT/2+Math.sin(a)*HT*.577)}}q.closePath();return q}
+function loafGeo(){const g=new THREE.ExtrudeGeometry(section(),{depth:SL,bevelEnabled:false,curveSegments:28});g.rotateY(Math.PI/2);const pos=g.attributes.position,uv=g.attributes.uv,cap=g.groups[0].count,all=pos.count;for(let k=0;k<all;k++){if(k<cap)uv.setXY(k,.5+pos.getZ(k)/D*(k<cap/2?1:-1),pos.getY(k)/(HT*1.1));else uv.setXY(k,pos.getX(k)/SL,Math.min(1,Math.max(0,pos.getY(k)/(HT*1.1))))}g.clearGroups();g.addGroup(0,cap/2,1);g.addGroup(cap/2,cap/2,0);g.addGroup(cap,all-cap,4);let my=9;for(let k=0;k<all;k++)my=Math.min(my,pos.getY(k));g.translate(0,-my,0);return g}
+for(let i=0;i<N;i++){const a=X0+i*SL,b=a+SL;const geo=LOAF==='block'?new THREE.BoxGeometry(SL,HT,D):loafGeo();if(LOAF==='block')geo.translate(SL/2,HT/2,0); // pivot na ľavej spodnej hrane
  // pravý koniec bochníka (+x) je pivot pre pád: posunieme geometriu tak, aby pivot bol na pravej spodnej hrane
  geo.translate(-SL,0,0);
- const mats=[M(i==N-1?sideT:faceTex(b,true)),M(i==0?sideT:faceTex(a,true)),M(topT),M(topT),M(sideT),M(sideT)];
+ const mats=[M(i==N-1?sideT:faceTex(b,true)),M(i==0?sideT:faceTex(a,true)),M(topT),M(topT),M(D0.pat==='rings'?topT:sideT),M(sideT)];
  const m=new THREE.Mesh(geo,mats);m.position.set(b,0,0);m.castShadow=m.receiveShadow=true;sc.add(m);slices.push(m)}
 // nôž
 const knife=new THREE.Group();{const blade=new THREE.Mesh(new THREE.BoxGeometry(.03,1.5,3.0),new THREE.MeshStandardMaterial({color:'#8d99a6',metalness:.9,roughness:.3}));blade.position.y=.75;blade.castShadow=true;knife.add(blade);
@@ -73,6 +75,6 @@ window.renderFrame=(f)=>{const t=f/FPS;
    const ft=t-(T0+c.i*PER+1.55);if(ft>1.0&&c.i<N-2){z-=ease((ft-1.0)/.8)*3.4}
    dm.position.set(x,y,z);dm.scale.setScalar(c.s);dm.rotation.set(k,k*2,0)}dm.updateMatrix();crumbs.setMatrixAt(k,dm.matrix)});crumbs.instanceMatrix.needsUpdate=true;
  // kamera: pomaly sa približuje, sleduje rez
- const p=t/TOTAL_T;const tx=THREE.MathUtils.lerp(0.8,-1.2,ease(p));cam.position.set(tx*.5+3.2,6.6-1.4*ease(p),11.5-2.5*ease(p));cam.lookAt(tx*.6,1.9-.5*ease(p),0);
+ const p=t/TOTAL_T;const tx=THREE.MathUtils.lerp(0.8,-1.2,ease(p));if(D0.cam===1){cam.position.set(9.2-1.6*ease(p),4.1,8.2-1.6*ease(p));cam.lookAt(tx*.7,1.1,0)}else if(D0.cam===2){cam.position.set(tx*.5+1.6,9.6-1.8*ease(p),7.6-1.2*ease(p));cam.lookAt(tx*.6,.6,-.3)}else if(D0.cam===3){const a=.25+.55*Math.sin(p*3.1);cam.position.set(tx*.4+11*Math.sin(a),5.2,11*Math.cos(a));cam.lookAt(tx*.5,1.4,0)}else{cam.position.set(tx*.5+3.2,6.6-1.4*ease(p),11.5-2.5*ease(p));cam.lookAt(tx*.6,1.9-.5*ease(p),0)}
  r.render(sc,cam);const o=OV.getContext('2d');o.drawImage(r.domElement,0,0);if(t<2.6&&D0.hook){const a=Math.min(1,(2.6-t)/.4);o.save();o.globalAlpha=a;o.font='900 92px "Arial Black", sans-serif';o.textAlign='center';o.lineJoin='round';o.lineWidth=16;o.strokeStyle='#000';o.strokeText(D0.hook,W/2,330);o.fillStyle='#fff';o.fillText(D0.hook,W/2,330);o.restore()}return OV.toDataURL('image/jpeg',.9)};window.T=TOTAL_T;
 window.READY=true;

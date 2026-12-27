@@ -22,15 +22,18 @@ def ideas(project=None, n=10):
 
 
 SEED = ideas(None, 20)
+# 28.12.2026: štyri rôzne stroje za sebou (Oliver: „veľa sa to opakuje“); stroj aj farby dielne určuje id nápadu
+MODES = ["tough", "shred", "weights", "classic"]
 
 
 def make(idea, out, ctx=None):
     idea = dict(idea or {})
     title = (idea.get("title") or "").strip() or SEED[0]
+    n = int(idea.get("id") or zlib.crc32(title.encode()))
     seed = zlib.crc32(f"{idea.get('id', '')}|{title}".encode())
     try:
-        info = _canvas.render("press", {"seed": seed, "title": title}, out)
+        info = _canvas.render("press", {"seed": seed, "title": title, "mode": MODES[n % 4], "world": (n + n // 4) % 7}, out)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
-    return {"ok": True, "why": [], "title": title[:95], "description": info["description"],
+    return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],
             "hashtags": "#hydraulicpress #satisfying #crushing", "voiceover": "", "duration": info["duration"]}

@@ -1,43 +1,37 @@
-"""Formát „Čo sa stane, keď…“: 0 % vs 100 % mäkkosti (21.12.2026). Bez AI, bez limitu Max.
+"""Squish Meter: skúšky mäkkosti 0–100 %. Bez AI, bez limitu Max.
 
-Analýza (21.12.): „0% vs 100% softness“ simulácie majú 15–39 mil. pozretí na video na viacerých kanáloch.
-Tri telesá (tvrdé, mäkké, super mäkké) padajú cez diery menšie ako ony; mäkkosť sa doladí sama, aby príbeh vyšiel
-(tvrdé uviazne, mäkké prejde prvou dierou, super mäkké všetkými). Obraz aj zvuk skladá prehliadač (js/softbody.js).
-Obmeny: tvar (guľa, kocka, hviezda), 2 alebo 3 diery, farby, pozadie. Názov nápadu určuje tvar, zvyšok semienko.
+28.12.2026 (Oliver: „furt to je jedno video“): namiesto jedného lievika osem rôznych skúšok (diery, ozubené kolesá, kolíky,
+vrtule, lis, pád z výšky, preteky, koľko sa zmestí), 12 postavičiek a 8 svetov. Skúšku, tvar aj svet určuje id nápadu,
+takže po sebe idúce videá sa nikdy nepodobajú. Názov videa vracia obraz (js/softbody.js), aby vždy sedel.
 """
 import random
 import zlib
 
 from . import _canvas
 
-SHAPES = {"ball": "Ball", "cube": "Cube", "star": "Star"}
-TEMPLATES = ["What happens if a {s} is 0% vs 100% soft?", "0% vs 100% Soft {S} Through Tiny Holes",
-             "Rigid vs Soft vs Super Soft {S}", "Can a 100% Soft {S} Squeeze Through?", "Which {s} makes it to the bottom?"]
+TESTS = ["race", "crusher", "funnel", "fill", "gears", "drop", "pegs", "spinner"]
+SHAPES = ["cat", "ball", "bear", "star", "duck", "heart", "ghost", "cube", "pumpkin", "flower", "melon", "egg"]
+NAMES = {"cat": "Cat", "ball": "Ball", "bear": "Gummy Bear", "star": "Star", "duck": "Duck", "heart": "Heart", "ghost": "Ghost",
+         "cube": "Cube", "pumpkin": "Pumpkin", "flower": "Flower", "melon": "Watermelon", "egg": "Egg"}
+TEMPLATES = ["Softness Race: {s}", "Giant Press vs Soft {s}", "Soft {s} vs Tiny Holes", "How Many Soft {s}s Fit?",
+             "Gears vs Soft {s}", "Dropping a Soft {s}", "Soft {s} vs Peg Wall", "Spinning Blades vs Soft {s}"]
 REPEAT = True
-SEED = [t.format(s=s.lower(), S=s) for s in ("Ball", "Cube", "Star") for t in TEMPLATES[:3]]
+SEED = [TEMPLATES[i % 8].format(s=NAMES[SHAPES[i % 12]]) for i in range(24)]
 
 
 def ideas(project=None, n=10):
-    """Nové nápady bez AI: názov z vyskúšaných šablón (tvar v názve určí tvar vo videu)."""
-    out = []
-    for _ in range(n):
-        s = random.choice(list(SHAPES.values()))
-        out.append(random.choice(TEMPLATES).format(s=s.lower(), S=s))
-    return out
-
-
-def _shape(title):
-    t = (title or "").lower()
-    return next((k for k in SHAPES if k in t), "ball")
+    return [random.choice(TEMPLATES).format(s=random.choice(list(NAMES.values()))) for _ in range(n)]
 
 
 def make(idea, out, ctx=None):
     idea = dict(idea or {})
     title = (idea.get("title") or "").strip() or SEED[0]
-    seed = zlib.crc32(f"{idea.get('id', '')}|{title}".encode())
+    n = int(idea.get("id") or zlib.crc32(title.encode()))
+    data = {"seed": zlib.crc32(f"{n}|{title}".encode()), "test": TESTS[n % 8], "shape": SHAPES[(n * 5 + n // 8) % 12],
+            "world": (n * 3 + n // 8) % 8, "cols": n % 5}
     try:
-        info = _canvas.render("softbody", {"seed": seed, "shape": _shape(title), "title": title}, out)
+        info = _canvas.render("softbody", data, out)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
-    return {"ok": True, "why": [], "title": title[:95], "description": info["description"],
-            "hashtags": "#satisfying #softbody #physics", "voiceover": "", "duration": info["duration"]}
+    return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],
+            "hashtags": "#softbody #satisfying #simulation", "voiceover": "", "duration": info["duration"]}

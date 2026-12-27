@@ -39,7 +39,7 @@ def page_html(name, data):
     js = (HERE / f"{name}.js").read_text(encoding="utf-8")
     return ("<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;background:#000}</style></head><body>"
             "<canvas id='cv' width='1080' height='1920'></canvas><script>const DATA=" + json.dumps(data, ensure_ascii=False) + ";\n"
-            + lib + "\n" + js + "\nsetTimeout(()=>{try{window.INFO=setup(DATA);window.READY=true}catch(e){window.FAIL=String(e&&e.message||e)}},0);</script></body></html>")
+            + lib + "\n" + js + "\nsetTimeout(async()=>{try{window.INFO=await setup(DATA);window.READY=true}catch(e){window.FAIL=String(e&&e.message||e)}},0);</script></body></html>")
 
 
 def render(name, data, out, stills=None, log=print):

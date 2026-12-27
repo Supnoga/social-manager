@@ -1,16 +1,17 @@
 // Kvíz s odpočítavaním „Only 1% get all 5 right“ (21.12.2026, podľa skúšky 8-kviz-odpocitavanie).
 // DATA: {qs:[{q, o:[3], a, qs, qe, cd0, cd1, as}], T, end, theme}. Časy z hlasu počíta Python (in quiz.py), tu len obraz + hudba + efekty.
-const COLS = ['#2F7BFF', '#FF6B00', '#B45CFF'];
+const LOOKS = [['#120d29', '#05050f', '#2F7BFF', '#FF6B00', '#B45CFF'], ['#0B5FA5', '#05264A', '#FF3B5C', '#17B978', '#FF9F1C'], ['#A3195B', '#3D0930', '#2F7BFF', '#17B978', '#7A3CFF'], ['#0F7A5A', '#04332A', '#FF5C39', '#2F7BFF', '#C43CD9'], ['#C2461B', '#4A1406', '#1573E6', '#0FA36B', '#8E2DE2'], ['#4B2BC4', '#160A52', '#FF3B6B', '#00A8C6', '#FF8A00']];
+let LK = LOOKS[0], COLS = LK.slice(2);
 let D, TT;
 function wrap(s, n = 18) { const out = []; let cur = ''; for (const w of s.split(' ')) { if (cur && (cur + ' ' + w).length > n) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } out.push(cur); return out; }
 function setup(d) {
-  D = d; TT = d.T;
+  D = d; TT = d.T; LK = LOOKS[(d.look || 0) % LOOKS.length]; COLS = LK.slice(2);
   for (const q of D.qs) { sfx(q.qs - .2, 'swoosh'); for (let k = 0; k < 3; k++) { sfx(q.cd0 + k * D.cd / 3, 'tick'); sfx(q.cd0 + k * D.cd / 3 + D.cd / 6, 'tock'); } sfx(q.cd1, 'buzz'); sfx(q.as, 'ding'); }
   return { frames: Math.round(TT * FPS), fps: FPS };
 }
 function frame(f) {
   const t = f / FPS;
-  let g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120d29'); g.addColorStop(1, '#05050f'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+  let g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, LK[0]); g.addColorStop(1, LK[1]); X.fillStyle = g; X.fillRect(0, 0, W, H);
   [[200, 400, 420, '#2F7BFF'], [900, 1500, 520, '#B45CFF'], [850, 300, 300, '#FF6B00']].forEach(([bx, by, br, bc], j) => {
     const x = bx + 60 * Math.sin(t * .4 + j), y = by + 60 * Math.cos(t * .3 + j), c = hex(bc); const r = X.createRadialGradient(x, y, 0, x, y, br);
     r.addColorStop(0, rgba(c, .22)); r.addColorStop(1, rgba(c, 0)); X.fillStyle = r; X.fillRect(0, 0, W, H); });
