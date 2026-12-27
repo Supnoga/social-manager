@@ -16,6 +16,21 @@ def _fmt(t):
     return t.strftime("%Y-%m-%d %H:%M:%S")
 
 
+def post_status(vid):
+    """Stav nového príspevku. Projekt z auto_approve_projects (Oliver 27.12.2026: všetky Xplained) ide von sám,
+    ale len s videom v novom štýle, ktoré prešlo kontrolou appky. Všetko ostatné čaká v Kontrole."""
+    if not db.get_setting("require_approval", True):
+        return "queued"
+    v = db.one("SELECT project_id, status, qa FROM videos WHERE id=?", (vid,)) or {}
+    if v.get("project_id") not in {int(x) for x in (db.get_setting("auto_approve_projects", []) or [])}:
+        return "review"
+    try:
+        qa = json.loads(v.get("qa") or "{}") or {}
+    except ValueError:
+        qa = {}
+    return "queued" if v.get("status") == "ready" and qa.get("ok") and qa.get("style") == "kino" else "review"
+
+
 def _candidates(acc, platforms_of):
     """Hotové videá pre účet, ktoré na ňom ešte neboli (ani naplánované). Jedno video na nápad."""
     rows = db.q("""SELECT v.*, COALESCE(i.score,0) score, s.idea_id, i.source isrc, COALESCE(i.due_date,'') due,
@@ -70,7 +85,7 @@ def long_day(own, day):
     return not own.get("long_every") or (day.toordinal() + own.get("offset", 0)) % own["long_every"] == 0
 
 
-def _plan_rot(a, own, cand, days, now, status, jit, dry):
+def _plan_rot(a, own, cand, days, now, jit, dry):
     """Každý deň 1 krátke video, dlhé každý long_every-ty deň (najprv dlhé, krátke až po ňom).
     Krátke patria k poslednému dlhému videu účtu: 3 krátke = 3 dni, kým nepríde ďalšie dlhé."""
     lh = (own["long_hours"] or [14])[0]
@@ -117,12 +132,12 @@ def _plan_rot(a, own, cand, days, now, status, jit, dry):
             when = dt.datetime.combine(day, dt.time(h)) + dt.timedelta(minutes=random.randint(0, jit) if jit else 0)
             if not dry:
                 db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
-                       (v["id"], a["id"], _fmt(when), "public", status))
+                       (v["id"], a["id"], _fmt(when), "public", post_status(v["id"])))
             n += 1
     return n, total
 
 
-def _plan_own(a, own, cand, days, now, status, jit, dry):
+def _plan_own(a, own, cand, days, now, jit, dry):
     """Účet projektu s vlastným rytmom. Keď má projekt dlhé aj krátke hodiny, každý deň je jeden balík:
     najprv 1 dlhé video a v krátkych hodinách len Shorts vystrihnuté z TOHO dlhého videa (Oliver 14.11.).
     Deň bez dlhého videa ostane prázdny. Projekty len s krátkymi hodinami plánujú Shorts ako doteraz."""
@@ -179,7 +194,7 @@ def _plan_own(a, own, cand, days, now, status, jit, dry):
             when = dt.datetime.combine(day, dt.time(h)) + dt.timedelta(minutes=random.randint(0, jit) if jit else 0)
             if not dry:
                 db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
-                       (v["id"], a["id"], _fmt(when), "public", status))
+                       (v["id"], a["id"], _fmt(when), "public", post_status(v["id"])))
             n += 1
     return n, total
 
@@ -197,14 +212,13 @@ def plan_week(project_ids=None, days=7, per_day=None, dry=False):
         accs = [a for a in accs if not a["project_id"] or a["project_id"] in project_ids]
     now = dt.datetime.now()
     created, per_acc, empty, short = 0, [], [], []
-    base_status = status
     for a in accs:
         cand = _candidates(a, platforms_of)
         if project_ids:
             cand = [v for v in cand if v["project_id"] in project_ids]
         own = project_plan(a["project_id"])
         if own:  # projekt má vlastné dni a hodiny
-            n, slots_total = (_plan_rot if own.get("long_every") else _plan_own)(a, own, cand, days, now, status, jit, dry)
+            n, slots_total = (_plan_rot if own.get("long_every") else _plan_own)(a, own, cand, days, now, jit, dry)
             created += n
             per_acc.append({"account": a["name"], "platform": a["platform"], "posts": n,
                             "hours": sorted(own["hours"] + own["long_hours"]), "how": "plán projektu"})
@@ -235,7 +249,7 @@ def plan_week(project_ids=None, days=7, per_day=None, dry=False):
                 when = dt.datetime.combine(day, dt.time(h)) + dt.timedelta(minutes=random.randint(0, jit) if jit else 0)
                 if not dry:
                     db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
-                           (v["id"], a["id"], _fmt(when), "public", status))
+                           (v["id"], a["id"], _fmt(when), "public", post_status(v["id"])))
                 n += 1
                 have += 1
             for h in slots[have:]:
@@ -248,7 +262,7 @@ def plan_week(project_ids=None, days=7, per_day=None, dry=False):
                 when = dt.datetime.combine(day, dt.time(h)) + dt.timedelta(minutes=random.randint(0, jit) if jit else 0)
                 if not dry:
                     db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
-                           (v["id"], a["id"], _fmt(when), "public", status))
+                           (v["id"], a["id"], _fmt(when), "public", post_status(v["id"])))
                 n += 1
         created += n
         per_acc.append({"account": a["name"], "platform": a["platform"], "posts": n, "hours": hours, "how": how})
@@ -256,7 +270,7 @@ def plan_week(project_ids=None, days=7, per_day=None, dry=False):
             empty.append(a["name"])
         elif n < per_day * days:
             short.append(a["name"])
-    return {"created": created, "accounts": per_acc, "empty": empty, "short": short, "review": base_status == "review",
+    return {"created": created, "accounts": per_acc, "empty": empty, "short": short, "review": status == "review",
             "per_day": base_per_day}
 
 
