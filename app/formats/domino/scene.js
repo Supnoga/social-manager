@@ -92,10 +92,10 @@ const PARTS = {
       return out;
     }
     const leaves = levels ? grow(head, 0, nLeaves, 0, hz) : (() => { const c = Math.round((cols - 1) / 2); const ids = extendTo(lineAlong([[hx, hz], [colX(c), Z0 - SP * 0.98]], head, rainbow), colX(c), Z0 - SP * 0.98, rainbow); all.push(...ids); return [{ id: ids[ids.length - 1], c }]; })();
-    // picture
+    // picture (the camera looks along +z, so +x is on the left of the screen: columns go in reverse, otherwise words and flags are mirrored)
     const pic = drawPicture(p.picture || { kind: 'heart' }, cols, rows);
     const grid = []; const plainCol = new THREE.Color(PAL.fieldBody);
-    for (let r = 0; r < rows; r++) { grid.push([]); for (let c = 0; c < cols; c++) { const id = add(colX(c), Z0 + r * SP, 0, 1, 1, plainCol, 'field', pic[r][c]); grid[r].push(id); if (r) link(grid[r - 1][c], id); else D[id].lat = MODS.length; all.push(id); } }
+    for (let r = 0; r < rows; r++) { grid.push([]); for (let c = 0; c < cols; c++) { const id = add(colX(c), Z0 + r * SP, 0, 1, 1, plainCol, 'field', pic[r][cols - 1 - c]); grid[r].push(id); if (r) link(grid[r - 1][c], id); else D[id].lat = MODS.length; all.push(id); } }
     for (const lf of leaves) link(lf.id, grid[0][lf.c]);
     const mod = { type: 'field', ids: all, row0: grid[0], grid, cols, rows, CS, box: [colX(0) - 0.5, colX(cols - 1) + 0.5, Z0 - 0.5, Z0 + rows * SP + 0.5] };
     MODS.push(mod);
