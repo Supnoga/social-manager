@@ -2189,7 +2189,7 @@ def _mp_autoresume():
 
 def _drain(on):
     """Pred aktualizáciou: výroba dokončí rozrobené a nové nezačne. Keď sa aktualizácia nekoná, pustí ju ďalej."""
-    for st in (MPROD, PROD, SCRIPTS, _RERENDER):
+    for st in (MPROD, PROD, SCRIPTS, _RERENDER, brainrot.STATE):
         st["drain"] = bool(on)
     if not on:
         job = db.get_setting("month_plan_job")
@@ -3473,7 +3473,7 @@ def _busy():
     v samostatnom procese, ktorý reštart prežije, a po štarte si ho appka prevezme (výroba aj prerábanie pokračujú samy)."""
     return (any(not j.get("done") for j in list(JOBS.values())) or PROD["running"] or bool(scheduler.state.get("current"))
             or AUTO.get("running") or SCRIPTS["running"] or _remap_state["running"]
-            or brand._fix_state["running"])
+            or brand._fix_state["running"] or brainrot.STATE["running"])
 
 
 _UPD_WAIT = {"on": False}
