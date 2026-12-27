@@ -2707,9 +2707,9 @@ def _kd_one(a, day, cfg, slot=0):
         when = _dt.datetime.combine(_dt.date.fromisoformat(day), _dt.time(min(23, cfg["hour2"] if slot else cfg["hour"]))) + _dt.timedelta(minutes=random.randint(0, 25))
         if when < now + _dt.timedelta(minutes=20):
             when = now + _dt.timedelta(minutes=25 + random.randint(0, 10))
-        status = "review" if db.get_setting("require_approval", True) else "queued"
+        from . import planner
         db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
-               (vid, aid, when.strftime("%Y-%m-%d %H:%M:%S"), "public", status))
+               (vid, aid, when.strftime("%Y-%m-%d %H:%M:%S"), "public", planner.post_status(vid)))
         return True
     return False
 
