@@ -89,3 +89,29 @@ def test_flag_series_redo_keeps_episode(base, monkeypatch, tmp_path):
     assert [r["title"][:14] for r in (r1, r2, r3)] == ["Episode 1: 195", "Episode 2: 194", "Episode 3: 193"]
     assert f.make({"id": 2}, tmp_path / "x.mp4", ctx) == r2
     assert f.make({"id": 4}, tmp_path / "x.mp4", ctx)["title"].startswith("Episode 4: 192")
+
+
+def test_update_waits_for_brainrot(base, monkeypatch):
+    """Reštart kvôli aktualizácii počká na rozrobené Brainrot video a ďalšie sa pri čakaní nezačne."""
+    from app import main
+    monkeypatch.setitem(brainrot.STATE, "drain", False)
+    monkeypatch.setitem(brainrot.STATE, "running", False)
+    idle = main._busy()
+    made, busy = [], []
+
+    def make_one(p):
+        made.append(p["id"])
+        busy.append(main._busy())
+        main._drain(True)   # aktualizácia príde počas prvého videa
+        return 1
+    monkeypatch.setattr(brainrot, "make_one", make_one)
+    monkeypatch.setattr(brainrot, "_todo", lambda: [({"id": i, "name": "X"}, None, None, None) for i in (1, 2, 3)])
+    try:
+        brainrot.run()
+        assert idle is False and busy == [True]
+        assert made == [1] and main._busy() is False
+        brainrot.run()
+        assert made == [1]       # kým sa čaká, nič nové
+    finally:
+        main._drain(False)
+    assert brainrot.STATE["drain"] is False

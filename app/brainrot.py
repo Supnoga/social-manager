@@ -16,7 +16,8 @@ from fastapi import APIRouter, Body
 from . import db, formats
 
 router = APIRouter()
-STATE = {"running": False, "log": [], "done": 0, "fail": 0, "step": "", "last": ""}
+STATE = {"running": False, "log": [], "done": 0, "fail": 0, "step": "", "last": "",
+         "drain": False}   # drain = čaká aktualizácia: rozrobené video sa dokončí, nové sa nezačne
 DEFAULT = {"on": True, "per_day": 5, "hours": [9, 12, 15, 18, 21], "voice": "am_michael", "tempo": 1.3,
            "stock": 10, "publish": {}, "approved": {}}   # publish: {project_id: true} = smie sa plánovať na kanál; approved = ide von bez Kontroly
 
@@ -139,7 +140,7 @@ def _todo():
 
 def run():
     c = cfg()
-    if STATE["running"] or not c["on"] or db.get_setting("paused", False):
+    if STATE["running"] or STATE["drain"] or not c["on"] or db.get_setting("paused", False):
         return
     todo = _todo()
     if not todo:
@@ -147,7 +148,7 @@ def run():
     STATE.update(running=True, done=0, fail=0)
     try:
         for p, day, hour, acc in todo:
-            if not cfg()["on"] or db.get_setting("paused", False):
+            if STATE["drain"] or not cfg()["on"] or db.get_setting("paused", False):
                 break
             try:
                 if day:
