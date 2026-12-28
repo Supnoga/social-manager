@@ -29,3 +29,21 @@ def test_quiz_games(monkeypatch, tmp_path):
     assert [d["mode"] for d in seen] == ["cups", "flags", "odd"]
     names = seen[1]["names"]
     assert all(x in names for x in quiz.EASY + quiz.MEDIUM)
+
+
+def test_sizecomp_modes(monkeypatch, tmp_path):
+    from app.formats import sizecomp
+    seen = []
+    monkeypatch.setattr(_canvas, "render", lambda n, d, o, **k: seen.append((n, d.get("mode"))) or {"title": "S", "description": "", "duration": 30})
+    for i in range(30, 42):
+        assert sizecomp.make({"id": i, "title": sizecomp.SEED[0]}, tmp_path / "v.mp4")["ok"]
+    assert all(a != b for a, b in zip(seen, seen[1:]))
+    assert len(set(seen)) == 3
+
+
+def test_domino_palettes_differ():
+    from app.formats import domino
+    pals = [domino.spec_for({"id": i, "title": "What will these dominoes reveal?"})["palette"] for i in range(20)]
+    assert all(a != b for a, b in zip(pals, pals[1:]))
+    js = (domino.HERE / "scene.js").read_text(encoding="utf-8")
+    assert all(f"  {p}: {{ bg:" in js for p in domino.PALETTES)

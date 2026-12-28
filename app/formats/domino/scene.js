@@ -175,6 +175,10 @@ const PALS = {
   dark: { bg: '#15171c', floorA: '#3a3f4a', floorB: '#1a1c22', sat: 0.85, light: 0.55, fieldBody: '#e9e9e9', plateBg: '#f2f2f2', accent: '#ff6b00', growHue: 0.15, hueRate: 0.0155, exposure: 1.1, rough: 0.32, emissive: 0 },
   light: { bg: '#dfe3ea', floorA: '#f4f5f8', floorB: '#c9ced8', sat: 0.8, light: 0.55, fieldBody: '#ffffff', plateBg: '#ffffff', accent: '#ff6b00', growHue: 0.6, hueRate: 0.0155, exposure: 1.0, rough: 0.35, emissive: 0 },
   wood: { bg: '#2a1d14', floorA: '#8a5a35', floorB: '#4a2e1a', sat: 0.75, light: 0.55, fieldBody: '#f3ece2', plateBg: '#f6efe4', accent: '#ff6b00', growHue: 0.12, hueRate: 0.0155, exposure: 1.05, rough: 0.4, emissive: 0, grain: true },
+  candy: { bg: '#ffd3e6', floorA: '#ffe9f3', floorB: '#f3a9cb', sat: 0.85, light: 0.58, fieldBody: '#ffffff', plateBg: '#ffffff', accent: '#ff2d8a', growHue: 0.9, hueRate: 0.012, exposure: 1.0, rough: 0.28, emissive: 0 },
+  ocean: { bg: '#06283d', floorA: '#1b6a8c', floorB: '#0a3147', sat: 0.8, light: 0.6, fieldBody: '#e8f6ff', plateBg: '#f2fbff', accent: '#ffb300', growHue: 0.5, hueRate: 0.01, exposure: 1.1, rough: 0.2, emissive: 0 },
+  sunset: { bg: '#4a1942', floorA: '#c2563d', floorB: '#5a1f3f', sat: 0.9, light: 0.6, fieldBody: '#fff1e0', plateBg: '#fff6ea', accent: '#ffd23f', growHue: 0.05, hueRate: 0.008, exposure: 1.1, rough: 0.35, emissive: 0 },
+  mint: { bg: '#c9f0df', floorA: '#e9fbf3', floorB: '#94d3b8', sat: 0.75, light: 0.5, fieldBody: '#ffffff', plateBg: '#ffffff', accent: '#ff6b00', growHue: 0.4, hueRate: 0.014, exposure: 1.0, rough: 0.35, emissive: 0 },
   neon: { bg: '#05060a', floorA: '#141826', floorB: '#05060a', sat: 1.0, light: 0.55, fieldBody: '#20232c', plateBg: '#11131a', accent: '#ff6b00', growHue: 0.55, hueRate: 0.02, exposure: 1.15, rough: 0.25, emissive: 0.55 },
 };
 
@@ -298,7 +302,7 @@ function overlay(t) {
   g2.textAlign = 'center'; g2.lineJoin = 'round';
   g2.font = '900 120px Inter, -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif'; g2.lineWidth = 16; g2.strokeStyle = 'rgba(0,0,0,.85)'; g2.fillStyle = '#ffffff';
   const y = 300; g2.strokeText(fmt(fallen), W / 2, y); g2.fillText(fmt(fallen), W / 2, y);
-  g2.font = '800 46px Inter, -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif'; g2.lineWidth = 10; g2.fillStyle = '#ff6b00';
+  g2.font = '800 46px Inter, -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif'; g2.lineWidth = 10; g2.fillStyle = PAL.accent;
   const lab = `OF ${fmt(D.length)} DOMINOES`; g2.strokeText(lab, W / 2, y + 66); g2.fillText(lab, W / 2, y + 66);
 }
 window.renderFrame = (f) => {
