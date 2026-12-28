@@ -98,6 +98,11 @@ def _tt(acc, posts):
         return {}
     import re
     tok = tiktok_business.access_token(acc)
+    # TikTok pri zverejnení odkaz väčšinou nevráti: doplní sa zo zoznamu videí účtu a uloží
+    links = tiktok_business.missing_links(acc, posts)
+    for pid, link in links.items():
+        db.run("UPDATE posts SET url=? WHERE id=?", (link, pid))
+    posts = [{**p, "url": links.get(p["id"]) or p.get("url")} for p in posts]
     ids = {}
     for p in posts:
         m = re.search(r"/video/(\d+)", p.get("url") or "")
