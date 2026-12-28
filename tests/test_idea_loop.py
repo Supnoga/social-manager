@@ -106,7 +106,7 @@ def test_unreliable_judge_passes_nothing(monkeypatch):
         return {"order": [int(a) for a, t in sorted(lines, key=lambda x: not x[1].startswith("Bad"))], "test": {}}
     monkeypatch.setattr(ai, "ask", ask)
     passed, info = il.judge([f"idea {i}. x" for i in range(10)], 2)
-    assert passed == [] and not info["ok"] and n == [None, "sonnet"]
+    assert passed == [] and not info["ok"] and n == ["sonnet", "sonnet"]   # druhý pokus, potom radšej nič
 
 
 def test_off_or_other_group_changes_nothing(monkeypatch):

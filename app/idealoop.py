@@ -114,8 +114,13 @@ def _t():
 # ---------- 1. zber (bez AI) ----------
 def _api(**prm):
     from . import radar
-    r = radar._get("https://en.wikipedia.org/w/api.php", params={"format": "json", "formatversion": 2, "redirects": 1, **prm})
-    return r.json()
+    for n in range(4):   # 28.12.: Wikipédia pri rýchlom čítaní odmieta (429), stačí chvíľu počkať
+        try:
+            return radar._get("https://en.wikipedia.org/w/api.php", params={"format": "json", "formatversion": 2, "redirects": 1, **prm}).json()
+        except Exception:
+            if n == 3:
+                raise
+            time.sleep(5 * (n + 1))
 
 
 def _wikitext(page):
@@ -194,7 +199,7 @@ def collect():
     k = now.year * 12 + now.month - 1
     todo = [k, k - 1]
     old = [m for m in range(k - 2, 2006 * 12, -1) if m not in done]
-    todo += old[:int(cfg()["months"]) if len(done) < 5 else 1]
+    todo += old[:max(1, int(cfg()["months"]) - len(done))]   # čo sa minule nestiahlo, dobehne nabudúce
     for m in todo:
         page = f"Wikipedia:Did you know archive/{m // 12}/{MONTHS[m % 12]}"
         try:
@@ -208,8 +213,11 @@ def collect():
             if m < k - 1 and "missingtitle" in str(e):
                 done.add(m)
         time.sleep(1)
-    if not st.get("lists"):
+    got = set(st.get("got", []))
+    if len(got) < 2:
         for space, pre, fn, src in ((0, "List of common misconceptions about", parse_misconceptions, "myth"), (4, "Unusual articles/", parse_unusual, "odd")):
+            if src in got:
+                continue
             try:
                 d = _api(action="query", list="allpages", apnamespace=space, apprefix=pre, aplimit=60, apfilterredir="nonredirects")
                 for p in d["query"]["allpages"]:
@@ -217,10 +225,11 @@ def collect():
                         continue
                     new += _save(src, fn(_wikitext(p["title"])[1]))
                     time.sleep(1)
-                st["lists"] = 1
+                got.add(src)
+                st["got"] = sorted(got)
             except Exception as e:
                 errs.append(str(e)[:120])
-    st["months"] = sorted(done)
+    st["months"], st["errors"] = sorted(done), errs[:5]
     db.set_setting("idea_loop_state", st)
     if errs and not new:
         raise RuntimeError("; ".join(errs[:3]))
@@ -413,9 +422,10 @@ def judge(texts, keep, exclude=()):
     good, bad = anchors(exclude)
     pool = [("new", i, t) for i, t in enumerate(texts)] + [("good", 0, t) for t in good] + [("bad", 0, t) for t in bad]
     c, info = cfg(), {}
-    for model in [c["judge"] or None] + (["sonnet"] if c["judge"] not in ("sonnet", "opus") else []):
+    # 28.12. merané na 3 × 40 našich videách: Sonnet spoznal dobré videá spoľahlivejšie než Haiku a stál rovnako (píše 4× menej)
+    for model in [c["judge"] or "sonnet"] * 2:
         random.shuffle(pool)
-        d = ai.ask(judge_prompt([t for _, _, t in pool], keep + 2), "loop-judge", "cheap", use_cache=False, **({"model": model} if model else {}))
+        d = ai.ask(judge_prompt([t for _, _, t in pool], keep + 2), "loop-judge", "cheap", use_cache=False, model=model)
         order = []
         for x in (d or {}).get("order", []):
             if str(x).isdigit() and 1 <= int(x) <= len(pool) and int(x) - 1 not in order:
@@ -427,7 +437,7 @@ def judge(texts, keep, exclude=()):
         rank = {i: n for n, i in enumerate(order)}
         gi, bi = [i for i, x in enumerate(pool) if x[0] == "good"], [i for i, x in enumerate(pool) if x[0] == "bad"]
         right = sum(rank[g] < rank[b] for g in gi for b in bi)
-        info = {"ok": not gi or right >= 3, "anchors": f"{right}/{len(gi) * len(bi)}", "model": model or "haiku"}
+        info = {"ok": not gi or right >= 3, "anchors": f"{right}/{len(gi) * len(bi)}", "model": model}
         if info["ok"]:
             floor = min([rank[b] for b in bi], default=len(pool))
             passed = []
@@ -442,7 +452,7 @@ def judge(texts, keep, exclude=()):
 
 
 # ---------- overenie tvrdenia v článku ----------
-def article(title, claim, chars=1500):
+def article(title, claim, chars=2400):
     """Vety z článku Wikipédie, ktoré sa týkajú tvrdenia (bez AI)."""
     from . import radar
     if not title:
@@ -457,7 +467,7 @@ def article(title, claim, chars=1500):
     sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", txt) if 25 < len(s.strip()) < 500]
     sc = sorted(range(len(sents)), key=lambda i: -(len(want & set(radar.stems(sents[i]))) + 2 * len(nums & set(re.findall(r"\d[\d,.]*\d|\d", sents[i]))) + (1 if i < 2 else 0)))
     keep, size = [], 0
-    for i in sc[:14]:
+    for i in sc[:20]:
         if size + len(sents[i]) > chars:
             break
         keep.append(i)
@@ -477,10 +487,12 @@ def verify(rows):
     rows = [r for r in rows if len(r["src_text"]) > 60]
     if not rows:
         return []
-    d = ai.ask("Check each claim only against its source text. ok = the source clearly supports the main claim (small rounding is fine); no = it contradicts it or does not mention it.\n"
+    d = ai.ask("Check each claim only against its source text. ok = the source supports the central fact (rounding, simpler words and a catchy tone are fine, and details the source leaves out are fine if they are commonly known); no = the source contradicts it or says nothing about the central fact.\n"
                + "\n".join(f'{i + 1}. CLAIM: {r["title"]} - {r["claim"]}\nSOURCE: {r["src_text"]}' for i, r in enumerate(rows))
                + '\nReturn JSON: {"1":"ok|no"}', "loop-facts", "cheap")
-    return [r for i, r in enumerate(rows) if str((d or {}).get(str(i + 1), "")).lower().startswith("ok")]
+    for i, r in enumerate(rows):
+        r["ok"] = str((d or {}).get(str(i + 1), "")).lower().startswith("ok")
+    return [r for r in rows if r["ok"]]
 
 
 # ---------- jedno kolo ----------
@@ -515,7 +527,7 @@ def round_(pid, fmt="short", save=True):
     keep = int(c["keep"])
     order, info = judge([f'{r["title"]}. {r["claim"]}' for r in rows], keep, {w["title"] for w in wins})
     top = []
-    for idx, yes in order[:keep * 2 + 1]:
+    for idx, yes in order[:keep * 4]:
         rows[idx]["yes"] = yes
         top.append(rows[idx])
     good = verify(top)[:keep] if top else []
@@ -528,7 +540,7 @@ def round_(pid, fmt="short", save=True):
                                   VALUES(?,?,?,?,'',?,?,9,'approved','loop',?,?)""",
                                (pid, r["title"], r["claim"], r["claim"], fmt, "Twist: " + TWISTS.get(r["twist"], ""), json.dumps(ref, ensure_ascii=False), r["frame"])))
     return {"made": made, "picked": [{k: r[k] for k in ("title", "claim", "frame", "twist", "kind", "from", "wiki")} for r in good], "candidates": len(rows),
-            "passed": len(order), "judge": info, "all": [r["title"] for r in rows]}
+            "passed": len(order), "judge": info, "refused": [{"title": r["title"], "claim": r["claim"], "wiki": r["wiki"], "source": r.get("src_text", "")[:500]} for r in top if not r.get("ok")], "all": [r["title"] for r in rows]}
 
 
 def waiting(pid, fmt):
@@ -622,7 +634,7 @@ def backtest(n=40, model="haiku", rounds=1):
 
 def status():
     _t()
-    return {"cfg": cfg(), "state": STATE, "facts": {r["src"]: r["n"] for r in db.q("SELECT src, COUNT(*) n FROM facts GROUP BY src")},
+    return {"cfg": cfg(), "state": STATE, "collected": {k: (len(v) if k == "months" else v) for k, v in (db.get_setting("idea_loop_state", {}) or {}).items()}, "facts": {r["src"]: r["n"] for r in db.q("SELECT src, COUNT(*) n FROM facts GROUP BY src")},
             "waiting": db.q("""SELECT project_id, format, COUNT(*) n FROM ideas i WHERE source='loop' AND status='approved'
                                AND NOT EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id) GROUP BY project_id, format"""),
             "lessons": lessons(3), "ai": db.q("""SELECT purpose, model, COUNT(*) calls, SUM(input_tokens) inp, SUM(output_tokens) outp FROM ai_log
