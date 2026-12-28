@@ -1,0 +1,99 @@
+"""Krátke 3D videá (app/kino3d.py): údaje od AI sa prekontrolujú, časy slov sa prepočítajú, zlé video neprejde. Bez AI a bez Blendera."""
+import copy
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from app import ai, kino3d as k3  # noqa: E402
+
+W = [{"w": "Anchor", "s": .1, "e": .5}, {"w": "falls.", "s": .6, "e": 1.2}, {"w": "Cable", "s": 2.1, "e": 2.6}, {"w": "snaps.", "s": 3.0, "e": 3.6}]
+PL = [(0, 2, W[:2]), (2, 4, W[2:])]
+FILM = {"shots": [
+    {"place": "seabed", "do": [{"t": "anchor", "id": "a", "at": [0, 0, 6], "go": [{"at": "@falls", "to": [0, 0, 0], "ease": "fall"}]}, {"fx": "dust", "at": [0, 0, 0], "t": "@falls+.5"}],
+     "cam": {"on": "a", "shake": "@falls+.5"}},
+    {"place": "seabed", "do": [{"t": "tin_can", "id": "c", "mv": "bob"}, {"rope": [["c", 0, 0, 1], [3, 0, 0]]}], "cam": {"on": "c"}}],
+    "things": {"tin_can": {"d": "a tin can", "parts": [{"s": "cyl", "r": 1, "h": 2, "at": [0, 0, 1], "mat": "steel"}]}}}
+
+
+@pytest.fixture(autouse=True)
+def store(tmp_path, monkeypatch):
+    monkeypatch.setattr(k3, "STORE", tmp_path / "things.json")
+    monkeypatch.setattr(k3, "WORK", tmp_path / "work")
+    (tmp_path / "work").mkdir()
+
+
+def test_words_become_times_and_new_thing_goes_along():
+    f3, errs, new = k3.compile_film(FILM, PL, [[1.1], []], 4)
+    assert not errs and list(new) == ["tin_can"] and "tin_can" in f3["things"]
+    a = f3["shots"][0]
+    assert a["do"][0]["go"][0]["at"] == .6 and a["do"][1]["t"] == 1.1 and a["cam"]["shake"] == 1.1 and a["cuts"] == [1.1]
+    assert ("bang", 1.1) in k3.events(f3, W)
+
+
+@pytest.mark.parametrize("change,want", [
+    (lambda f: f["shots"][0]["do"][0].update(t="unicorn"), "unknown thing"),
+    (lambda f: f["shots"][0]["do"][0]["go"][0].update(at="@never"), "not spoken"),
+    (lambda f: f["shots"][0]["cam"].update(on="x"), "cam.on"),
+    (lambda f: f["shots"][1]["do"][1].update(rope=[["zz", 0, 0, 0], [1, 1, 1]]), "not the id"),
+    (lambda f: f["things"]["tin_can"]["parts"][0].update(s="python"), "unknown shape"),
+    (lambda f: f["things"]["tin_can"]["parts"][0].update(h="1e9"), "measures"),
+    (lambda f: f["shots"].pop(), "exactly 2")])
+def test_wrong_data_is_refused(change, want):
+    f = copy.deepcopy(FILM)
+    change(f)
+    f3, errs, _ = k3.compile_film(f, PL, [[], []], 4)
+    assert f3 is None and want in " ".join(errs)
+
+
+def flow(monkeypatch, answers, geo, look):
+    asked = []
+
+    def ask(p, why, **k):
+        asked.append(why)
+        return copy.deepcopy(answers.pop(0))
+    monkeypatch.setattr(ai, "ask", ask)
+    monkeypatch.setattr(k3, "geometry", lambda d: dict(geo.pop(0)))
+    monkeypatch.setattr(k3, "stills", lambda d, f: ("a", "b", {}))
+    monkeypatch.setattr(k3, "_look", lambda *a: dict(look.pop(0)))
+    s = {"id": 7, "title": "x", "idea_id": 0}
+    return k3.film_for(s, PL, W, 4, "Ocean Xplained"), asked
+
+
+def test_good_film_costs_one_call_and_is_reused(monkeypatch):
+    f3, asked = flow(monkeypatch, [FILM], [{}], [{}])
+    assert f3 and asked == ["kino3d"] and "tin_can" in k3.saved()
+    f3, asked = flow(monkeypatch, [], [], [])
+    assert f3 and asked == []
+
+
+def test_bad_shot_is_changed_and_ugly_thing_not_kept(monkeypatch):
+    fix = {"shots": {"2": dict(FILM["shots"][0], do=[{"t": "anchor", "id": "a", "mv": "shake"}], cam={"on": "a"})}}
+    f3, asked = flow(monkeypatch, [FILM, fix], [{}, {}], [{2: "a heap of parts"}, {}])
+    assert asked == ["kino3d", "kino3d-fix"] and f3["shots"][1]["do"][0]["t"] == "anchor" and not k3.saved()
+
+
+def test_video_that_stays_bad_is_given_up(monkeypatch):
+    fix = {"shots": {}}
+    f3, _ = flow(monkeypatch, [FILM, fix, fix], [{1: "out", 2: "out"}] * 3, [{}, {}])
+    assert f3 is None and not (k3.WORK / "7.json").exists()
+
+
+def test_library_is_valid():
+    lib = k3.library()
+    assert len(lib) >= 60
+    for n, v in lib.items():
+        for p in v["parts"]:
+            if not isinstance(p.get("mat"), str) or p["mat"] != "earth":
+                assert not k3.bad_part(p), (n, k3.bad_part(p))
+    json.loads(k3.EXAMPLE[k3.EXAMPLE.index('{"shots"'):])
+
+
+def test_off_by_default_and_never_for_long(monkeypatch):
+    monkeypatch.setattr(k3, "python", lambda: "/x")
+    monkeypatch.setattr(k3, "cfg", lambda: {"projects": [5]})
+    assert k3.enabled(5) and not k3.enabled(6) and not k3.enabled(5, True)
+    monkeypatch.setattr(k3, "cfg", lambda: {})
+    assert not k3.enabled(5)

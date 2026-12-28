@@ -9,6 +9,7 @@ Osi: x doprava, y od kamery, z hore. Veci stoja na z=0 a pozerajú smerom +x.
 """
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -584,7 +585,7 @@ def set_place(sh):
         build_set(k)
     for k, obs in SETS.items():
         for o in obs:
-            o.hide_render = k not in use
+            o.hide_render = bool(k not in use)
     if "caus" in ANIM:
         ANIM["caus_amp"].default_value = .8 if p == "abyss" else 2.6
     if "backdrop" in ANIM:
@@ -685,7 +686,7 @@ class Actor:
         self.rt.location, self.rt.rotation_euler, self.rt.scale = p, [math.radians(a) for a in r], (max(.001, z * pop),) * 3
         show = self.seen(t)
         for o, me, ph in self.obs:
-            o.hide_render = not show
+            o.hide_render = bool(not show)
             if show and self.flex and me is not self.d["me"]:
                 V = self.d["V"].copy()
                 L = self.d["hi"][0] - self.d["lo"][0]
@@ -694,7 +695,7 @@ class Actor:
                 V[:, axis] += abs(self.flex) * L * .12 * f * np.sin(V[:, 0] * 4.2 / L + gt * 6.5 / max(.8, L ** .5) + ph)
                 me.vertices.foreach_set("co", V.ravel()); me.update()
         for q, sp in self.solo:
-            q.hide_render = not show
+            q.hide_render = bool(not show)
             ax = {"x": 0, "y": 1, "z": 2}.get(str(sp[0]) if isinstance(sp, list) else "x", 0)
             e = [0, 0, 0]; e[ax] = TAU * float(sp[1] if isinstance(sp, list) else sp) * gt
             q.rotation_euler = e
@@ -755,27 +756,27 @@ class Rope:
             st = max(self.r * 3.1, d[-1] / 89)
             for i, o in enumerate(self.links):
                 s = i * st
-                o.hide_render = not show or s > d[-1]
+                o.hide_render = bool(not show or s > d[-1])
                 if not o.hide_render:
                     p = np.array([np.interp(s, d, C[:, j]) for j in range(3)]); q = np.array([np.interp(min(d[-1], s + .05), d, C[:, j]) - np.interp(max(0, s - .05), d, C[:, j]) for j in range(3)])
                     o.location, o.scale = p, (st * .72, st * .5, st * .6)
                     o.rotation_euler = (Vector(q).to_track_quat("X", "Z").to_matrix() @ Matrix.Rotation(math.pi / 2 * (i % 2), 3, "X")).to_euler()
             return
-        self.o.hide_render = not show
+        self.o.hide_render = bool(not show)
         if show:
             V, F = sweep(curve(P, 70), self.r, self.it.get("r2"), 14)
             m = self.it.get("mat", "cable")
             if self.me is None:
                 self.me = to_mesh(V, F, [0] * len(F), [m]); self.o.data = self.me
                 if self.it.get("pulse"):   # svetelné impulzy (dáta v kábli)
-                    pm = to_mesh(*bake([{"s": "ball", "size": [7, 2.5, 2.5], "mat": {"c": "#38d6ff", "glow": 7}}])[:4])
+                    pm = to_mesh(*bake([{"s": "ball", "size": [2.6, 2.16, 2.16], "mat": {"c": "#22b8ff", "glow": 1.6}}])[:4])
                     self.pl = [link(bpy.data.objects.new("pl", pm)) for _ in range(8)]
             else:
                 self.me.vertices.foreach_set("co", V.ravel()); self.me.update()
         if self.it.get("pulse") and self.me is not None:
             C = curve(P, 200)
             for i, o in enumerate(self.pl):
-                o.hide_render = not show
+                o.hide_render = bool(not show)
                 u = ((i + gt * 1.3) % 8) / 8 * 198
                 o.location, o.scale = C[int(u)], (self.r,) * 3
                 o.rotation_euler = Vector(C[int(u) + 1] - C[int(u)]).to_track_quat("X", "Z").to_euler()
@@ -839,7 +840,7 @@ class Fx:
             floor = bed_z(pos[0], pos[1]) if sc.place in ("seabed", "abyss", "reef") else -9e9 if sc.place in ("deep", "space") else 0
             if self.hard and pos[2] < floor + r * .4 and fall:
                 pos[2] = floor + r * .4
-            o.hide_render = al < .02
+            o.hide_render = bool(al < .02)
             o.location, o.scale, o.rotation_euler = pos, (r,) * 3, (a * 3 + age * 3 * self.hard, a, 0)
             o.color = cc[:3] + (al * float(self.it.get("a", 1)) * 1.5,)
 
@@ -916,6 +917,8 @@ class Shot:
 
         mid = [frame(d * x) for x in (.15, .5, .85)]
         W, H = max(.3, sorted(m[1] for m in mid)[1]), max(.3, sorted(m[2] for m in mid)[1])
+        if isinstance(c.get("on"), list):   # viac vecí, ktoré sa k sebe približujú: rámuje sa výsledok, nie cesta
+            W, H = max(.3, mid[2][1]), max(.3, mid[2][2])
         dist = max(W / (2 * th * f), H / (2 * tv * min(1.3, f) * .74))
         if c.get("part") is not None:   # [dx,dy,dz] v podiele rozmerov veci, napr. [1,0,0] = predok
             dist *= .5
@@ -1069,8 +1072,12 @@ def main():
             print("S", i, flush=True)
         return
     S.eevee.taa_render_samples = int(film.get("samples", 32))
+    R.resolution_percentage = int(film.get("pct", 100))
     a, b = map(int, sys.argv[3].split(":"))
+    boss = os.getppid()
     for i in range(a, b):
+        if os.getppid() != boss:   # appka sa medzitým vypla: po štarte bude pokračovať od tejto snímky
+            return
         p = out / f"f{i:04d}.jpg"
         if not p.exists():
             t0 = time.time()
