@@ -35,7 +35,7 @@ def test_scopes_always_read_numbers():
     assert set(tt.READ_SCOPES) <= set(tt.scopes().split(","))
     db.set_setting("ttb_scopes", "video.publish,comment.list,video.list")
     s = tt.scopes().split(",")
-    assert "comment.list" in s and "user.info.stats" in s and s.count("video.list") == 1
+    assert "comment.list" in s and "user.info.stats" in s and "user.insights" in s and s.count("video.list") == 1
 
 
 def test_links_match_nearest_post(monkeypatch):
