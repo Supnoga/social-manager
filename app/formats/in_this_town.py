@@ -141,8 +141,10 @@ def make(idea, out, ctx):
 
 def ideas(project, n=20):
     """Nové premisy, keď sa minie zásoba (lacný model)."""
-    from .. import ai
+    from .. import ai, db
+    have = [x["title"] for x in db.q("SELECT title FROM ideas WHERE project_id=? ORDER BY id DESC LIMIT 60", ((project or {}).get("id") or 0,))]
     r = ai.ask(f"Give {n} new, funny, surprising premises for 'In this town' Roblox-style YouTube Shorts. Channel theme: {_theme(project)}. "
                "Each: 'In this town, <strange rule>. <twist about me or my family>.' max 22 words. "
-               'Return only JSON: {"ideas": ["..."]}', "brainrot in_this_town ideas", kind="cheap", effort="low")
+               + ("Do NOT repeat these: " + "; ".join(have) + ". " if have else "") +
+               'Return only JSON: {"ideas": ["..."]}', "brainrot in_this_town ideas", kind="cheap", effort="low", use_cache=False)
     return [str(x)[:200] for x in (r or {}).get("ideas", []) if str(x).strip()][:n]

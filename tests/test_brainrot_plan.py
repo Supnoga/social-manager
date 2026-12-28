@@ -116,3 +116,26 @@ def test_update_waits_for_brainrot(base, monkeypatch):
     finally:
         main._drain(False)
     assert brainrot.STATE["drain"] is False
+
+
+def test_empty_ideas_wait_then_recover(base, monkeypatch):
+    """Keď AI nedá použiteľný nápad, nepýtame sa každých 15 minút, ale po čase znova; úspech čakanie zruší."""
+    from app.formats import top5
+    monkeypatch.setattr(brainrot, "_NO_IDEAS", {})
+    calls, answer = [], []
+    monkeypatch.setattr(top5, "ideas", lambda p, n: calls.append(1) or list(answer))
+    p = {"id": 1, "name": "X", "format": "top5"}
+    assert brainrot._idea(p, top5) is None and brainrot._idea(p, top5) is None and len(calls) == 1
+    brainrot._NO_IDEAS[1] = 0
+    answer.append("Top 5 New")
+    assert brainrot._idea(p, top5)["title"] == "Top 5 New" and len(calls) == 2 and not brainrot._NO_IDEAS
+
+
+def test_top5_asks_only_for_pictures_we_have(base, monkeypatch):
+    from app import ai, kino_lib
+    from app.formats import top5
+    seen = {}
+    monkeypatch.setattr(ai, "ask", lambda prompt, purpose, **k: seen.update(k, prompt=prompt) or {"videos": []})
+    assert top5.ideas({"id": 1}, 20) == []
+    assert seen["use_cache"] is False and "elephant" in seen["prompt"]
+    assert set(top5._pic_list()) <= set(kino_lib._pics()["n"])
