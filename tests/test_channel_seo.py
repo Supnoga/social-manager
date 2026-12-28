@@ -92,6 +92,8 @@ def test_fill_missing():
     a = {"name": "N2N s.r.o.", "lang": "sk"}
     assert channel_seo.fill(ch, a) and ch["defaultLanguage"] == "sk" and ch["country"] == "SK" and "čerpadlá" in ch["description"]
     assert not channel_seo.fill(ch, a)
+    de = {"title": "N2N TECHNOLOGY Deutschland"}
+    assert channel_seo.fill(de, {"name": "N2N TECHNOLOGY Deutschland", "lang": "de"}) and "country" not in de
     for g in channel_seo.data().values():
         assert all(v["about"] and "http" not in v["about"] for v in g.values())
 
