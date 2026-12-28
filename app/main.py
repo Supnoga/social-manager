@@ -354,7 +354,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "kino_ab", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "kino_ab", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart", "ig_ids"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -3104,7 +3104,11 @@ def instagram_connect(data: dict = Body(...)):
         raise HTTPException(400, "Vyber projekt, do ktorého Instagram patrí.")
     if not (data.get("token") or "").strip():
         raise HTTPException(400, "Vlož token z Meta appky.")
-    aid = meta.connect_instagram(data["token"], int(pid), data.get("lang", ""))
+    # číslo účtu: niektoré tokeny z „Unified login“ neprezradia, ku ktorému Instagramu patria
+    ig_id = str(data.get("ig_id") or (db.get_setting("ig_ids", {}) or {}).get(str(pid)) or "").strip()
+    if ig_id and not ig_id.isdigit():
+        raise HTTPException(400, "Číslo Instagram účtu môže mať len číslice.")
+    aid = meta.connect_instagram(data["token"], int(pid), data.get("lang", ""), ig_id or None)
     return {"id": aid, "name": db.one("SELECT name FROM accounts WHERE id=?", (aid,))["name"]}
 
 

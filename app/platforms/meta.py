@@ -57,7 +57,7 @@ def _connect_instagram_fb(token, project_id=None, lang="", ig_id=None):
                         if p.get("instagram_business_account")]
         ids = list(dict.fromkeys(ids))
         if not ids:
-            raise PlatformError("Z tokenu sa nedá zistiť Instagram účet. Vygeneruj token znova pri účte v Meta appke.")
+            raise PlatformError("Z tokenu sa nedá zistiť Instagram účet. Doplň číslo účtu, ktoré je v Meta appke pod jeho menom.")
         r = c.get(G(ids[0]), params={"fields": "id,username", "access_token": token})
     if r.status_code >= 400:
         raise PlatformError("Instagram token neprijal. " + r.text[:200])
