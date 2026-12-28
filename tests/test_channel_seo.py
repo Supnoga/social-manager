@@ -94,3 +94,8 @@ def test_fill_missing():
     assert not channel_seo.fill(ch, a)
     for g in channel_seo.data().values():
         assert all(v["about"] and "http" not in v["about"] for v in g.values())
+
+
+def test_category(monkeypatch):
+    monkeypatch.setattr(db, "get_setting", lambda k, d=None: None)
+    assert [channel_seo.youtube.category({"project_id": p}) for p in (1, 2, 4, 62, 70)] == ["28", "26", "27", "20", "24"]
