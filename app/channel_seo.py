@@ -62,6 +62,19 @@ def keyword_string(account):
     return out
 
 
+def fill(ch, account):
+    """Doplní do nastavení kanála slová, jazyk, krajinu a popis. Vráti True, ak sa niečo zmenilo.
+    Jazyk treba poslať vždy: bez neho YouTube pri zápise sám nastaví angličtinu (28.12.2026 na N2N s.r.o.).
+    Krajina = kde autor sídli; popis a krajina sa dopĺňajú len tam, kde chýbajú."""
+    before = dict(ch)
+    ch["keywords"] = keyword_string(account)
+    ch["defaultLanguage"] = (account.get("lang") or "en").strip().lower()
+    ch["country"] = ch.get("country") or "SK"
+    if not (ch.get("description") or "").strip():
+        ch["description"] = for_account(account)["about"]
+    return ch != before
+
+
 def _channels(ids=None):
     rows = db.q("SELECT * FROM accounts WHERE platform='youtube' ORDER BY id")
     return [dict(r) for r in rows if not ids or r["id"] in ids]
@@ -95,7 +108,7 @@ def status(live: int = 0):
 
 @router.post("/api/channel-seo/apply")
 def apply(body: dict = Body(default={})):
-    """Zapíše kľúčové slová na kanály (account_ids, inak všetky). Ostatné nastavenia kanála sa nemenia.
+    """Zapíše slová, jazyk a chýbajúcu krajinu a popis (account_ids, inak všetky). Ostatné nastavenia sa nemenia.
     Berie len jednotky, ktoré dnes nepotrebujú videá; čo sa nezmestí, vráti v „later“."""
     done, same, later, errors = [], [], [], []
     with client(timeout=60) as c:
@@ -110,10 +123,9 @@ def apply(body: dict = Body(default={})):
             try:
                 bs = _branding(c, a)
                 ch = bs.setdefault("channel", {})
-                if ch.get("keywords", "") == want:
+                if not fill(ch, a):
                     same.append(a["name"])
                     continue
-                ch["keywords"] = want
                 r = c.put(API, params={"part": "brandingSettings"},
                           headers={"Authorization": f"Bearer {youtube.access_token(a)}"},
                           json={"id": a["external_id"], "brandingSettings": bs})

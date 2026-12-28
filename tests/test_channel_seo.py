@@ -80,7 +80,17 @@ def test_apply_keeps_other_settings(monkeypatch):
     bs = sent[0]["brandingSettings"]
     assert bs["channel"]["description"] == "D" and bs["image"] == {"bannerExternalUrl": "b"}
     assert bs["channel"]["keywords"].startswith('"Cash Xplained" "economics explained"')
+    assert bs["channel"]["defaultLanguage"] == "en" and bs["channel"]["country"] == "US"
     assert channel_seo.apply({})["same"] == ["Cash Xplained"]
     monkeypatch.setattr(channel_seo.youtube, "spare_ok", lambda a, n: False)
     branding["channel"]["keywords"] = ""
     assert channel_seo.apply({})["later"] == ["Cash Xplained"] and len(sent) == 1
+
+
+def test_fill_missing():
+    ch = {"title": "N2N s.r.o.", "defaultLanguage": "en"}
+    a = {"name": "N2N s.r.o.", "lang": "sk"}
+    assert channel_seo.fill(ch, a) and ch["defaultLanguage"] == "sk" and ch["country"] == "SK" and "čerpadlá" in ch["description"]
+    assert not channel_seo.fill(ch, a)
+    for g in channel_seo.data().values():
+        assert all(v["about"] and "http" not in v["about"] for v in g.values())
