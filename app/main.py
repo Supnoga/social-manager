@@ -16,7 +16,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
+from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, idealoop, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import PORT, PlatformError
 
@@ -354,7 +354,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "kino_ab", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart", "ig_ids"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "kino_ab", "idea_loop", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart", "ig_ids"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -1652,7 +1652,7 @@ def _prod_pick(pid, fmt, n, min_score=0):
     """Najlepšie schválené nápady bez scenára (s hodnotením aspoň min_score); každý z inej série, kým sa dá."""
     rows = db.q("""SELECT i.id, COALESCE(i.pillar,'') pillar, i.title, i.hook, i.angle FROM ideas i WHERE i.project_id=? AND i.status='approved'
                    AND COALESCE(i.format,'short')=? AND (i.due_date IS NULL OR i.due_date='') AND COALESCE(i.score,0)>=?
-                   AND NOT EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id) ORDER BY i.score DESC, i.id""", (pid, fmt, min_score))
+                   AND NOT EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id) ORDER BY (COALESCE(i.source,'')='loop') DESC, i.score DESC, i.id""", (pid, fmt, min_score))
     if _precise_only():   # len témy, ktoré majú presný model: inak by video vyšlo z ikon a neprešlo kontrolou
         rows = [r for r in rows if _idea_model(r)]
     last = [r["pillar"] for r in db.q("""SELECT COALESCE(i.pillar,'') pillar FROM videos v JOIN scripts s ON s.id=v.script_id
@@ -2410,6 +2410,7 @@ def _prod_project(pid_s, c):
         need = min(per, (_long_target(c) if fmt == "long" else per * ahead) - _prod_supply(pid, fmt))
         if need <= 0:
             continue
+        idealoop.ensure(pid, fmt)   # čerstvé nápady zo skutočných vecí (len keď je kolobeh zapnutý a kanál žiadny nemá)
         ids, left = _prod_pick(pid, fmt, need, int(c.get('min_score') or 0))
         rk = f"{dt_now()[:6]}:{pid}"
         if _precise_only() and not _machine_project(pid):
@@ -2663,6 +2664,13 @@ def _kd_pick(pid, aid):
     r = first(db.q(ready + " ORDER BY v.id LIMIT 200", (pid, aid)))
     if r:
         return r["id"], r["vid"]
+    if idealoop.active(pid):   # 28.12.2026: nápad z kolobehu má prednosť pred starou zásobou scenárov
+        idealoop.ensure(pid, "short")
+        r = first(db.q("SELECT i.id " + base + """ AND i.source='loop' AND i.status='approved'
+                   AND NOT EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id) ORDER BY i.id LIMIT 20""", (pid, aid)))
+        if r:
+            content.run_task("scripts", {"idea_ids": [r["id"]]})
+            return r["id"], 0
     r = first(db.q("SELECT i.id " + base + """ AND EXISTS (SELECT 1 FROM scripts s WHERE s.idea_id=i.id AND s.is_source=1)
                ORDER BY (SELECT MAX(s.voice_path!='') FROM scripts s WHERE s.idea_id=i.id) DESC, COALESCE(i.score,0) DESC, i.id DESC LIMIT 200""", (pid, aid)))
     if r:
