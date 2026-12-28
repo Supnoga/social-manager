@@ -16,7 +16,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, idealoop, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
+from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, idealoop, kino, kino3d, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import PORT, PlatformError
 
@@ -354,7 +354,7 @@ def api_settings(data: dict = Body(...)):
                "update_repo", "auto_update", "google_tts_key", "google_tts_budget", "update_token",
                "mt_deepl_key", "mt_azure_key", "mt_azure_region", "mt_google", "require_approval",
                "pexels_key", "pixabay_key", "cf_account", "cf_ai_token", "ai_images",
-               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "kino_ab", "idea_loop", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart", "ig_ids"}
+               "plan_per_day", "auto_plan_week", "radar_enabled", "radar_weekly", "li_page_langs", "li_target", "plan_projects", "auto_produce", "real_bg", "focus_projects", "kino", "kino_long", "kino_model", "kino_effort", "kino_plan_effort", "kino_storyboard", "kino_storyboard_projects", "kino_draw_model", "kino_motion", "kino_model_long", "kino_storyboard_long", "kino_draw_model_long", "kino_effort_long", "kino_review_model_long", "kino_daily", "kino_ab", "kino3d", "idea_loop", "night", "ai_effort", "auto_approve_projects", "yt_captions", "yt_project_client", "autostart", "ig_ids"}
     if "verify_name" in data and data.get("verify_name"):
         vf = db.get_setting("verify_files", {}) or {}
         vf[data["verify_name"].strip().split("/")[-1]] = data.get("verify_content", "")
@@ -1348,8 +1348,10 @@ def script_to_video(sid: int, data: dict = Body(default={})):
         try:
             pr = db.one("SELECT name FROM projects WHERE id=?", (s["project_id"],)) or {}
             bo, lg = brand.opts(s["project_id"]), brand.video_logo(s["project_id"], dark_bg=True)
-            qk = kino.make(s, out, acc, pr.get("name") or "", font=brand.current_font(),
-                           logo=brand.logo_data_uri(lg, 680, 176) if lg and bo["logo_corner"] else None, wide=kwide,
+            clogo = brand.logo_data_uri(lg, 680, 176) if lg and bo["logo_corner"] else None
+            # skutočné 3D (28.12.2026) len pre vybrané projekty; keď nevyjde, ide kreslený štýl
+            qk = kino3d.make(s, out, acc, pr.get("name") or "", clogo) if kino3d.enabled(s["project_id"], kwide) else None
+            qk = qk or kino.make(s, out, acc, pr.get("name") or "", font=brand.current_font(), logo=clogo, wide=kwide,
                            thumb=out.with_suffix(".jpg") if kwide else None, thumb_text=_thumb_opts(s)["thumb_text"])
             if qk:
                 explainer.QA[str(out)] = qk
@@ -2791,6 +2793,59 @@ def kino_daily_status():
 def kino_daily_run():
     threading.Thread(target=_kd_run, daemon=True).start()
     return {"ok": True}
+
+
+@app.post("/api/kino3d/test")
+def kino3d_test(data: dict = Body(default={})):
+    """Ukážka 3D videa zo scenára {script_id}: urobí len súbor, do videí ani do plánu nič nepridá.
+    Zoznam záberov aj snímky ostanú, takže rovnaké video sa potom v appke zloží bez AI a bez vykresľovania. {install: true} najprv stiahne Blender."""
+    T = kino3d.TEST
+    if T["running"]:
+        raise HTTPException(409, "Ukážka sa už robí")
+    sid = int(data.get("script_id") or 0)
+    s = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
+    if not s:
+        raise HTTPException(404, "Scenár neexistuje")
+    if not kino3d.python() and not data.get("install"):
+        raise HTTPException(400, "Chýba Blender (install: true ho stiahne)")
+
+    def work():
+        T.update(running=True, step="pripravujem", error="", file="", script=sid)
+        try:
+            if not kino3d.install():
+                raise RuntimeError("Blender sa nedá nainštalovať, chýba Python 3.13")
+            if not s["voice_path"] or not Path(s["voice_path"]).exists() or voices.stale(s["voice_path"], s.get("voice_engine") or "", s["voiceover"], s["lang"]):
+                script_voice(sid, {})
+            q = db.one("SELECT * FROM scripts WHERE id=?", (sid,))
+            pr = db.one("SELECT name, color, design_colors FROM projects WHERE id=?", (q["project_id"],)) or {}
+            acc = brand.accent(json.loads(pr.get("design_colors") or "[]") or [pr.get("color") or "#FF6B00"], pr.get("color"))
+            brand.use_font(q["project_id"], q["voiceover"] or "", letters_only=True)
+            bo, lg = brand.opts(q["project_id"]), brand.video_logo(q["project_id"], dark_bg=True)
+            out = kino3d.test_file(sid)
+            if not kino3d.make(q, out, acc, pr.get("name") or "", brand.logo_data_uri(lg, 680, 176) if lg and bo["logo_corner"] else None, lambda x: T.update(step=x)):
+                raise RuntimeError("3D video neprešlo kontrolou, podrobnosti sú v logu")
+            audio.finish(out, q["voice_path"], kino.CUTS.pop(str(out), []), q["idea_id"], True, events=explainer.EVENTS.pop(str(out), None), long=False)
+            T.update(file=f"/api/kino3d/file/{sid}", step="hotovo")
+        except Exception as e:
+            T.update(error=str(e)[:300], step="nepodarilo sa")
+        finally:
+            brand.clear_font()
+            T["running"] = False
+    threading.Thread(target=work, daemon=True).start()
+    return {"ok": True}
+
+
+@app.get("/api/kino3d")
+def kino3d_status():
+    return {"cfg": kino3d.cfg(), "blender": bool(kino3d.python()), "test": kino3d.TEST, "things": len(kino3d.library()), "own": len(kino3d.saved())}
+
+
+@app.get("/api/kino3d/file/{sid}")
+def kino3d_file(sid: int):
+    f = kino3d.test_file(sid)
+    if not f.exists():
+        raise HTTPException(404)
+    return FileResponse(f, media_type="video/mp4")
 
 
 def _produce_loop():
