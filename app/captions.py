@@ -12,6 +12,7 @@ Hashtagy: značka + hlavné témy krajiny (banka hashtagov, ktoré ľudia v dane
 1 lacné AI volanie raz za projekt) + témy konkrétneho videa. Žiadne #fyp/#viral. Zakázané tvrdenia projektu sa vyhodia.
 """
 import json
+import os
 import re
 
 from . import db, languages
@@ -332,8 +333,28 @@ def _is_long(video):
         return False
 
 
+def post_file(video):
+    """Presný príspevok od Olivera: súbor <video>.post.json vedľa videa, napr.
+    {"tiktok": {"text": "..."}, "youtube": {"title": "...", "text": "...", "tags": []}, "cover_ms": 39000}. Inak {}."""
+    path = video.get("file_path") or ""
+    side = os.path.splitext(path)[0] + ".post.json"
+    if not path or not os.path.isfile(side):
+        return {}
+    with open(side, encoding="utf-8") as f:  # pokazený súbor má zverejnenie zastaviť, nie potichu poslať iný text
+        return json.load(f)
+
+
+def cover_ms(video):
+    """Čas titulnej snímky v milisekundách (Instagram, TikTok), alebo None = vyberie si sieť."""
+    ms = post_file(video).get("cover_ms")
+    return int(ms) if ms is not None else None
+
+
 def build(video, platform, account=None):
     """Vráti {"title", "text", "tags"} pre danú sieť. Bez AI."""
+    exact = post_file(video).get(platform)
+    if exact:
+        return {"title": exact.get("title"), "text": exact["text"], "tags": list(exact.get("tags") or [])}
     pr = db.one("SELECT * FROM projects WHERE id=?", (video.get("project_id"),)) or {"id": 0, "name": ""}
     k = kit(video)
     r = RULES.get(platform, RULES["tiktok"])
