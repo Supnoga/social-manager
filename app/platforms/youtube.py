@@ -407,7 +407,7 @@ def upload(account, video, privacy="public", publish_at=None):
         body["snippet"]["defaultAudioLanguage"] = video["lang"]
     part = "snippet,status"
     try:
-        loc = _localizations(account, video, title, desc)
+        loc = {} if captions.post_file(video).get("youtube") else _localizations(account, video, title, desc)
     except Exception as e:
         print("YouTube preklady názvov:", e)
         loc = {}

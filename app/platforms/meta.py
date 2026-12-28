@@ -191,8 +191,13 @@ def ig_publish(account, cid):
 
 
 def upload_instagram(account, video, privacy="public"):
+    from .. import captions
     _, text = text_for(video, "instagram", account)
-    cid = _ig_container(account, video["file_path"], {"media_type": "REELS", "caption": text, "share_to_feed": True})
+    spec = {"media_type": "REELS", "caption": text, "share_to_feed": True}
+    cover = captions.cover_ms(video)
+    if cover is not None:
+        spec["thumb_offset"] = cover
+    cid = _ig_container(account, video["file_path"], spec)
     return ig_publish(account, cid)
 
 

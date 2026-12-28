@@ -161,6 +161,10 @@ def upload(account, video, privacy="public"):
     post_info = {"caption": text, "disable_comment": False, "disable_duet": False, "disable_stitch": False,
                  "is_brand_organic": False, "is_branded_content": False,
                  "is_ai_generated": bool(db.get_setting("ttb_ai_label", False))}
+    from .. import captions
+    cover = captions.cover_ms(video)
+    if cover is not None:
+        post_info["thumbnail_offset"] = cover
     if db.get_setting("ttb_draft", False) or privacy == "private":
         post_info = {"upload_to_draft": True}
     h = {"Access-Token": tok, "Content-Type": "application/json"}
