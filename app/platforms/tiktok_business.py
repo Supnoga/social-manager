@@ -7,6 +7,7 @@ a to len pod tajným odkazom, ktorý sa nedá uhádnuť.
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import threading
 import time
@@ -88,12 +89,22 @@ def verify_property():
     return out
 
 
+BASE_SCOPES = ("user.info.basic", "user.info.username", "video.upload", "video.publish")
+# čítanie čísel (pozretia videí, sledovatelia): v TikTok portáli schválené, overené 28.12.2026
+READ_SCOPES = ("user.info.stats", "video.list", "video.insights")
+
+
+def scopes():
+    """Práva, o ktoré sa pýta prihlásenie: uložené nastavenie (napr. komentáre) a vždy aj čítanie čísel."""
+    saved = [x.strip() for x in str(db.get_setting("ttb_scopes", "") or "").split(",") if x.strip()]
+    return ",".join(dict.fromkeys([*(saved or BASE_SCOPES), *READ_SCOPES]))
+
+
 def auth_url(state):
     app_id, _ = creds()
-    scope = db.get_setting("ttb_scopes", "user.info.basic,user.info.username,video.upload,video.publish")
     return "https://www.tiktok.com/v2/auth/authorize/?" + urllib.parse.urlencode({
         "client_key": app_id, "redirect_uri": redirect_uri(), "state": state, "response_type": "code",
-        "disable_auto_auth": "1", "scope": scope})
+        "disable_auto_auth": "1", "scope": scopes()})
 
 
 def _env(r, what):
@@ -211,10 +222,43 @@ def _link(account, item_id):
 def recent_videos(account, n=20):
     """Posledné videá účtu: [(item_id, čas vytvorenia v sekundách, odkaz)]. Záloha, keď stav zverejnenia nedá číslo príspevku."""
     tok = access_token(account)
+    vids, cursor = [], None
     with client(timeout=30) as c:
-        r = c.get(f"{API}/business/video/list/", headers={"Access-Token": tok}, params={
-            "business_id": account["external_id"], "max_count": n,
-            "fields": json.dumps(["item_id", "create_time"])})
-    vids = ((r.json() if r.status_code == 200 else {}).get("data") or {}).get("videos") or []
+        while len(vids) < n:
+            params = {"business_id": account["external_id"], "max_count": min(20, n - len(vids)),
+                      "fields": json.dumps(["item_id", "create_time"])}
+            if cursor is not None:
+                params["cursor"] = cursor
+            r = c.get(f"{API}/business/video/list/", headers={"Access-Token": tok}, params=params)
+            d = (r.json() if r.status_code == 200 else {}).get("data") or {}
+            page = d.get("videos") or []
+            vids += page
+            if not page or not d.get("has_more") or d.get("cursor") in (None, cursor):
+                break
+            cursor = d["cursor"]
     return [(str(v.get("item_id")), int(v.get("create_time") or 0), _link(account, str(v.get("item_id"))))
             for v in vids if v.get("item_id")]
+
+
+def missing_links(account, posts):
+    """{id príspevku: odkaz} pre zverejnené videá bez odkazu. Video z účtu patrí príspevku, ktorý mal vyjsť najbližšie
+    pred jeho vznikom (najviac 2 h); čo sa nedá priradiť jednoznačne, ostane bez odkazu."""
+    from datetime import datetime
+    todo = [p for p in posts if not re.search(r"/video/\d+", p.get("url") or "")]
+    if not todo:
+        return {}
+    known = {m.group(1) for p in posts if (m := re.search(r"/video/(\d+)", p.get("url") or ""))}
+    free = [v for v in recent_videos(account, 100) if v[0] not in known]
+    cand = {}
+    for iid, made, link in free:
+        near = []
+        for p in todo:
+            try:
+                gap = made - datetime.fromisoformat(p["scheduled_at"]).timestamp()
+            except (TypeError, ValueError, KeyError):
+                continue
+            if -300 <= gap <= 7200:
+                near.append((abs(gap), p["id"]))
+        if near:
+            cand.setdefault(min(near)[1], []).append(link)
+    return {pid: links[0] for pid, links in cand.items() if len(links) == 1}
