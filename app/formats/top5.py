@@ -62,11 +62,14 @@ def ideas(project=None, n=20):
 def scripts(n=10, avoid=(), topic=""):
     """Naraz n hotových scenárov. avoid = názvy, ktoré už boli. topic = zameranie kanála."""
     from .. import ai
+    # 28.12.: AI vyberala veci, na ktoré nemáme obrázok, celá dávka vypadla a uložená odpoveď sa vracala dookola
     prompt = (f"Write {n} different viral \"Top 5\" countdown YouTube Shorts" + (f" for a channel about {topic}" if topic else
               " about animals, space, the human body, money, machines, nature, history, sport and food (mix them)") + ".\n"
               + RULES + ("\nDo NOT repeat these topics: " + "; ".join(list(avoid)[-80:]) if avoid else "")
+              + "\nEvery pic MUST be one of these names (pick topics where the REAL top 5 can all be shown with them, never swap in a "
+              "similar thing): " + " ".join(_pic_list())
               + '\nAnswer as JSON: {"videos":[' + SHAPE + ',...]}')
-    data = ai.ask(prompt, "top5 nápady", kind="creative")
+    data = ai.ask(prompt, "top5 nápady", kind="creative", use_cache=False)
     out = []
     for v in (data or {}).get("videos") or []:
         try:
@@ -82,6 +85,13 @@ def script(title):
     data = ai.ask(f"Write one viral \"Top 5\" countdown YouTube Short about: {title}\n" + RULES + "\nAnswer as JSON: " + SHAPE,
                   "top5 scenár", kind="creative")
     return check(data)
+
+
+def _pic_list():
+    """Názvy obrázkov, ktoré naozaj máme (bez ľudí, vlajok a hodín, aby bolo zadanie krátke)."""
+    from .. import kino_lib
+    skip = ("person", "man_", "woman_", "flag", "o_clock", "thirty", "keycap", "button", "arrow")
+    return [k for k in kino_lib._pics()["n"] if not any(w in k for w in skip)]
 
 
 def _key(name, fallback=None):

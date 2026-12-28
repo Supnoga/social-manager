@@ -57,6 +57,9 @@ def _stock(pid, style):
                 (pid, f'%"style": "{style}"%'))
 
 
+_NO_IDEAS = {}   # projekt -> kedy najskôr znova pýtať nápady od AI
+
+
 def _idea(p, mod):
     """Nepoužitý nápad projektu; keď sa minú, doplní ich formát (najprv SEED bez AI, potom ideas())."""
     q = """SELECT * FROM ideas i WHERE i.project_id=? AND COALESCE(i.format,'short')='short' AND i.status IN ('new','approved')
@@ -66,8 +69,11 @@ def _idea(p, mod):
         return dict(r)
     have = {x["title"].strip().lower() for x in db.q("SELECT title FROM ideas WHERE project_id=?", (p["id"],))}
     new = [t for t in (getattr(mod, "SEED", []) or []) if t.strip().lower() not in have]
-    if not new and hasattr(mod, "ideas"):
+    if not new and hasattr(mod, "ideas") and time.time() > _NO_IDEAS.get(p["id"], 0):
+        _NO_IDEAS[p["id"]] = time.time() + 2 * 3600   # keď AI nič použiteľné nedá alebo nejde internet, skúsiť znova až o 2 h
         new = [t for t in (mod.ideas(p, 20) or []) if t.strip().lower() not in have]
+        if new:
+            _NO_IDEAS.pop(p["id"], None)
     if not new and getattr(mod, "REPEAT", False):   # názvy sa minuli, ale obsah sa mení podľa id nápadu: pokračuje séria s číslom
         base = list(dict.fromkeys(t.strip() for t in mod.SEED))
         new = next((x for k in range(2, 500) if (x := [f"{t} #{k}" for t in base if f"{t} #{k}".lower() not in have])), [])
