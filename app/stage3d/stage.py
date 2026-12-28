@@ -820,8 +820,8 @@ class Rope:
 
 
 FXS = {   # počet, farba, smer (hore, do strán), pád, veľkosť, trvanie
-    "dust": (22, "#cdb888", .5, 1.2, 0, .55, 2.6), "splash": (34, "#eafaff", 3.4, 1.5, 4.5, .3, 1.5), "bubbles": (40, "#e6fbff", 1.6, .4, 0, .09, 3.), "smoke": (20, "#5d646b", 1.3, .5, 0, .6, 3.2),
-    "steam": (20, "#f6fbff", 1.4, .5, 0, .6, 3.), "sparks": (40, "#ffc24a", 2.6, 2.6, 5., .05, .9), "debris": (26, "#8b8378", 2.8, 2.2, 6., .16, 1.6), "ice_chips": (30, "#e6f7ff", 2.8, 2.4, 6., .2, 1.8), "foam": (20, "#ffffff", .25, 1.1, 0, .4, 2.), "ink": (18, "#0b0907", .5, .8, 0, .6, 4.)}
+    "dust": (22, "#cdb888", .5, 1.2, 0, .55, 2.6), "splash": (90, "#eafaff", 4.6, 1.7, 6., .045, 1.2), "bubbles": (40, "#e6fbff", 1.6, .4, 0, .09, 3.), "smoke": (20, "#5d646b", 1.3, .5, 0, .6, 3.2),
+    "steam": (20, "#f6fbff", 1.4, .5, 0, .6, 3.), "sparks": (40, "#ffc24a", 2.6, 2.6, 5., .05, .9), "debris": (26, "#8b8378", 2.8, 2.2, 6., .16, 1.6), "ice_chips": (30, "#e6f7ff", 2.8, 2.4, 6., .2, 1.8), "foam": (24, "#ffffff", .06, 1.3, 0, .26, 2.), "ink": (18, "#0b0907", .5, .8, 0, .6, 4.)}
 
 
 class Fx:
@@ -829,9 +829,10 @@ class Fx:
         self.it = it
         n, c, *_ = FXS[it["fx"]]
         rnd = random.Random(k * 7 + 1)
-        hard = it["fx"] in ("sparks", "debris", "ice_chips", "bubbles")
+        hard = it["fx"] in ("sparks", "debris", "ice_chips", "bubbles", "splash")
         if hard:
             sp = {"sparks": {"s": "ball", "size": [2, 2, 2], "mat": {"c": c, "glow": 9}}, "bubbles": {"s": "ball", "size": [2, 2, 2], "mat": {"c": c, "rough": .05, "clear": .8, "glow": .25}},
+                  "splash": {"s": "ball", "size": [2, 2, 2.6], "mat": {"c": "#e6f7ff", "rough": .08, "clear": .55, "glow": .25}},   # kvapky
                   "debris": {"s": "lump", "facet": 1, "size": [2, 2, 1.6], "mat": it.get("mat", "rock")}, "ice_chips": {"s": "lump", "facet": 1, "size": [2, 2, 1.6], "mat": "ice"}}[it["fx"]]
         else:
             sp = {"s": "ball", "size": [2, 2, 2], "mat": "grey"}
@@ -875,7 +876,7 @@ class Fx:
                 pos[2] = floor + r * .4
             o.hide_render = bool(al < .02)
             o.location, o.scale, o.rotation_euler = pos, (r,) * 3, (a * 3 + age * 3 * self.hard, a, 0)
-            o.color = cc[:3] + (al * float(self.it.get("a", 1)) * 1.5,)
+            o.color = cc[:3] + (al * float(self.it.get("a", 1)) * (.8 if self.it["fx"] in ("splash", "foam", "steam") else 1.5),)
 
 
 class Shot:
@@ -950,6 +951,8 @@ class Shot:
 
         mid = [frame(d * x) for x in (.15, .5, .85)]
         W, H = max(.3, sorted(m[1] for m in mid)[1]), max(.3, sorted(m[2] for m in mid)[1])
+        if any(g.get("size") is not None for i in self.sh["do"] if i.get("id") == c.get("on") for g in i.get("go") or []):   # vec rastie: rámuje sa najväčšia
+            W, H = max(m[1] for m in mid + [frame(d)]), max(m[2] for m in mid + [frame(d)])
         if isinstance(c.get("on"), list):   # viac vecí, ktoré sa k sebe približujú: rámuje sa výsledok, nie cesta
             W, H = max(.3, mid[2][1]), max(.3, mid[2][2])
         dist = max(W / (2 * th * f), H / (2 * tv * min(1.3, f) * .74))
@@ -966,7 +969,7 @@ class Shot:
             lo, hi = [min(v[i] for v in P) for i in range(3)], [max(v[i] for v in P) for i in range(3)]
             cen = cen + Vector([pt[i] * (hi[i] - lo[i]) / 2 for i in range(3)])
         near = max((v - cen).dot(dirv) for v in self.target(t)) if c.get("part") is None else 0
-        dist = max(dist + near * .35, .35)
+        dist = max(dist + near * .35, near * 1.1 + .25)   # nikdy nie dovnútra veci
         pos = cen + dirv * dist
         lift = -uz * (dist * tv * .17)   # hlavná vec je nad titulkami
         if c.get("shake") is not None and t >= c["shake"]:
@@ -1077,7 +1080,7 @@ class Film:
                         if ok and ob.name not in own and not ob.hide_render and not ob.name.startswith(("sp", "sh", "fx", "pl", "rp", "ln")):
                             blocked += 1
                     hid += blocked >= 3
-                now = np.array([list(o.matrix_world.translation) for o in list(sc.objs())[:60]] or [[0, 0, 0]])
+                now = np.array([list(o.matrix_world.translation) + [4 * o.matrix_world.median_scale] for o in list(sc.objs())[:60]] or [[0, 0, 0, 0]])
                 if prev is not None and prev.shape == now.shape and np.abs(now - prev).max() > .02:
                     moved += 1
                 prev = now

@@ -296,6 +296,8 @@ def compile_film(film, pl, cuts, total):
                     say(f"'{ref}' is not the id of a thing in this shot")
         cam = dict(sh["cam"]) if isinstance(sh.get("cam"), dict) else {}
         on = cam.get("on")
+        if isinstance(on, list) and not _num(on, 3) and any(isinstance(x, str) and x in ids for x in on):   # neznáma vec v zozname sa vynechá
+            on = cam["on"] = [x for x in on if isinstance(x, str) and x in ids]
         on = on if isinstance(on, list) else [on]
         if not _num(cam.get("on"), 3) and not (on and all(isinstance(x, str) and x in ids for x in on)):
             say("cam.on must be the id of a thing in this shot")
@@ -433,6 +435,11 @@ def film_for(s, pl, words, total, channel=""):
         f2 = dict(film, shots=[ch[str(i + 1)] if i + 1 in why and isinstance(ch.get(str(i + 1)), dict) else sh for i, sh in enumerate(film["shots"])],
                   things=dict(film.get("things") or {}, **(fix.get("things") if isinstance(fix.get("things"), dict) else {})))
         c, errs, nw = compile_film(f2, pl, cuts, total)
+        worse = {int(m[1]) for m in (re.match(r"shot (\d+): ", e) for e in errs) if m}
+        if errs and worse and len(worse) < len(why):   # chybný záber ostane pôvodný, ostatné opravy platia
+            print("kino3d: neprijaté opravy:", "; ".join(errs)[:300])
+            f2["shots"] = [film["shots"][i] if i + 1 in worse else sh for i, sh in enumerate(f2["shots"])]
+            c, errs, nw = compile_film(f2, pl, cuts, total)
         if errs:
             print("kino3d: oprava záberov nesedí:", "; ".join(errs)[:300])
             break

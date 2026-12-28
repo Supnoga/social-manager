@@ -75,6 +75,13 @@ def test_bad_shot_is_changed_and_ugly_thing_not_kept(monkeypatch):
     assert asked == ["kino3d", "kino3d-fix"] and f3["shots"][1]["do"][0]["t"] == "anchor" and not k3.saved()
 
 
+def test_one_broken_repair_does_not_lose_the_others(monkeypatch):
+    good = dict(FILM["shots"][0], do=[{"t": "anchor", "id": "a", "mv": "shake"}], cam={"on": ["a", "gone"]})
+    fix = {"shots": {"1": dict(good, do=[{"t": "unicorn", "id": "a"}]), "2": good}}
+    f3, _ = flow(monkeypatch, [FILM, fix], [{}, {}], [{1: "x", 2: "y"}, {}])
+    assert f3["shots"][1]["cam"]["on"] == ["a"] and f3["shots"][0]["do"][0]["t"] == "anchor" and len(f3["shots"][0]["do"]) == 2
+
+
 def test_video_that_stays_bad_is_given_up(monkeypatch):
     fix = {"shots": {}}
     f3, _ = flow(monkeypatch, [FILM, fix, fix], [{1: "out", 2: "out"}] * 3, [{}, {}, {}])
