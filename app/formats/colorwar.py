@@ -20,15 +20,19 @@ def ideas(project=None, n=10):
 
 
 SEED = ideas(None, 20)
+# 28.12.2026: päť rôznych hier za sebou (Oliver: „veľa sa to opakuje“); hru, tvar mapy aj svet určuje id nápadu
+MODES = ["brawl", "map", "ring", "virus", "climb"]
+SHAPES = ["HEART", "", "STAR", "DONUT", "CIRCLE", "DIAMOND", "CROSS"]
 
 
 def make(idea, out, ctx=None):
     idea = dict(idea or {})
     title = (idea.get("title") or "").strip() or SEED[0]
+    n = int(idea.get("id") or zlib.crc32(title.encode()))
     seed = zlib.crc32(f"{idea.get('id', '')}|{title}".encode()) % 100000
     try:
-        info = _canvas.render("colorwar", {"seed": seed, "title": title}, out)
+        info = _canvas.render("colorwar", {"seed": seed, "mode": MODES[n % 5], "shape": SHAPES[(n // 5) % 7], "world": n % 8}, out)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
-    return {"ok": True, "why": [], "title": title[:95], "description": info["description"],
+    return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],
             "hashtags": "#colorwars #satisfying #simulation", "voiceover": "", "duration": info["duration"]}

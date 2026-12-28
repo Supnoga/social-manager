@@ -232,11 +232,53 @@ def _audio(notes, total, root, path):
         w.writeframes((au * 32767).astype(np.int16).tobytes())
 
 
+# 28.12.2026 (Oliver: „veľa sa to opakuje“): osem prostredí namiesto vždy čierneho pozadia a väčšia loptička s postavičkou
+THEMES = [
+    {"bg": ((120, 205, 255), (225, 245, 255)), "deco": "clouds", "ball": (255, 210, 40), "ink": (20, 40, 80)},
+    {"bg": ((8, 8, 14), (18, 12, 28)), "deco": "", "ball": (255, 255, 255), "ink": None},
+    {"bg": ((255, 170, 205), (255, 225, 190)), "deco": "dots", "ball": (255, 80, 120), "ink": (110, 20, 70)},
+    {"bg": ((10, 14, 48), (52, 24, 92)), "deco": "stars", "ball": (120, 255, 190), "ink": None},
+    {"bg": ((180, 235, 160), (90, 185, 120)), "deco": "hills", "ball": (255, 120, 40), "ink": (15, 70, 35)},
+    {"bg": ((0, 60, 100), (0, 130, 150)), "deco": "bubbles", "ball": (255, 200, 60), "ink": None},
+    {"bg": ((255, 150, 70), (255, 215, 120)), "deco": "sun", "ball": (90, 70, 220), "ink": (110, 40, 10)},
+    {"bg": ((70, 12, 24), (150, 30, 40)), "deco": "curtain", "ball": (255, 225, 120), "ink": None},
+]
+
+
+def _scene(bg, th, rnd):
+    """Nehybné pozadie: nakreslí sa raz, takže video sa neskladá dlhšie."""
+    from PIL import Image, ImageDraw
+    lay = Image.new("RGBA", bg.size, (0, 0, 0, 0))
+    d, k = ImageDraw.Draw(lay), th["deco"]
+    if k == "clouds":
+        for _ in range(9):
+            x, y, s = rnd.randint(0, W), rnd.randint(350, H), rnd.randint(50, 95)
+            for dx, dy, q in ((-1.1, .15, .75), (0, -.25, 1), (1.1, .15, .8), (0, .3, .8)):
+                d.ellipse([x + dx * s - q * s, y + dy * s - q * s, x + dx * s + q * s, y + dy * s + q * s], fill=(255, 255, 255, 215))
+    elif k in ("dots", "bubbles", "stars"):
+        for _ in range({"dots": 46, "bubbles": 40, "stars": 170}[k]):
+            x, y, s = rnd.randint(0, W), rnd.randint(0, H), rnd.randint(2, 5) if k == "stars" else rnd.randint(12, 64)
+            a = rnd.randint(110, 240) if k == "stars" else rnd.randint(28, 80)
+            d.ellipse([x - s, y - s, x + s, y + s], fill=(255, 255, 255, a) if k != "bubbles" else None, outline=(255, 255, 255, a), width=4)
+    elif k == "hills":
+        for i, c in enumerate(((110, 200, 120, 255), (70, 165, 95, 255), (45, 135, 75, 255))):
+            for x in range(-200 + i * 130, W + 300, 430):
+                d.ellipse([x - 330, 1250 + i * 190, x + 330, 2400], fill=c)
+    elif k == "sun":
+        d.ellipse([W / 2 - 300, 620, W / 2 + 300, 1220], fill=(255, 245, 190, 235))
+        for i in range(9):
+            d.rectangle([0, 1000 + i * 34, W, 1004 + i * 34 + i * 2], fill=(255, 150, 70, 150))
+    elif k == "curtain":
+        for x in range(0, W, 90):
+            d.rectangle([x, 0, x + 38, H], fill=(0, 0, 0, 55))
+    bg.paste(Image.alpha_composite(bg.convert("RGBA"), lay).convert("RGB"))
+
+
 # ---------------------------------------------------------------------------------------------
 # Dráha: loptička dopadne na plošinku presne v čase každého tónu
 # ---------------------------------------------------------------------------------------------
 G = 5200.0
-R = 26
+R = 38
 
 
 def _path(notes, style, rnd):
@@ -332,19 +374,21 @@ def make(idea, out, ctx=None, ffmpeg=None, encoder=None, seed=None):
             return colorsys.hsv_to_rgb(((notes[i][1] - lo) / max(1, hi - lo + 1) * .8 + base_h) % 1, .8, 1)
         return colorsys.hsv_to_rgb((i * .013 + base_h) % 1, .85, 1)
 
-    bgcol = {"neon": (8, 8, 14), "keys": (12, 10, 18), "glass": (6, 12, 20), "xylo": (14, 10, 8)}[style]
-    bg = Image.new("RGB", (W, H), bgcol)
+    th = THEMES[int((idea or {}).get("id") or 0) % len(THEMES)]
+    c0, c1 = th["bg"]
+    bg = Image.new("RGB", (W, H), c0)
     bd = ImageDraw.Draw(bg)
     for yy in range(0, H, 2):
         k = yy / H
-        bd.rectangle([0, yy, W, yy + 1], fill=(int(bgcol[0] + 10 * k), int(bgcol[1] + 4 * k), int(bgcol[2] + 14 * k)))
+        bd.rectangle([0, yy, W, yy + 1], fill=tuple(int(a + (b - a) * k) for a, b in zip(c0, c1)))
+    _scene(bg, th, rnd)
     cmd = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
            "-i", "-", "-i", str(wav), *encoder, "-pix_fmt", "yuv420p",
            "-af", "acompressor=threshold=-20dB:ratio=3:attack=5:release=120,loudnorm=I=-9.5:TP=-2:LRA=7,alimiter=limit=0.79",
            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", str(out)]
     from . import _render_lock
     with _render_lock:   # skladá sa len jedno video naraz, Mac sa nesmie sekať
-        _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total, wav)
+        _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total, wav, th)
     if not out.exists() or out.stat().st_size < 100000:
         return {"ok": False, "why": ["video sa nezložilo"]}
     try:   # poradové číslo videa na kanáli: Guess the Song #1, #2, ...
@@ -359,10 +403,16 @@ def make(idea, out, ctx=None, ffmpeg=None, encoder=None, seed=None):
             "duration": round(total, 2), "song": name, "style": style}
 
 
-def _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total, wav):
+def _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total, wav, th):
     from PIL import Image, ImageChops, ImageDraw, ImageFilter
-    f_big, f_sm = _font(64), _font(44)
+    f_big, f_sm = _font(72), _font(62)
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    light = th["ink"] is not None   # svetlé pozadie: plné farby a tmavý obrys namiesto žiary
+    ink, mid = th["ink"] or (0, 0, 0), bg.getpixel((W // 2, H // 2))
+
+    def fadeto(c, k):   # miznutie do farby pozadia, nie do čiernej
+        k = max(0, min(1, k))
+        return tuple(int(b + (a - b) * k) for a, b in zip(c, mid))
     camy, trail, parts, shards, lasthit = None, [], [], [], -1
     reveal_t = end + .4
     try:
@@ -401,21 +451,21 @@ def _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total,
                 c = hue(i)
                 fl = max(0, 1 - age / .25) if age >= 0 else 0
                 fade = 1 if final or age < .4 else max(0, 1 - (age - .4) / .8)
-                k = (.45 if age < 0 else 1) * fade
-                col = tuple(int((a + (255 - a) * fl) * fade) if age >= 0 else a for a in _rgb(c, k))
+                k = (.8 if light else .45) if age < 0 else 1
+                col = fadeto(tuple(int(a + (255 - a) * fl) if age >= 0 else a for a in _rgb(c, k)), fade)
                 dy = 8 * fl
                 if style == "neon" or final:
-                    w2 = 200 if final else 70
-                    d.rounded_rectangle([hx - w2, sy + R + dy, hx + w2, sy + R + 20 + dy], radius=10, fill=col)
+                    w2 = 200 if final else 92
+                    d.rounded_rectangle([hx - w2, sy + R + dy, hx + w2, sy + R + 26 + dy], radius=12, fill=col, outline=ink if light and fade == 1 else None, width=4)
                 elif style == "keys":
-                    w2 = 44
+                    w2 = 62
                     d.rounded_rectangle([hx - w2, sy + R + dy, hx + w2, sy + R + 30 + dy], radius=6,
                                         fill=tuple(int(v * .35 + 165 * k) for v in col))
                     d.rectangle([hx - w2, sy + R + dy, hx + w2, sy + R + 10 + dy], fill=col)
                 elif style == "glass":
-                    s2 = 40
+                    s2 = 52
                     d.rectangle([hx - s2, sy + R, hx + s2, sy + R + 2 * s2], outline=_rgb(c, .9), width=4,
-                                fill=_rgb(c, .25))
+                                fill=fadeto(_rgb(c), .55) if light else _rgb(c, .25))
                     d.line([hx - s2 + 10, sy + R + 12, hx - s2 + 30, sy + R + 12], fill=(255, 255, 255), width=4)
                 else:  # xylo: dĺžka tyčky podľa výšky tónu
                     w2 = 110 - (notes[i][1] - lo) / max(1, hi - lo) * 60
@@ -426,10 +476,10 @@ def _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total,
                     gd.rounded_rectangle([(hx - 90) / 4, (sy + R - 8) / 4, (hx + 90) / 4, (sy + R + 40) / 4], radius=4, fill=_rgb(c, .9))
             trail.append((bx, by, hi_i))
             trail = trail[-22:]
-            for k2, (tx, ty, th) in enumerate(trail[:-1]):
+            for k2, (tx, ty, th_i) in enumerate(trail[:-1]):
                 f = (k2 + 1) / len(trail)
                 r = R * f * .85
-                d.ellipse([tx - r, ty - camy - r, tx + r, ty - camy + r], fill=_rgb(hue(th), .55 * f))
+                d.ellipse([tx - r, ty - camy - r, tx + r, ty - camy + r], fill=fadeto(_rgb(hue(th_i)), .6 * f))
             keep = []
             for q in parts:
                 q[0] += q[2] / FPS
@@ -438,8 +488,8 @@ def _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total,
                 q[4] -= 1 / FPS
                 if q[4] > 0:
                     keep.append(q)
-                    s = 5 * q[4] + 2
-                    d.ellipse([q[0] - s, q[1] - camy - s, q[0] + s, q[1] - camy + s], fill=_rgb(q[5], min(1, q[4] * 1.6)))
+                    s = 9 * q[4] + 3
+                    d.ellipse([q[0] - s, q[1] - camy - s, q[0] + s, q[1] - camy + s], fill=fadeto(_rgb(q[5]), min(1, q[4] * 1.6)))
             parts = keep
             keep = []
             for q in shards:
@@ -452,23 +502,29 @@ def _draw(cmd, hits, notes, hue, bg, rnd, style, lo, hi, name, comp, end, total,
                     keep.append(q)
                     s, a = q[6], q[7]
                     pts = [(q[0] + s * math.cos(a + j * 2.1), q[1] - camy + s * math.sin(a + j * 2.1)) for j in range(3)]
-                    d.polygon(pts, fill=_rgb(q[5], .5 + .5 * q[4]))
+                    d.polygon(pts, fill=fadeto(_rgb(q[5]), .5 + .5 * q[4]))
             shards = keep
             c = hue(hi_i)
             gd.ellipse([(bx - R * 2.2) / 4, (by - camy - R * 2.2) / 4, (bx + R * 2.2) / 4, (by - camy + R * 2.2) / 4], fill=_rgb(c, .8))
-            g = glow.filter(ImageFilter.GaussianBlur(6)).resize((W, H), Image.BILINEAR)
-            img = ImageChops.add(img, g)
+            if not light:
+                g = glow.filter(ImageFilter.GaussianBlur(6)).resize((W, H), Image.BILINEAR)
+                img = ImageChops.add(img, g)
             d = ImageDraw.Draw(img)
-            d.ellipse([bx - R, by - camy - R, bx + R, by - camy + R], fill=(255, 255, 255))
+            cy = by - camy
+            d.ellipse([bx - R, cy - R, bx + R, cy + R], fill=th["ball"], outline=(20, 20, 30), width=4)
+            d.ellipse([bx - R * .62, cy - R * .72, bx - R * .2, cy - R * .42], fill=(255, 255, 255))
+            for sx in (-13, 13):   # tvár
+                d.ellipse([bx + sx - 9, cy - 13, bx + sx + 9, cy + 7], fill=(255, 255, 255))
+                d.ellipse([bx + sx - 5, cy - 8, bx + sx + 5, cy + 4], fill=(20, 20, 30))
+            d.arc([bx - 13, cy + 2, bx + 13, cy + 22], 15, 165, fill=(20, 20, 30), width=4)
             # text len hore (bezpečná zóna mimo tlačidiel YouTube)
             if tm < reveal_t:
-                d.text((W / 2, 240), "Guess the song?", font=f_sm, fill=(235, 235, 245), anchor="mm")
+                d.text((W / 2, 240), "Guess the song?", font=f_sm, fill=(255, 255, 255), anchor="mm", stroke_width=6, stroke_fill=ink)
             else:
-                a = min(1, (tm - reveal_t) / .3)
-                d.text((W / 2, 240), name, font=f_sm, fill=tuple(int(235 * a) for _ in range(3)), anchor="mm")
-                d.text((W / 2, 300), comp, font=_font(34), fill=tuple(int(170 * a) for _ in range(3)), anchor="mm")
+                d.text((W / 2, 240), name, font=f_sm, fill=(255, 255, 255), anchor="mm", stroke_width=6, stroke_fill=ink)
+                d.text((W / 2, 300), comp, font=_font(34), fill=(255, 255, 255), anchor="mm", stroke_width=5, stroke_fill=ink)
             if tm < reveal_t:
-                d.text((W / 2, 315), f"{max(0, lasthit + 1)} / {len(hits)}", font=f_big, fill=_rgb(hue(max(0, lasthit))), anchor="mm")
+                d.text((W / 2, 315), f"{max(0, lasthit + 1)} / {len(hits)}", font=f_big, fill=_rgb(hue(max(0, lasthit))), anchor="mm", stroke_width=6, stroke_fill=ink)
             p.stdin.write(img.tobytes())
     finally:
         p.stdin.close()

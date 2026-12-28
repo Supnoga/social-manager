@@ -16,6 +16,11 @@ SEED = ["Guess the Final Color!", "Mixing Red + Blue + White = ?", "Can You Gues
         "What Color Do These Make?", "Mixing Pink + Yellow + Cyan = ?"]
 
 
+# 28.12.2026: tri rôzne hry za sebou, rôzne nádoby, svety aj miešanie (Oliver: „veľa sa to opakuje“); určuje to id nápadu
+MODES = ["mix", "reverse", "shade"]
+VESSELS = ["heart", "circle", "flower", "square"]
+
+
 def ideas(project=None, n=10):
     out = []
     for _ in range(n):
@@ -31,10 +36,12 @@ def _colors(title):
 def make(idea, out, ctx=None):
     idea = dict(idea or {})
     title = (idea.get("title") or "").strip() or SEED[0]
+    n = int(idea.get("id") or zlib.crc32(title.encode()))
+    data = {"mode": MODES[n % 3], "vessel": VESSELS[(n // 3) % 4], "stir": (n // 3) % 3, "world": n % 8, "colors": _colors(title)}
     seed = zlib.crc32(f"{idea.get('id', '')}|{title}".encode())
     try:
-        info = _canvas.render("colormix", {"seed": seed, "colors": _colors(title)}, out)
+        info = _canvas.render("colormix", {"seed": seed, **data}, out)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
-    return {"ok": True, "why": [], "title": title[:95], "description": info["description"],
+    return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],
             "hashtags": "#colormixing #satisfying #guessthecolor", "voiceover": "", "duration": info["duration"]}
