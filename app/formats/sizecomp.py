@@ -35,10 +35,33 @@ def _theme(title):
     return ""
 
 
+PICS = ("snail turtle mouse crocodile elephant hippopotamus person_running cat bear giraffe camel kangaroo lion horse lobster "
+        "person_swimming penguin octopus dolphin shark spouting_whale bicycle tractor bus sailboat motorcycle bullet_train racing_car "
+        "helicopter airplane whale t_rex rhinoceros polar_bear gorilla person_standing dog hamster").split()
+
+
+def _versus(mode, nid, seed, out):
+    """Preteky v skutočnom pomere rýchlostí a „koľko malých váži ako jedno veľké“. Názov dáva stránka podľa toho, čo je vo videu."""
+    from .. import kino_lib
+    lib = kino_lib._pics()["n"]
+    data = {"seed": seed, "mode": mode, "set": ("land", "machines", "sea", "mixed")[nid // 3 % 4], "world": nid // 3 + (mode == "howmany") * 2,
+            "pics": {k: lib[k] for k in PICS}}
+    try:
+        info = _canvas.render("versus", data, out)
+    except Exception as e:
+        return {"ok": False, "why": [str(e)[:300]]}
+    return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],
+            "hashtags": "#comparison #speed #shorts" if mode == "speed" else "#comparison #animals #shorts", "voiceover": "", "duration": info["duration"]}
+
+
 def make(idea, out, ctx=None):
     idea = dict(idea or {})
     title = (idea.get("title") or "").strip() or SEED[0]
+    nid = int(idea.get("id") or 0)
     seed = zlib.crc32(f"{idea.get('id', '')}|{title}".encode())
+    mode = ("size", "speed", "howmany")[nid % 3]   # 28.12.2026: tri rôzne porovnania, susedné videá sa líšia
+    if mode != "size":
+        return _versus(mode, nid, seed, out)
     try:
         info = _canvas.render("sizecomp", {"seed": seed, "theme": _theme(title), "title": title}, out)
     except Exception as e:

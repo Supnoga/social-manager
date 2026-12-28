@@ -180,7 +180,7 @@ def make(idea, out, ctx=None, script=None):
         sents = _sentence_times(s["sentences"], words)
         T = round(words[-1]["e"] + .9, 3)
         spec = {"T": T, "fps": 30, "words": words, "sents": sents, "title": s.get("case") or case, "music": s.get("music", "eerie"),
-                "seed": abs(hash(case)) % 1000}
+                "seed": abs(hash(case)) % 1000, "look": int((idea.get("id") if isinstance(idea, dict) else 0) or 0) % 6}
         (tmp / "spec.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
         from .. import voices
         media._run_ff([str(voices._local_py()), str(HERE / "mix.py"), str(vpath), str(tmp / "spec.json"), str(tmp / "mix.wav")])
