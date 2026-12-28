@@ -261,7 +261,10 @@ def category(video):
     """Kategória videa na YouTube. Vysvetľujúce videá patria do Vzdelávania (27), nie do predvolených Ľudí a blogov (22).
     Dá sa zmeniť nastavením yt_category = {"<id projektu>": "28"}."""
     m = db.get_setting("yt_category") or {}
-    return str(m.get(str(video.get("project_id") or 0)) or m.get("*") or "27")
+    pid = int(video.get("project_id") or 0)
+    # N2N veda a technika, Dupie ako na to a štýl, Crude Crew hry, Brainrot zábava, ostatné vzdelávanie
+    base = {1: "28", 2: "26", 62: "20"}.get(pid) or ("24" if 63 <= pid <= 80 else "27")
+    return str(m.get(str(pid)) or m.get("*") or base)
 
 
 def _series(video):
