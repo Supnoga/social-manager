@@ -4,6 +4,7 @@
 Klikne ich v Oliverovom Chrome (macOS, AppleScript, vlastné okno, Štúdio po slovensky). Bez AI a bez limitu YouTube API.
 Existujúci predvolený popis, štítky, jazyk ani kategóriu neprepíše. Pred každým uložením overí, že je otvorený správny kanál.
 Použitie: studio_nastavenia.py <channel_seo.json> <log.json> [id účtu v appke ...]; hotové kanály z logu preskočí.
+Dabing zapne len s --dabing (treba Oliverov súhlas; pri druhom prejdení použiť nový log).
 """
 import json
 import subprocess
@@ -102,7 +103,7 @@ def config(a, d):
     cat = ("SCIENCE" if name.startswith("N2N") else "HOWTO" if name.startswith("Dupie") else "GADGETS" if name == "Crude Crew"
            else "EDUCATION" if x else "ENTERTAINMENT")
     return {"name": name, "ext": a["external_id"], "lang": lang, "desc": seo["line"] + "\n\n" + " ".join(seo["hashtags"]),
-            "tags": seo["keywords"][:5], "cat": "CREATOR_VIDEO_CATEGORY_" + cat, "dub": x or name in DUB, "nth": 0,
+            "tags": seo["keywords"][:5], "cat": "CREATOR_VIDEO_CATEGORY_" + cat, "dub": "--dabing" in sys.argv and (x or name in DUB), "nth": 0,
             "kids": None if name in KIDS_SKIP else False}
 
 
@@ -144,7 +145,7 @@ def main():
         log = json.load(open(sys.argv[2], encoding="utf-8"))
     except FileNotFoundError:
         log = {}
-    ids = {int(x) for x in sys.argv[3:]}
+    ids = {int(x) for x in sys.argv[3:] if x != "--dabing"}
     accs = json.load(urllib.request.urlopen("http://localhost:8765/api/accounts"))
     new_window("https://studio.youtube.com/")
     time.sleep(8)
