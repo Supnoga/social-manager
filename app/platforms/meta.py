@@ -146,8 +146,24 @@ def upload_facebook(account, video, privacy="public"):
     return vid, f"https://www.facebook.com/reel/{vid}"
 
 
-def _ig_container(account, path, spec):
-    """Vytvorí na Instagrame kontajner, nahrá doň video a počká, kým ho Instagram spracuje. Ešte nič nezverejní."""
+def _ig_wait(c, url, auth, q):
+    """Počká, kým Instagram video v kontajneri spracuje."""
+    for _ in range(120):
+        s = check(c.get(url, headers=auth, params=dict(q, fields="status_code,status")), "IG stav").json()
+        code = s.get("status_code")
+        if code == "FINISHED":
+            return
+        if code in ("ERROR", "EXPIRED"):
+            raise PlatformError("Instagram video odmietol: " + str(s.get("status")))
+        time.sleep(10)
+    raise PlatformError("Instagram spracováva video príliš dlho, skúsim neskôr.")
+
+
+def _ig_container(account, path, spec, public_url=None):
+    """Vytvorí na Instagrame kontajner, nahrá doň video a počká, kým ho Instagram spracuje. Ešte nič nezverejní.
+
+    Pri priamom nahraní Meta video spracuje počas jednej požiadavky a dlhšie nestihne (28.12.2026: 53 s vždy
+    ProcessingFailedError, do 23 s v poriadku). Vtedy si ho Instagram stiahne sám z `public_url()`."""
     U, tok, ig = ig_ctx(account)
     size = os.path.getsize(path)
     auth = {"Authorization": f"OAuth {tok}"}
@@ -160,18 +176,14 @@ def _ig_container(account, path, spec):
         # Meta chce buď Content-Length s X-Entity-Length, alebo len Transfer-Encoding: posielame celý súbor naraz
         with open(path, "rb") as fh:
             body = fh.read()
-        check(c.post(uri, headers=dict(auth, offset="0", file_size=str(size), **{"X-Entity-Length": str(size)}),
-                     content=body), "IG nahrávanie")
-        # čakanie na spracovanie
-        for _ in range(120):
-            s = check(c.get(U(cid), headers=auth, params=dict(q, fields="status_code,status")), "IG stav").json()
-            code = s.get("status_code")
-            if code == "FINISHED":
-                return cid
-            if code in ("ERROR", "EXPIRED"):
-                raise PlatformError("Instagram video odmietol: " + str(s.get("status")))
-            time.sleep(10)
-    raise PlatformError("Instagram spracováva video príliš dlho, skúsim neskôr.")
+        up = c.post(uri, headers=dict(auth, offset="0", file_size=str(size), **{"X-Entity-Length": str(size)}), content=body)
+        if public_url and up.status_code == 400 and "ProcessingFailedError" in up.text:
+            cid = check(c.post(U(f"{ig}/media"), headers=auth, params=q, json=dict(spec, video_url=public_url())),
+                        "IG kontajner").json()["id"]
+        else:
+            check(up, "IG nahrávanie")
+        _ig_wait(c, U(cid), auth, q)
+    return cid
 
 
 def ig_publish(account, cid):
@@ -197,7 +209,8 @@ def upload_instagram(account, video, privacy="public"):
     cover = captions.cover_ms(video)
     if cover is not None:
         spec["thumb_offset"] = cover
-    cid = _ig_container(account, video["file_path"], spec)
+    from . import tiktok_business
+    cid = _ig_container(account, video["file_path"], spec, lambda: tiktok_business.public_url(video))
     return ig_publish(account, cid)
 
 

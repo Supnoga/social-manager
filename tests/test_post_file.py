@@ -46,7 +46,7 @@ def test_cover(video, monkeypatch, has):
     if has:
         side(video, json.dumps(POST))
     sent = {}
-    monkeypatch.setattr(meta, "_ig_container", lambda a, p, spec: sent.update(ig=spec) or "c")
+    monkeypatch.setattr(meta, "_ig_container", lambda a, p, spec, *_: sent.update(ig=spec) or "c")
     monkeypatch.setattr(meta, "ig_publish", lambda a, c: ("1", ""))
     meta.upload_instagram({}, video)
     assert sent["ig"].get("thumb_offset") == (39000 if has else None)
