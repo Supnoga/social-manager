@@ -77,7 +77,7 @@ def test_bad_shot_is_changed_and_ugly_thing_not_kept(monkeypatch):
 
 def test_video_that_stays_bad_is_given_up(monkeypatch):
     fix = {"shots": {}}
-    f3, _ = flow(monkeypatch, [FILM, fix, fix], [{1: "out", 2: "out"}] * 3, [{}, {}])
+    f3, _ = flow(monkeypatch, [FILM, fix, fix], [{1: "out", 2: "out"}] * 3, [{}, {}, {}])
     assert f3 is None and not (k3.WORK / "7.json").exists()
 
 

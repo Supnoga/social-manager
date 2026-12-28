@@ -19,6 +19,7 @@ import bpy  # noqa: must come before bmesh
 import bmesh
 import numpy as np
 from mathutils import Euler, Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 from bpy_extras.object_utils import world_to_camera_view
 
 TAU = math.tau
@@ -317,6 +318,38 @@ def to_mesh(V, F, M, mats, flat=False):
     return me
 
 
+def loose(parts):
+    """Diely, ktoré sa nedotýkajú zvyšku veci (oko vedľa hlavy, visiaca noha). Vráti ich poradia od 1."""
+    pc = []   # (poradie dielu, vrcholy, strom)
+    for k, q in enumerate(parts):
+        for i in range(int(cl(int(q.get("n", 1)), 1, 12))):
+            one = dict(q, at=list(np.array(V3(q.get("at"))) + np.array(V3(q.get("step"))) * i), n=1, spin=None, mirror=None)
+            V, F, *_ = bake([one])
+            if q.get("around") and i:
+                a = TAU * i / int(q["n"]); c, s = math.cos(a), math.sin(a)
+                V = V @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+            for W in [V] + ([V * np.array([1, -1, 1])] if q.get("mirror") else []):
+                pc.append((k, W, BVHTree.FromPolygons(W.tolist(), F)))
+    big = max(float(np.ptp(np.vstack([w for _, w, _ in pc]), axis=0).max()), 1e-6)
+
+    def touch(a, b):
+        (_, V, T), (_, W, U) = a, b
+        la, ha, lb, hb = V.min(0), V.max(0), W.min(0), W.max(0)
+        if (la > hb + .035 * big).any() or (lb > ha + .035 * big).any():
+            return False
+        if T.overlap(U) or ((la >= lb).all() and (ha <= hb).all()) or ((lb >= la).all() and (hb <= ha).all()):
+            return True
+        return any((U.find_nearest(Vector(v), .035 * big)[0] is not None) for v in V[::max(1, len(V) // 60)])
+    seen = [0]
+    left = set(range(1, len(pc)))
+    for i in seen:
+        for j in [j for j in left if touch(pc[i], pc[j])]:
+            seen.append(j); left.discard(j)
+    if len(left) > len(pc) / 2:   # prvý diel je sám odtrhnutý: zle je menšia časť
+        left = set(seen)
+    return sorted({pc[j][0] + 1 for j in left})
+
+
 def thing_data(name):
     if name not in _thing:
         sp = THINGS[name]
@@ -341,7 +374,7 @@ SKY = {   # hmla: farba, hustota; obloha dole/stred/hore; sila sveta z okolia, s
     "beach": ("#9ed6f2", .002, ("#aee0f7", "#55afe9", "#1c6cbf"), .7, 3.2, "#fff1d0", (.7, -.6)),
     "land": ("#a0d6f2", .0025, ("#aedff7", "#55afe9", "#1c6cbf"), .7, 3.2, "#fff1d0", (.7, -.6)),
     "studio": ("#ffffff", 0, ("#ffffff", "#ffffff", "#ffffff"), .8, 3.0, "#fff4e2", (.55, -.6)),
-    "space": ("#000005", 0, ("#05070f", "#070b18", "#05070f"), .35, 5.0, "#ffffff", (.9, -.9))}
+    "space": ("#000005", 0, ("#0a0f22", "#101a38", "#0a0f22"), 1.6, 4.2, "#ffffff", (.9, -.9))}
 WATER = ("surface", "sunset", "storm")
 UNDER = ("seabed", "reef", "deep", "abyss")
 
@@ -1006,6 +1039,11 @@ class Film:
     def check(self):
         """Geometria bez vykresľovania: je hlavná vec veľká, celá v obraze, nezakrytá a hýbe sa niečo?"""
         out = []
+        for n, v in (self.f.get("things") or {}).items():
+            bad = loose(v["parts"])
+            if bad:
+                k = next(i for i, s in enumerate(self.f["shots"], 1) if any(it.get("t") == n for it in s["do"]))
+                out.append({"shot": k, "why": f"new thing '{n}': parts number {', '.join(map(str, bad[:12]))} do not touch the rest, they hang in the air: return the corrected thing in things"})
         for k, s in enumerate(self.f["shots"]):
             d, why, prev, moved = s["b"] - s["a"], set(), None, 0
             small = off = hid = 0
@@ -1057,6 +1095,12 @@ class Film:
 
 
 def main():
+    if sys.argv[1] == "sizes":   # rozmery vecí v knižnici (pre tools/kniznica3d.py)
+        world()
+        THINGS.update(json.loads((Path(__file__).parent / "things.json").read_text()))
+        print("SIZES " + json.dumps({n: [[round(float(x), 1) for x in thing_data(n)[k]] for k in ("lo", "hi")] for n in THINGS}))
+        print("LOOSE " + json.dumps({n: b for n, b in ((n, loose(v["parts"])) for n, v in THINGS.items()) if b}))
+        return
     film = json.loads(Path(sys.argv[1]).read_text())
     mode = sys.argv[2]
     F = Film(film)

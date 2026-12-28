@@ -63,7 +63,7 @@ cam: {"on":"id" or ["id1","id2"],"fill":0.9,"yaw":[from,to],"pitch":[from,to],"p
 
 NEW THINGS: at most 2 that the video cannot do without and the library does not have (the hero must be the real recognisable thing). "things":{"lower_name":{"d":"what it is, size","parts":[PART,...],"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x:
 box size,[taper],[bevel] | ball size | cyl r,[r2 top],h | lathe prof [[r,z],..] | ring R,r | tube pts,r,[r2] | loft secs [[x,half_width,half_height,z_centre],..],[sq 2-9 = squarer] (bodies, hulls, fuselages) | plate pts [[x,z],..],thick (flat outline: fins, sails, wings) | lump size,seed,rough (rocks, ice)
-Every part: "s" shape, "at":[x,y,z] centre, "rot":[rx,ry,rz], "mat", optional "n"+"step":[x,y,z] repeat, "around":1 with n = around the z axis, "mirror":"y", "spin":["x|y|z",turns per second]. A cylinder stands upright; rot [0,90,0] lays it along x.
+Every part must overlap the part it is attached to (eyes half sunk into the head, a neck between body and head); this is measured. Every part: "s" shape, "at":[x,y,z] centre, "rot":[rx,ry,rz], "mat", optional "n"+"step":[x,y,z] repeat, "around":1 with n = around the z axis, "mirror":"y", "spin":["x|y|z",turns per second]. A cylinder stands upright; rot [0,90,0] lays it along x.
 mat: one of """ + " ".join(MATS) + """ or "#hex" or {"base":"rock","c":"#hex","rough":0.5,"metal":0,"glow":0}.
 
 WHAT MAKES IT GOOD
@@ -73,6 +73,7 @@ WHAT MAKES IT GOOD
 - SHOT 1 is the hook: the thing the first sentence names, huge, already in the middle of its extreme moment at 0.0 (nothing fades in or arrives later). The last shot shows the same thing again.
 - Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (fill 1.3+ or part). 2-4 places, bright ones for most shots.
 - Do not let things pass through each other: keep their sizes in mind and leave a gap. Nothing stands between the camera (negative y) and the hero.
+- When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
 - No people with faces, no text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins).
 """
 
@@ -152,8 +153,9 @@ def keep(new, sid=0):
 
 def guide():
     own = list(saved().items())[-150:]
+    size = lambda v: "" if not v.get("box") else " [" + ", ".join(f"{c} {a:g}..{b:g}" for c, a, b in zip("xyz", *v["box"])) + "]"
     return (GUIDE + "\nPLACES: " + "; ".join(f"{k} ({v})" for k, v in PLACES.items())
-            + "\nTHINGS: " + "; ".join(f"{k} ({v['d']})" for k, v in library().items())
+            + "\nTHINGS (in brackets the real extent at size 1; use it to put things ON or beside each other): " + "; ".join(f"{k} ({v['d']}){size(v)}" for k, v in library().items())
             + ("\nMORE THINGS: " + "; ".join(f"{k} ({str(v.get('d', ''))[:80]})" for k, v in own) if own else "") + "\n\n" + EXAMPLE)
 
 
@@ -218,6 +220,9 @@ def compile_film(film, pl, cuts, total):
         if k in lib:
             continue
         ps = v.get("parts") if isinstance(v, dict) else None
+        for q in ps if isinstance(ps, list) else []:   # guľa jedným číslom je v poriadku
+            if isinstance(q, dict) and q.get("s", "box") in ("box", "ball", "lump") and _num(q.get("size")):
+                q["size"] = [q["size"]] * 3
         why = "no parts" if not isinstance(ps, list) or not ps or len(ps) > 60 else next((w for w in map(bad_part, ps) if w), "")
         if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", k) or why:
             errs.append(f"new thing '{k}': {why or 'bad name'}")
@@ -328,7 +333,11 @@ def geometry(d):
     m = re.search(r"^CHECK (.*)$", _run([d / "film.json", "check"], 300), re.M)
     if not m:
         raise RuntimeError("3D: kontrola nedala výsledok")
-    return {int(x["shot"]): x["why"] for x in json.loads(m[1])}
+    out = {}
+    for x in json.loads(m[1]):
+        k = int(x["shot"])
+        out[k] = (out[k] + "; " if k in out else "") + x["why"]
+    return out
 
 
 def stills(d, f3):
@@ -389,7 +398,7 @@ def film_for(s, pl, words, total, channel=""):
             return old["film"]
     except Exception:
         pass
-    model = cfg().get("model") or None
+    model = cfg().get("model") or kino.opt("kino_model") or "sonnet"   # skúška 28.12.: najlacnejší model skladal zlé zábery a po opravách nebol lacnejší
     ask = lambda p, why, system=SYSTEM, image=None: ai.ask(p, why, kind="cheap", system=system, image=image, model=model, timeout=900,
                                                            effort="low" if image or why.endswith("fix") else cfg().get("effort") or "medium")
     cuts, n = kino.cut_map(pl, words, total)[0], len(pl)
@@ -405,16 +414,14 @@ def film_for(s, pl, words, total, channel=""):
             print("kino3d: ani oprava nesedí:", "; ".join(errs)[:300])
             return None
     ugly = set()
-    for round_ in range(3):   # náhľady -> oprava -> náhľady -> oprava -> len overenie geometrie
+    for round_ in range(3):   # náhľady -> oprava -> náhľady -> oprava -> posledná kontrola rozhodne
         d = _folder(s["id"], f3)
         why = geometry(d)
-        if round_ == 2:
-            break
         first, sheet, br = stills(d, f3)
         for k, w in _look(s, pl, first, sheet, ask).items():
             why[k] = (why[k] + "; " if k in why else "") + w
             ugly |= {it.get("t") for it in f3["shots"][k - 1]["do"]}
-        if not why:
+        if not why or round_ == 2 or round_ and 1 not in why and len(why) == 1:   # drobnosť v jednom zábere už ďalšiu opravu nestojí
             break
         print(f"kino3d: scenár {s['id']}, meniam zábery", why)
         fix = ask(p + "\n\nYOUR PREVIOUS ANSWER\n" + json.dumps(film, ensure_ascii=False) + "\n\nThe rendered frames were checked. Change ONLY these shots:\n"
@@ -430,7 +437,7 @@ def film_for(s, pl, words, total, channel=""):
             print("kino3d: oprava záberov nesedí:", "; ".join(errs)[:300])
             break
         film, f3, new = f2, c, nw
-    if len(why) > max(1, n // 5):   # veľa zlých záberov ani po oprave: radšej kreslené video
+    if 1 in why or len(why) > max(1, n // 4):   # zlý prvý záber alebo veľa zlých záberov ani po oprave: radšej kreslené video
         print(f"kino3d: scenár {s['id']} neprešiel kontrolou:", why)
         return None
     keep({k: v for k, v in new.items() if k not in ugly}, s["id"])
