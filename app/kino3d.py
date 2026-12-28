@@ -55,7 +55,7 @@ TIME: seconds inside the shot, or "@word" = the moment the voice says that word 
 
 ITEMS
 {"t":"THING","id":"a","at":[x,y,z],"rot":degrees or [rx,ry,rz],"size":1,"mv":"...","go":[{"at":TIME,"to":[x,y,z],"rot":..,"size":..,"d":seconds,"ease":"smooth|linear|fall|out|snap"}],"in":TIME,"out":TIME,"n":count,"gap":[x,y,z],"swarm":radius}
-  go = moves one after another (fall = drops with gravity, snap = sudden). in/out = appears / disappears. n + gap = a row, n + swarm = a school or cloud. mv = endless motion: """ + " ".join(MVS) + """ (ships on water: bob; animals: swim; things that sink or float: sway).
+  go = moves one after another (fall = drops with gravity, snap = sudden). in/out = appears / disappears. n + gap = a row, n + swarm = a school or loose cloud (spilling cargo: a swarm with go ease fall from above the ship down to z=0, beside the ship, never through it). Something that floats is at z=0 from its first frame unless it is falling in. mv = endless motion: """ + " ".join(MVS) + """ (ships on water: bob; animals: swim; things that sink or float: sway).
 {"rope":[[x,y,z],["id",dx,dy,dz],...],"r":0.06,"mat":"black|chain|steel|orange","go":[{"at":TIME,"pts":[...],"d":..}]}  cable, rope or chain through points ("pulse":1 = light pulses run along it); ["id",dx,dy,dz] = a point fixed on a thing (it follows the thing).
 {"fx":"NAME","at":[x,y,z] or "id","t":TIME,"size":1,"d":seconds,"loop":1}  """ + " ".join(FX) + """; "at":"id" = trail behind a moving thing.
 cam: {"on":"id" or ["id1","id2"],"fill":0.9,"yaw":[from,to],"pitch":[from,to],"part":[dx,dy,dz],"shake":TIME}
@@ -70,7 +70,7 @@ WHAT MAKES IT GOOD
 - One physical event drives the video: something heavy falls, snaps, sinks, collides, gets pulled or crushed. Show cause and effect, not a tour of objects.
 - Every shot shows LITERALLY what the voice says in that second. ONE hero per shot, and cam.on is that hero. An object named in a comparison is in the picture as itself.
 - Something moves at 0.0 s and something new happens on the key word (hits, breaks, appears, lights up). The hero has go or mv in every shot.
-- SHOT 1 is the hook: the thing the first sentence names, huge, already in the middle of its extreme moment at 0.0 (nothing fades in or arrives later). The last shot shows the same thing again.
+- SHOT 1 is the hook: the thing the first sentence names, huge, already in the middle of its extreme moment at 0.0 (nothing fades in or arrives later). The last shot shows the same thing again; when it is longer than 3.5 s something new happens in its second half.
 - Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (fill 1.3+ or part). 2-4 places, bright ones for most shots.
 - Do not let things pass through each other: keep their sizes in mind and leave a gap. Nothing stands between the camera (negative y) and the hero.
 - When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.

@@ -386,9 +386,8 @@ def warp(n, reach, p=1.9):
 
 
 def sheet(name, X, Y, Z, m):
-    n = X.shape[0]
     v = np.stack([X, Y, Z], -1).reshape(-1, 3)
-    i = np.arange(n * n).reshape(n, n)
+    i = np.arange(X.size).reshape(X.shape)
     F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
     me = bpy.data.meshes.new(name)
     me.from_pydata(v.tolist(), [], F.tolist())
@@ -480,6 +479,11 @@ def bed_z(x, y):
     return .035 * math.sin(x * 5 + 1.3 * math.sin(y * .9)) + .1 * noise.noise(Vector((x * .35, y * .35, 3))) - .02
 
 
+def shore(x):
+    """Zvlnený okraj pláže."""
+    return .9 * np.sin(x * .23) + .45 * np.sin(x * .61 + 1.3)
+
+
 def build_set(kind):
     """Objekty prostredia (postavia sa raz, keď ich prvý záber potrebuje)."""
     if kind in SETS:
@@ -533,7 +537,13 @@ def build_set(kind):
         amp = {"sandland": .5, "iceland": .7, "grassland": 1.}[kind]
         Z = np.array([[amp * noise.noise(Vector((x * .12, y * .12, 5))) * cl((math.hypot(x, y) - 5) / 9) + 6 * amp * max(0, noise.noise(Vector((x * .03, y * .03, 8)))) * cl((math.hypot(x, y) - 22) / 30) for y in Y[0]] for x in X[:, 0]])
         if kind == "sandland":   # pláž: piesok klesá do mora, ktoré sa začína asi pri y=6
-            Z = np.where(Y > 4, np.minimum(Z, .15 * Z * np.clip((9 - Y) / 5, 0, 1) - .06 * (Y - 4)), Z)
+            sh = 4 + shore(X)
+            Z = np.where(Y > sh, np.minimum(Z, .1 * Z * np.clip((sh + 3 - Y) / 3, 0, 1) - .06 * (Y - sh)), Z)
+            x = np.linspace(-60, 60, 400)
+            for a, b, h in ((1.55, 2.05, .012), (2.7, 2.85, .02), (4.3, 4.42, .02)):   # pena na okraji a dva hrebienky vĺn
+                y = 4 + shore(x)
+                wob = .16 * np.sin(x * 2.3) + .1 * np.sin(x * 5.1 + 1)
+                o.append(sheet("pena", np.stack([x, x], 1), np.stack([y + a + wob, y + b + wob * .5], 1), np.full((400, 2), -.11 + h), mat({"c": "#f4fbff", "rough": .9}))[0])
         o.append(sheet(kind, X, Y, Z, mat({"sandland": "sand", "iceland": "snow", "grassland": {"c": "#6cbf45", "c2": "#3f9a34", "rough": .95, "bump": .5}}[kind]))[0])
     elif kind == "farsea":
         X, Y = warp(60, 160, 1.)
@@ -652,7 +662,15 @@ class Actor:
             j = (i - (n - 1) / 2)
             if it.get("swarm"):   # húf: náhodne rozhodené
                 q = float(it["swarm"])
-                o.location = (rnd.uniform(-q, q), rnd.uniform(-q, q) * .7, rnd.uniform(-q, q) * .6)
+                big = float((d["hi"] - d["lo"]).max())
+                for w in range(60):   # veci v húfe sa nedotýkajú; keď sa nezmestia, húf sa rozšíri
+                    q *= 1.03
+                    v = Vector((rnd.uniform(-q, q), rnd.uniform(-q, q) * .7, rnd.uniform(-q, q) * .6))
+                    if all((v - x.location).length > big * .95 for x, _, _ in self.obs):
+                        break
+                o.location = v
+                if not self.flex:
+                    o.rotation_euler = (rnd.uniform(-.5, .5), rnd.uniform(-.5, .5), rnd.uniform(0, TAU))
                 o.scale = (rnd.uniform(.75, 1.2),) * 3
             else:
                 o.location = [j * g for g in gap]
@@ -824,7 +842,7 @@ class Rope:
 
 
 FXS = {   # počet, farba, smer (hore, do strán), pád, veľkosť, trvanie
-    "dust": (22, "#cdb888", .5, 1.2, 0, .55, 2.6), "splash": (90, "#eafaff", 4.6, 1.7, 6., .045, 1.2), "bubbles": (40, "#e6fbff", 1.6, .4, 0, .09, 3.), "smoke": (20, "#5d646b", 1.3, .5, 0, .6, 3.2),
+    "dust": (22, "#cdb888", .5, 1.2, 0, .55, 2.6), "splash": (90, "#eafaff", 4.6, 1.7, 6., .032, 1.2), "bubbles": (40, "#e6fbff", 1.6, .4, 0, .09, 3.), "smoke": (20, "#5d646b", 1.3, .5, 0, .6, 3.2),
     "steam": (20, "#f6fbff", 1.4, .5, 0, .6, 3.), "sparks": (40, "#ffc24a", 2.6, 2.6, 5., .05, .9), "debris": (26, "#8b8378", 2.8, 2.2, 6., .16, 1.6), "ice_chips": (30, "#e6f7ff", 2.8, 2.4, 6., .2, 1.8), "foam": (24, "#ffffff", .06, 1.3, 0, .26, 2.), "ink": (18, "#0b0907", .5, .8, 0, .6, 4.)}
 
 
@@ -880,6 +898,8 @@ class Fx:
                 pos[2] = floor + r * .4
             o.hide_render = bool(al < .02)
             o.location, o.scale, o.rotation_euler = pos, (r,) * 3, (a * 3 + age * 3 * self.hard, a, 0)
+            if self.it["fx"] == "foam":   # pena leží na hladine, nie je to obláčik
+                o.scale, o.rotation_euler = (r, r, r * .15), (0, 0, a)
             o.color = cc[:3] + (al * float(self.it.get("a", 1)) * ({"foam": .45, "steam": .8}.get(self.it["fx"], 1.5)),)
 
 
@@ -938,7 +958,7 @@ class Shot:
         k = sum(1 for x in self.sh.get("cuts") or [] if t >= x - self.a)   # strih na iný uhol v tom istom zábere
         y, p, f = (a + (b - a) * u for a, b in (yaw, pitch, fill))
         if k:
-            y, p, f = y + (38 if k % 2 else -20), p + (5 if k % 2 else 0), f * (1.4 if k % 2 else 1.1)
+            y, p, f = y + (38 if k % 2 else -20), p + (5 if k % 2 else 0), f * ((1.15 if isinstance(c.get("on"), list) else 1.4) if k % 2 else 1.1)
         fov = math.radians(cl(float(c.get("fov", 42)), 18, 75))
         tv, th = math.tan(fov / 2), math.tan(fov / 2) * 720 / 1280
         ya, pa = math.radians(y), math.radians(cl(p, -60, 85))
