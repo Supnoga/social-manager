@@ -3547,6 +3547,8 @@ from . import radar_api  # noqa: E402
 app.include_router(radar_api.router)
 from . import profiles  # noqa: E402
 app.include_router(profiles.router)
+from . import channel_seo  # noqa: E402
+app.include_router(channel_seo.router)
 app.include_router(brainrot.router)
 from . import events  # noqa: E402
 app.include_router(events.router)
