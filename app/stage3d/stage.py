@@ -356,7 +356,7 @@ def thing_data(name):
         V, F, M, mats, solo = bake(sp["parts"])
         allv = np.vstack([V] + [s[0] + s[3] for s in solo]) if solo else V
         _thing[name] = {"me": to_mesh(V, F, M, mats, sp.get("flat")), "V": V, "solo": [(to_mesh(v, f, [0] * len(f), [m]), at, sp_) for v, f, m, at, sp_ in solo],
-                        "lo": allv.min(0), "hi": allv.max(0), "flex": float(sp.get("flex", 0))}
+                        "lo": allv.min(0), "hi": allv.max(0), "flex": float(sp.get("flex", 0)), "draft": float(sp.get("draft", 0))}
     return _thing[name]
 
 
@@ -532,10 +532,12 @@ def build_set(kind):
         X, Y = warp(170, 160, 2.2)
         amp = {"sandland": .5, "iceland": .7, "grassland": 1.}[kind]
         Z = np.array([[amp * noise.noise(Vector((x * .12, y * .12, 5))) * cl((math.hypot(x, y) - 5) / 9) + 6 * amp * max(0, noise.noise(Vector((x * .03, y * .03, 8)))) * cl((math.hypot(x, y) - 22) / 30) for y in Y[0]] for x in X[:, 0]])
+        if kind == "sandland":   # pláž: piesok klesá do mora, ktoré sa začína asi pri y=6
+            Z = np.where(Y > 4, np.minimum(Z, .15 * Z * np.clip((9 - Y) / 5, 0, 1) - .06 * (Y - 4)), Z)
         o.append(sheet(kind, X, Y, Z, mat({"sandland": "sand", "iceland": "snow", "grassland": {"c": "#6cbf45", "c2": "#3f9a34", "rough": .95, "bump": .5}}[kind]))[0])
     elif kind == "farsea":
         X, Y = warp(60, 160, 1.)
-        ob = sheet("farsea", X, Y + 172, X * 0 + .12, mat({"c": "#2c94b8", "rough": .15, "c2": "#1c7aa0"}))[0]
+        ob = sheet("farsea", X, Y + 164.5, X * 0 - .11, mat({"c": "#2c94b8", "rough": .15, "c2": "#1c7aa0"}))[0]
         o.append(ob)
     elif kind == "backdrop":
         m = bpy.data.materials.new("bd"); m.use_nodes = True
@@ -683,6 +685,8 @@ class Actor:
     def at(self, t, place):
         p, r, z = self.base(t)
         mv, h = self.it.get("mv"), max(.3, float(self.hi[2] - self.lo[2]) * z)
+        if place in WATER and self.d["draft"] and abs(p[2]) < .6 * h:   # ponor plávajúcej veci
+            p = p - [0, 0, self.d["draft"] * z]
         if place in WATER and mv in ("bob", None) and self.it.get("float", mv == "bob"):
             big = 2.6 if place == "storm" else 1.
             p = p + [0, 0, .75 * float(wave(p[0], p[1], t, big))]
@@ -1066,6 +1070,7 @@ class Film:
                 on = s["cam"].get("on")
                 hero = [i for i in (on if isinstance(on, list) else [on]) if i in sc.actors]
                 if hero:
+                    hero.sort(key=lambda h: not sc.actors[h].seen(d * u))   # stačí, že je vidno jednu z nich (premena jednej veci na druhú)
                     a = sc.actors[hero[0]]
                     if not a.seen(d * u):
                         off += 1

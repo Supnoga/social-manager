@@ -32,7 +32,7 @@ TEST = {"running": False, "step": "", "error": "", "file": "", "script": 0}
 
 PLACES = {"surface": "sunny sea, waterline z=0", "sunset": "orange evening sea, z=0", "storm": "grey sea with high waves, z=0", "seabed": "sandy sea floor at z=0 with light rays",
           "reef": "bright shallow reef, floor z=0", "deep": "open blue water, no floor", "abyss": "dark deep sea floor z=0 (dim: at most one shot)", "ice": "snow and ice field, z=0",
-          "beach": "sand with the sea behind, z=0", "land": "green meadow, z=0", "studio": "plain bright colour backdrop, floor z=0; give col", "space": "black space with stars"}
+          "beach": "sand z=0, the sea starts at y=6 behind", "land": "green meadow, z=0", "studio": "plain bright colour backdrop, floor z=0; give col", "space": "black space with stars"}
 MVS = ("bob", "swim", "sway", "spin", "roll", "shake", "drift", "none")
 FX = ("dust", "splash", "bubbles", "smoke", "steam", "sparks", "debris", "ice_chips", "foam", "ink")
 EASES = ("smooth", "linear", "fall", "out", "snap")
@@ -74,7 +74,7 @@ WHAT MAKES IT GOOD
 - Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (fill 1.3+ or part). 2-4 places, bright ones for most shots.
 - Do not let things pass through each other: keep their sizes in mind and leave a gap. Nothing stands between the camera (negative y) and the hero.
 - When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
-- No people with faces, no text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins).
+- People only as the toy figures from THINGS (person, scientist, worker, baby), small in the scene, never the hero in close-up. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins).
 """
 
 EXAMPLE = """EXAMPLE ("A ship's anchor just ripped through the cable that carries your internet." / "The cable is as thin as a garden hose." / "A robot dives down and pulls up the broken end.")
@@ -238,7 +238,9 @@ def compile_film(film, pl, cuts, total):
         if sh.get("place") not in PLACES:
             say(f"unknown place '{sh.get('place')}'")
         do, ids = [], set()
-        for it in sh["do"][:8]:
+        if len(sh["do"]) > 20:
+            say("more than 20 items: use n + gap for rows, 1-5 items are enough")
+        for it in sh["do"][:20]:
             if not isinstance(it, dict):
                 say("an item is not an object")
                 continue
@@ -318,7 +320,7 @@ def compile_film(film, pl, cuts, total):
     if errs:
         return None, errs, new
     own = saved()
-    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
+    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat", "draft") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
     return {"fps": FPS, "samples": SAMPLES, "total": total, "shots": shots, "things": things}, [], {k: v for k, v in new.items() if k in used}
 
 
@@ -376,7 +378,8 @@ The words the voice says during each shot:
 
 {SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
 Simple shapes and toy-like materials are the style, that is fine. Only real problems a viewer would notice.
-Reply JSON: {"bad":[{"shot":n,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""
+serious = true when a viewer would not understand the shot or would laugh at it (hero missing, empty picture, wrong thing, broken object); false for something that could just be nicer.
+Reply JSON: {"bad":[{"shot":n,"serious":true,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""
 
 
 def _look(s, pl, first, sheet, ask):
@@ -387,7 +390,7 @@ def _look(s, pl, first, sheet, ask):
     r = ask(txt, "kino3d-review", kino.REVIEW_SYSTEM, str(sheet))
     if not isinstance(r, dict):   # bez kontroly obrazu sa 3D video nevydá
         raise RuntimeError("3D: kontrola obrazu nedala výsledok")
-    return {int(b["shot"]): str(b.get("why", ""))[:300] for b in (r.get("bad") or [])[:5] if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(pl)}
+    return {int(b["shot"]): (str(b.get("why", ""))[:300], b.get("serious") is not False) for b in (r.get("bad") or [])[:5] if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(pl)}
 
 
 def film_for(s, pl, words, total, channel=""):
@@ -415,15 +418,20 @@ def film_for(s, pl, words, total, channel=""):
         if errs:
             print("kino3d: ani oprava nesedí:", "; ".join(errs)[:300])
             return None
-    ugly = set()
+    ugly, best = set(), None
     for round_ in range(3):   # náhľady -> oprava -> náhľady -> oprava -> posledná kontrola rozhodne
         d = _folder(s["id"], f3)
         why = geometry(d)
         first, sheet, br = stills(d, f3)
-        for k, w in _look(s, pl, first, sheet, ask).items():
+        hard = set(why)
+        for k, (w, bad) in _look(s, pl, first, sheet, ask).items():
+            hard |= {k} if bad else set()
             why[k] = (why[k] + "; " if k in why else "") + w
             ugly |= {it.get("t") for it in f3["shots"][k - 1]["do"]}
-        if not why or round_ == 2 or round_ and 1 not in why and len(why) == 1:   # drobnosť v jednom zábere už ďalšiu opravu nestojí
+        rank = (1 in hard, len(hard), len(why))
+        if best is None or rank < best[0]:   # oprava môže záber aj zhoršiť: platí najlepšia verzia
+            best = (rank, f3, new, why)
+        if not hard or round_ == 2:   # drobnosti ďalšiu opravu nestoja
             break
         print(f"kino3d: scenár {s['id']}, meniam zábery", why)
         fix = ask(p + "\n\nYOUR PREVIOUS ANSWER\n" + json.dumps(film, ensure_ascii=False) + "\n\nThe rendered frames were checked. Change ONLY these shots:\n"
@@ -444,7 +452,8 @@ def film_for(s, pl, words, total, channel=""):
             print("kino3d: oprava záberov nesedí:", "; ".join(errs)[:300])
             break
         film, f3, new = f2, c, nw
-    if 1 in why or len(why) > max(1, n // 4):   # zlý prvý záber alebo veľa zlých záberov ani po oprave: radšej kreslené video
+    (first_bad, hards, _), f3, new, why = best
+    if first_bad or hards > max(1, n // 4):   # zlý prvý záber alebo veľa zlých záberov ani po oprave: radšej kreslené video
         print(f"kino3d: scenár {s['id']} neprešiel kontrolou:", why)
         return None
     keep({k: v for k, v in new.items() if k not in ugly}, s["id"])

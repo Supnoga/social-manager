@@ -57,7 +57,7 @@ def flow(monkeypatch, answers, geo, look):
     monkeypatch.setattr(ai, "ask", ask)
     monkeypatch.setattr(k3, "geometry", lambda d: dict(geo.pop(0)))
     monkeypatch.setattr(k3, "stills", lambda d, f: ("a", "b", {}))
-    monkeypatch.setattr(k3, "_look", lambda *a: dict(look.pop(0)))
+    monkeypatch.setattr(k3, "_look", lambda *a: {k: v if isinstance(v, tuple) else (v, True) for k, v in look.pop(0).items()})
     s = {"id": 7, "title": "x", "idea_id": 0}
     return k3.film_for(s, PL, W, 4, "Ocean Xplained"), asked
 
@@ -80,6 +80,17 @@ def test_one_broken_repair_does_not_lose_the_others(monkeypatch):
     fix = {"shots": {"1": dict(good, do=[{"t": "unicorn", "id": "a"}]), "2": good}}
     f3, _ = flow(monkeypatch, [FILM, fix], [{}, {}], [{1: "x", 2: "y"}, {}])
     assert f3["shots"][1]["cam"]["on"] == ["a"] and f3["shots"][0]["do"][0]["t"] == "anchor" and len(f3["shots"][0]["do"]) == 2
+
+
+def test_worse_repair_is_not_used_and_small_things_cost_nothing(monkeypatch):
+    fix = {"shots": {"2": dict(FILM["shots"][1], do=[{"t": "crab", "id": "c", "mv": "bob"}])}}
+    f3, _ = flow(monkeypatch, [FILM, fix, fix], [{}, {1: "off"}, {1: "off"}], [{2: "x"}, {2: "x"}, {2: "x"}])
+    assert f3["shots"][1]["do"][0]["t"] == "tin_can"
+
+
+def test_small_remarks_do_not_cost_a_repair(monkeypatch):
+    f3, asked = flow(monkeypatch, [FILM], [{}], [{2: ("could be nicer", False)}])
+    assert f3 and asked == ["kino3d"]
 
 
 def test_video_that_stays_bad_is_given_up(monkeypatch):
