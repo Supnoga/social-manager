@@ -6,6 +6,7 @@ Chromium si appka stiahne sama na pozadí (raz, cca 150 MB). Kým nie je, videá
 """
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,7 @@ CACHE = db.MEDIA_DIR / "anim"
 CACHE.mkdir(parents=True, exist_ok=True)
 TYPES = ("counter", "bars", "list", "compare", "kinetic", "board")
 STATE = {"installing": False, "error": ""}
+OWN_BROWSERS = db.DATA_DIR / "ms-playwright"   # názov nemeniť: podľa neho sa po páde upratujú zaseknuté prehliadače
 
 BASE_CSS = """
 *{margin:0;padding:0;box-sizing:border-box}
@@ -93,35 +95,48 @@ def available():
     return True
 
 
+def _has_browser(root):
+    """Je v priečinku celý stiahnutý prehliadač (nie zvyšok po upratovaní macOS)?"""
+    try:
+        return any((p / "INSTALLATION_COMPLETE").exists() for p in Path(root).glob("chromium_headless_shell-*"))
+    except OSError:
+        return False
+
+
+def _use_own_browser():
+    """Prehliadač v dátach appky: priečinok Caches macOS pri plnom disku vymaže (24. a 28.12.2026 tak zmizol)."""
+    if not os.environ.get("PLAYWRIGHT_BROWSERS_PATH") and _has_browser(OWN_BROWSERS):
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(OWN_BROWSERS)
+
+
 def _chromium_present():
-    """Je stiahnutý Chromium od Playwrightu? (priečinok prehliadačov; neznámy = verí sa značke)"""
-    import os
+    """Je stiahnutý Chromium, ktorý Playwright spustí?"""
+    if os.environ.get("SM_CHROMIUM"):
+        return Path(os.environ["SM_CHROMIUM"]).exists()
+    _use_own_browser()
     env = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
-    roots = [Path(env)] if env and env != "0" else [Path.home() / "Library/Caches/ms-playwright", Path.home() / ".cache/ms-playwright",
-                                                     Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"]
-    seen = False
-    for r in roots:
-        if r.is_dir():
-            seen = True
-            if any(p.name.startswith(("chromium-", "chromium_headless_shell-")) for p in r.iterdir()):
-                return True
-    return not seen
+    roots = [env] if env else [Path.home() / "Library/Caches/ms-playwright", Path.home() / ".cache/ms-playwright",
+                               Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"]
+    return any(_has_browser(r) for r in roots)
 
 
 def ensure_installed():
-    """Na pozadí raz stiahne Chromium (zadarmo). Nič nezdržuje."""
-    if available() or STATE["installing"]:
+    """Na pozadí raz stiahne Chromium (zadarmo) do dát appky. Nič nezdržuje, dovtedy sa používa doterajší."""
+    custom = os.environ.get("SM_CHROMIUM") or os.environ.get("PLAYWRIGHT_BROWSERS_PATH") not in (None, "", str(OWN_BROWSERS))
+    if STATE["installing"] or (available() and (custom or _has_browser(OWN_BROWSERS))):
         return
+    STATE["installing"] = True
 
     def go():
-        STATE["installing"] = True
         try:
             py = sys.executable
             subprocess.run([py, "-m", "pip", "install", "-q", "playwright>=1.45"], capture_output=True,
                            stdin=subprocess.DEVNULL, start_new_session=True, timeout=900)
-            r = subprocess.run([py, "-m", "playwright", "install", "chromium"], capture_output=True, text=True,
+            env = dict(os.environ) if custom else {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(OWN_BROWSERS)}
+            r = subprocess.run([py, "-m", "playwright", "install", "chromium"], capture_output=True, text=True, env=env,
                                stdin=subprocess.DEVNULL, start_new_session=True, timeout=1800)
             if r.returncode == 0:
+                _use_own_browser()
                 (db.DATA_DIR / ".chromium_ok").write_text("ok")
                 STATE["error"] = ""
             else:
