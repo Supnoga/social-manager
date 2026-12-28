@@ -13,7 +13,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Body
 
-from . import db, formats
+from . import anim, db, formats
 
 router = APIRouter()
 STATE = {"running": False, "log": [], "done": 0, "fail": 0, "step": "", "last": "",
@@ -144,6 +144,10 @@ def run():
         return
     todo = _todo()
     if not todo:
+        return
+    if not anim.available():   # 28.12.: bez prehliadača by sa nápady len zahodili ako nevydarené
+        anim.ensure_installed()
+        STATE["step"] = "Chýba prehliadač na skladanie videí, doinštalovávam ho"
         return
     STATE.update(running=True, done=0, fail=0)
     try:

@@ -3,7 +3,7 @@
 Čo dnes funguje (overené 2026-11):
 - TikTok: prvý riadok = háčik, kľúčové slová v texte (TikTok hľadá podľa textu), otázka do komentárov, 3-5 hashtagov.
 - Instagram Reels: prvých ~125 znakov pred „viac“ musí niesť háčik aj kľúčové slovo, výzva uložiť/poslať ďalej, max 5 hashtagov.
-- YouTube popis (vzor): 1. veta s hľadaným výrazom, kapitoly pri dlhom videu, otázka, odkaz na odber, 3 hashtagy; pri Shorts z dlhého videa hore odkaz na celé video.
+- YouTube popis (vzor): 1. veta s hľadaným výrazom, kapitoly pri dlhom videu, otázka, 5 hashtagov k téme videa. Bez odkazov (Oliver 28.12.).
 - YouTube Shorts: názov krátky (prvých ~50 znakov vidno), kľúčové slovo na začiatku; prvé 3 hashtagy z popisu sa ukážu nad názvom.
 - Facebook Reels: krátko (1-2 vety), otázka, 0-3 hashtagy.
 - LinkedIn: háčik do ~140 znakov (potom „viac“), krátke odseky, vecný tón, otázka na konci, 3 hashtagy, bez emoji.
@@ -23,7 +23,7 @@ RULES = {
     "instagram": {"hook": 125, "max": 2200, "tags": 5, "question": True, "save": True},
     "facebook":  {"hook": 125, "max": 2000, "tags": 3, "question": True, "save": False},
     "linkedin":  {"hook": 140, "max": 3000, "tags": 3, "question": True, "save": False},
-    "youtube":   {"hook": 100, "max": 4900, "tags": 3, "question": True, "save": False},
+    "youtube":   {"hook": 100, "max": 4900, "tags": 5, "question": True, "save": False},
 }
 GENERIC = {"fyp", "foryou", "foryoupage", "viral", "trending", "explore", "fy", "reels", "tiktok", "shorts",
            "reelsinstagram", "instagood", "follow", "like", "likeforlikes", "xyzbca"}
@@ -270,10 +270,6 @@ def _relevant(tag, hay):
     return len(words) > 1 and sum(_norm(w) in hay for w in words) >= (len(words) + 1) // 2
 
 
-SUB = {"en": "Subscribe for more", "sk": "Odoberaj kanál", "cs": "Odebírej kanál", "de": "Kanal abonnieren", "fr": "Abonne-toi",
-       "es": "Suscríbete", "it": "Iscriviti", "pl": "Subskrybuj", "pt": "Subscreve", "nl": "Abonneer"}
-
-
 def _fmt_t(t):
     t = int(t)
     return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
@@ -309,13 +305,19 @@ def chapters(video):
         return ""
 
 
-def _sub_line(video, account, lang):
-    """Riadok s odkazom na odber kanála (YouTube)."""
-    a = account or db.one("SELECT * FROM accounts WHERE platform='youtube' AND project_id=? ORDER BY (lang=?) DESC, id LIMIT 1",
-                          (video.get("project_id") or 0, lang))
-    if not a or not a.get("external_id") or lang not in SUB:
-        return ""
-    return f"{SUB[lang]}: https://www.youtube.com/channel/{a['external_id']}?sub_confirmation=1"
+_URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
+
+
+def no_links(text):
+    """Popis na YouTube bez odkazov (Oliver 28.12.2026): riadok, z ktorého po odkaze ostane len „Web:“ alebo nič, vypadne celý."""
+    out = []
+    for line in (text or "").split("\n"):
+        if _URL.search(line):
+            line = re.sub(r"[ \t]{2,}", " ", _URL.sub("", line)).strip()
+            if not re.search(r"\w", line) or line.endswith((":", "→", "👉")):
+                continue
+        out.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
 def _country_of(account, lang):
@@ -370,17 +372,14 @@ def build(video, platform, account=None):
     title = None
     if platform == "youtube":
         title = _cut(re.sub(r"[<>]", "", k["title"] or hook or "Video"), 100)
-        desc = k["desc"] or "\n\n".join(x for x in (hook, body) if x)
-        # vzor popisu: čo sa divák dozvie, kapitoly (dlhé video), otázka, odber kanála, hľadané výrazy, 3 hashtagy
-        # recept 6.12.: bez riadku hľadaných fráz (pôsobí ako spam); Short = 1-2 vety + 3 hashtagy, dlhé = popis, kapitoly, otázka, odber
+        desc = no_links(k["desc"]) or "\n\n".join(x for x in (hook, body) if x)
+        # recept 6.12.: bez riadku hľadaných fráz (pôsobí ako spam); Short = 1-2 vety + hashtagy, dlhé = popis, kapitoly, otázka, hashtagy
         parts = [desc]
         ch = chapters(video)
         if ch:
             parts.append(ch)
-        if ch or _is_long(video):
-            if q and q not in desc:
-                parts.append(q)
-            parts.append(_sub_line(video, account, lang))
+        if (ch or _is_long(video)) and q and q not in desc:
+            parts.append(q)
         parts.append(" ".join(tags))
         text = "\n\n".join(p for p in parts if p)
     else:

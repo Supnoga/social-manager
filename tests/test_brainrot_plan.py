@@ -105,6 +105,7 @@ def test_update_waits_for_brainrot(base, monkeypatch):
         main._drain(True)   # aktualizácia príde počas prvého videa
         return 1
     monkeypatch.setattr(brainrot, "make_one", make_one)
+    monkeypatch.setattr(brainrot.anim, "available", lambda: True)
     monkeypatch.setattr(brainrot, "_todo", lambda: [({"id": i, "name": "X"}, None, None, None) for i in (1, 2, 3)])
     try:
         brainrot.run()

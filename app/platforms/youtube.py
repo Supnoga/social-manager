@@ -257,27 +257,6 @@ def access_token(account):
     return t["access_token"]
 
 
-FULL = {"en": "Watch the full video", "sk": "Celé video", "cs": "Celé video", "de": "Das ganze Video", "fr": "La vidéo complète",
-        "es": "El video completo", "it": "Il video completo", "pl": "Cały film", "pt": "O vídeo completo", "nl": "De volledige video"}
-
-
-def full_video_line(video, account):
-    """Short vyrobený z dlhého videa: prvý riadok popisu bol odkaz na celé video. Recept 6.12.: v Shorts je neklikateľný
-    a „Watch the full video“ sa nepoužíva -> vypnuté (nastavenie short_full_link = true ho vráti)."""
-    if not db.get_setting("short_full_link", False):
-        return ""
-    try:
-        r = db.one("""SELECT COALESCE(NULLIF(p.external_id,''), p.stash_id) external_id FROM scripts s JOIN ideas i ON i.id=s.idea_id JOIN scripts ps ON ps.idea_id=i.parent_id
-                      JOIN videos pv ON pv.script_id=ps.id JOIN posts p ON p.video_id=pv.id
-                      WHERE s.id=? AND i.parent_id>0 AND p.account_id=? AND (p.external_id!='' OR COALESCE(p.stash_id,'')!='') ORDER BY p.id DESC LIMIT 1""",
-                   (video.get("script_id") or 0, account["id"]))
-    except Exception:
-        r = None
-    if not r:
-        return ""
-    return f"{FULL.get(video.get('lang') or 'en', '▶')}: https://youtu.be/{r['external_id']}\n\n"
-
-
 def category(video):
     """Kategória videa na YouTube. Vysvetľujúce videá patria do Vzdelávania (27), nie do predvolených Ľudí a blogov (22).
     Dá sa zmeniť nastavením yt_category = {"<id projektu>": "28"}."""
@@ -396,7 +375,7 @@ def upload(account, video, privacy="public", publish_at=None):
     title, desc = text_for(video, "youtube", account)
     from .. import captions
     tags = captions.build(video, "youtube", account)["tags"][:15]
-    desc = (full_video_line(video, account) + desc)[:4900]
+    desc = desc[:4900]
     status = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
     if publish_at:
         status["privacyStatus"] = "private"
@@ -626,34 +605,12 @@ def thumb_blocked(account, hours=24):
 
 
 def add_related(account, video_id, text):
-    """Pridá riadok s odkazom na podobné video na koniec popisu a ten istý odkaz ako komentár kanála (pripnúť sa cez API nedá)."""
-    if not text or not spare_ok(account, U_UPDATE + U_COMMENT + 1):  # vec navyše: len z jednotiek, ktoré nepotrebujú videá
+    """Odkaz na podobné video ako komentár kanála (pripnúť sa cez API nedá). Do popisu nejde: popisy sú bez odkazov (Oliver 28.12.2026)."""
+    if not text or not spare_ok(account, U_COMMENT):  # vec navyše: len z jednotiek, ktoré nepotrebujú videá
         return
-    tok = access_token(account)
-    h = {"Authorization": f"Bearer {tok}"}
+    h = {"Authorization": f"Bearer {access_token(account)}"}
+    count_units(account, U_COMMENT)
     with client(timeout=60) as c:
-        count_units(account, 1)
-        r = check(c.get("https://www.googleapis.com/youtube/v3/videos", params={"part": "snippet", "id": video_id}, headers=h),
-                  "YouTube video")
-        items = r.json().get("items") or []
-        if not items:
-            return
-        sn = items[0]["snippet"]
-        desc = sn.get("description") or ""
-        link = text.split()[-1].replace("https://youtu.be/", "")
-        if text in desc:
-            return
-        if link and link in desc:  # Short už má odkaz na celé video v popise: pridá len komentár
-            count_units(account, U_COMMENT)
-            c.post("https://www.googleapis.com/youtube/v3/commentThreads", params={"part": "snippet"}, headers=h,
-                   json={"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text}}}})
-            return
-        sn["description"] = (desc.rstrip() + "\n\n" + text)[:4900]
-        body = {"id": video_id, "snippet": {k: sn[k] for k in ("title", "description", "tags", "categoryId",
-                                                               "defaultLanguage", "defaultAudioLanguage") if k in sn}}
-        check(c.put("https://www.googleapis.com/youtube/v3/videos", params={"part": "snippet"}, headers=h, json=body),
-              "YouTube popis")
-        count_units(account, U_UPDATE + U_COMMENT)
         c.post("https://www.googleapis.com/youtube/v3/commentThreads", params={"part": "snippet"}, headers=h,
                json={"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text}}}})
 

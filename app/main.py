@@ -2589,7 +2589,7 @@ TEASERS_PER_LONG = 3
 
 def _kd_teaser(pid, aid, used):
     """Krátke ako návnada na dlhé video (Oliver 4.12.): kúsok z najnovšieho dlhého kino videa, ktoré je na tomto kanáli
-    (zverejnené alebo naplánované). Popis krátkeho potom dostane odkaz na celé video (youtube.full_video_line). 0 = nie je z čoho."""
+    (zverejnené alebo naplánované). 0 = nie je z čoho."""
     try:
         lg = db.one("""SELECT i.id FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id JOIN posts p ON p.video_id=v.id
                        WHERE i.project_id=? AND i.format='long' AND p.account_id=? AND p.status NOT IN ('failed','cancelled','hold')
