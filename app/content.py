@@ -215,13 +215,22 @@ WRITING = (
 
 
 # ---------- 3. SCENÁRE (dávkovo viac nápadov naraz) ----------
+def _source_text(idea):
+    """Overený zdroj nápadu z kolobehu (idealoop): scenár má stáť na ňom, nie na pamäti AI."""
+    try:
+        t = json.loads(idea.get("source_ref") or "{}").get("source") or "" if idea.get("source") == "loop" else ""
+    except Exception:
+        t = ""
+    return f" | CHECKED SOURCE, keep to these facts and numbers, never contradict them: {t}" if t else ""
+
+
 def scripts_prompt(params):
     ideas = [db.one("SELECT * FROM ideas WHERE id=?", (i,)) for i in params["idea_ids"]]
     ideas = [i for i in ideas if i]
     p = _project(ideas[0]["project_id"])
     from . import explainer, inspire
     items = "\n".join(f'- id {i["id"]} [{i["format"]}]: {i["title"]} | hook: {i["hook"]} | angle: {i["angle"]}'
-                      + (f' | first picture: {i["first_frame"]}' if i.get("first_frame") else "")
+                      + (f' | first picture: {i["first_frame"]}' if i.get("first_frame") else "") + _source_text(i)
                       + (f' | format: {inspire.FMT[i["template"]][2]}' if i.get("template") in inspire.FMT else "") for i in ideas)
     return f"""{_ctx(p)}
 Write production-ready video scripts for these ideas:
@@ -368,12 +377,19 @@ def teasers_prompt(params):
         gw = stats.group_winners(p["id"], 6)
     except Exception:
         gw = ""
-    return f"""{_ctx(p)}
-Below is the script of our long YouTube video "{src['title']}". Write {n} Shorts that make people want to watch that full video.{avoid}
-STEP 1: list {max(8, n + 5)} different candidate ideas from the long video in "candidates" (max 14 words each) and test each one.
+    picks = params.get("picks") or []
+    cand = "" if picks else '"candidates":[{"idea":"","test":[1,1,0,1]}],'
+    if picks:   # 28.12.2026: nápady už vybral niekto druhý naslepo (idealoop), tu sa len píšu
+        steps = ("Write the scripts for exactly these chosen ideas, in this order (keep the idea, you may polish the title):\n"
+                 + "\n".join(f'{k + 1}. {x["title"]} - {x["claim"]}' + (f' (checked fact you may use: {x["fact"]})' if x.get("fact") else "") for k, x in enumerate(picks)))
+    else:
+        steps = f"""STEP 1: list {max(8, n + 5)} different candidate ideas from the long video in "candidates" (max 14 words each) and test each one.
 {IDEA_TEST}
 {('Shorts where our viewers stayed (title, views): ' + gw) if gw else ''}
-STEP 2: write full scripts only for the {n} candidates with the most points (tie: the more famous thing wins). When a candidate is abstract, retell it through the best-known physical thing it touches, but only with facts from the long video.
+STEP 2: write full scripts only for the {n} candidates with the most points (tie: the more famous thing wins). When a candidate is abstract, retell it through the best-known physical thing it touches, but only with facts from the long video."""
+    return f"""{_ctx(p)}
+Below is the script of our long YouTube video "{src['title']}". Write {n} Shorts that make people want to watch that full video.{avoid}
+{steps}
 Each Short takes ONE different small part of the long video (one surprising fact, one mistake, one "how it works" moment) and tells it on its own.
 Rules for each Short: 60-75 spoken words (20-26 s). First sentence: 9-12 words, a finished fact about the physical thing (verb in the first 4 words, no question, no superlative), different opening style in each Short; the first scene shows that thing big and moving right away (never a title card or big text). Sentence 2 = the most surprising fact with a number (not starting with "But").
 The Short must fully pay off its own small question. The last sentence starts after 85 % of the Short and closes the situation of the first sentence as a complete sentence; nothing after it.
@@ -382,7 +398,7 @@ No goodbye, no subscribe line, never read the long video's title aloud.
 Never stop mid-sentence, never promise something the long video does not contain, never repeat the same closing words in two Shorts.
 Same style as the long video: simple everyday words, warm storyteller, numbers as digits, no emojis or symbols in voiceover.
 {WRITING}
-Return JSON: {{"candidates":[{{"idea":"","test":[1,1,0,1]}}],"scripts":[{{"title":"Shorts title, 40-60 characters, 'Thing: claim with number', no you/your","test":[1,1,1,1],{FIRST_FRAME},"hook":"first sentence, names the thing from first_frame","voiceover":"full spoken text",
+Return JSON: {{{cand}"scripts":[{{"title":"Shorts title, 40-60 characters, 'Thing: claim with number', no you/your","test":[1,1,1,1],{FIRST_FRAME},"hook":"first sentence, names the thing from first_frame","voiceover":"full spoken text",
 "scenes":[{{"visual":"what to show","onscreen":"short headline (max 6 words)","q":"2-5 English words","fox":"mascot reaction in this scene, one of surprised|thinking|worried|happy|no|point or empty (4-6 scenes per Short, first scene always has one)","anim":{{}}}}] (5-7 scenes of about 10 spoken words each in voiceover order, never one picture longer than 4 s; EVERY scene gets {explainer.spec(p)}),
 "description":"1-2 sentences incl. main search keyword, never 'watch the full video'","caption":"hook line max 90 chars, no hashtags",
 "post":{{"body":"1 sentence of value","question":"one easy A-or-B question, no link","save":"reason to save, max 60 chars","keywords":["2-4 search phrases"]}},
@@ -425,18 +441,20 @@ def teasers_apply(params, data):
     p = _project(idea["project_id"])
     ids = []
     seen = _teaser_titles(idea)
-    for s in data.get("scripts", [])[:int(params.get("count") or 3)]:
+    picks = params.get("picks") or []
+    for k, s in enumerate(data.get("scripts", [])[:int(params.get("count") or 3)]):
         if not (s.get("voiceover") or "").strip():
             continue
         if title_seen(s.get("title", ""), seen):   # 12.12.2026: zdvojené návnady s rovnakým názvom
             continue
         seen.append(s.get("title", ""))
         sc = test_score(s.get("test"))
-        iid = db.run("""INSERT INTO ideas(project_id,title,hook,angle,pillar,format,why,score,status,source,parent_id,first_frame)
-                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+        ref = json.dumps({"loop": 1, "twist": picks[k]["twist"], "kind": "teaser"}) if k < len(picks) else ""
+        iid = db.run("""INSERT INTO ideas(project_id,title,hook,angle,pillar,format,why,score,status,source,parent_id,first_frame,source_ref)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                      (p["id"], s.get("title", "")[:120] or idea["title"], s.get("hook", ""), "Short from the long video: " + idea["title"],
                       idea.get("pillar") or "", "short", "", (idea.get("score") or 0) if sc is None else sc, "scripted", "teaser", idea["id"],
-                      str(s.get("first_frame") or "")[:400]))
+                      str(s.get("first_frame") or "")[:400], ref))
         db.run("""INSERT INTO scripts(project_id,idea_id,lang,is_source,title,voiceover,scenes,description,hashtags,caption,post)
                   VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                (p["id"], iid, p["source_lang"], 1, s.get("title", ""), s.get("voiceover", ""),
@@ -687,8 +705,26 @@ def _all_long(ids):
     return bool(rows) and all(r["f"] == "long" for r in rows)
 
 
+def _teaser_picks(params):
+    """Kolobeh nápadov: 3 krátke k dlhému videu vyberá naslepo iné volanie AI. Pri chybe ide všetko po starom."""
+    from . import idealoop
+    try:
+        idea = db.one("SELECT * FROM ideas WHERE id=?", (params["idea_id"],))
+        if not idea or not idealoop.active(idea["project_id"]):
+            return []
+        src = db.one("SELECT * FROM scripts WHERE idea_id=? AND is_source=1", (idea["id"],))
+        return idealoop.teaser_picks(idea, src, _project(idea["project_id"]), int(params.get("count") or 3), _teaser_titles(idea)[-40:])
+    except ai.NeedManual:
+        return []
+    except Exception as e:
+        print("kolobeh nápadov, krátke z dlhého:", e)
+        return []
+
+
 def run_task(name, params):
     prompt_fn, apply_fn, kind = TASKS[name]
+    if name == "teasers" and "picks" not in params:
+        params = dict(params, picks=_teaser_picks(params))
     prompt = prompt_fn(params)
     if name == "scripts" and _all_long(params.get("idea_ids") or []):
         kind = "premium"  # dlhé video: lepší model, bežné Shorts a nápady ostávajú na lacnejšom

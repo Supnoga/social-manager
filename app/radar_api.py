@@ -5,7 +5,7 @@ import threading
 
 from fastapi import APIRouter, Body, HTTPException
 
-from . import ai, content, db, planner, radar, stats
+from . import ai, content, db, idealoop, planner, radar, stats
 
 router = APIRouter()
 
@@ -128,6 +128,30 @@ def yt_key(data: dict = Body(...)):
         db.set_setting("yt_api_key", old)
         raise HTTPException(400, f"Kľúč nefunguje: {e}")
     return {"ok": True}
+
+
+# ---------- Kolobeh nápadov ----------
+@router.get("/api/idea-loop")
+def loop_status():
+    return idealoop.status()
+
+
+@router.post("/api/idea-loop/collect")
+def loop_collect():
+    threading.Thread(target=radar.run_job, args=("facts",), daemon=True).start()
+    return {"ok": True}
+
+
+@router.post("/api/idea-loop/test/{pid}")
+def loop_test(pid: int, data: dict = Body(default={})):
+    """Skúška jedného kola: ukáže, čo by prešlo, ale do výroby nič neuloží."""
+    return idealoop.round_(pid, "long" if data.get("format") == "long" else "short", save=False)
+
+
+@router.post("/api/idea-loop/backtest")
+def loop_backtest(data: dict = Body(default={})):
+    m = data.get("model")
+    return {"runs": idealoop.backtest(min(60, int(data.get("n") or 40)), m if m in ("haiku", "sonnet", "opus") else "haiku", int(data.get("rounds") or 1))}
 
 
 # ---------- Výsledky a opakovanie úspešných ----------

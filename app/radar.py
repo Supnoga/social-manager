@@ -595,6 +595,7 @@ JOBS = {"gtrends": (2, job_gtrends), "news": (3, job_news), "wiki": (24, job_wik
         "acct_stats": (3, lambda: __import__("app.insights", fromlist=["job"]).job()),
         "yt_feed": (1, lambda: __import__("app.insights", fromlist=["rss_job"]).rss_job()),
         "weather": (24, lambda: __import__("app.weather", fromlist=["job"]).job()),
+        "facts": (24, lambda: __import__("app.idealoop", fromlist=["collect"]).collect()),   # skutočné fakty pre kolobeh nápadov (bez AI)
         "questions": (168, lambda: __import__("app.inspire", fromlist=["job_questions"]).job_questions())}
 
 
