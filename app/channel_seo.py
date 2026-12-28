@@ -65,11 +65,13 @@ def keyword_string(account):
 def fill(ch, account):
     """Doplní do nastavení kanála slová, jazyk, krajinu a popis. Vráti True, ak sa niečo zmenilo.
     Jazyk treba poslať vždy: bez neho YouTube pri zápise sám nastaví angličtinu (28.12.2026 na N2N s.r.o.).
-    Krajina = kde autor sídli; popis a krajina sa dopĺňajú len tam, kde chýbajú."""
+    Krajina = kde autor sídli; popis a krajina sa dopĺňajú len tam, kde chýbajú. Krajina je na kanáli verejná
+    a N2N sa v zahraničí predstavuje ako európsky výrobca, preto na zahraničných N2N kanáloch ostáva prázdna."""
     before = dict(ch)
     ch["keywords"] = keyword_string(account)
     ch["defaultLanguage"] = (account.get("lang") or "en").strip().lower()
-    ch["country"] = ch.get("country") or "SK"
+    if not ch.get("country") and not (account["name"].strip().startswith("N2N") and ch["defaultLanguage"] != "sk"):
+        ch["country"] = "SK"
     if not (ch.get("description") or "").strip():
         ch["description"] = for_account(account)["about"]
     return ch != before
