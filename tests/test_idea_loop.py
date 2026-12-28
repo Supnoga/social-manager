@@ -77,14 +77,14 @@ def test_facts_go_to_the_right_channel_and_do_not_repeat():
 def test_round_keeps_only_a_few_checked_ideas(monkeypatch):
     pid = project()
     facts()
-    for i in range(11):   # 8 najlepších ide do zadania ako vzor, na skúšku sudcu ostanú iné
+    for i in range(12):   # 8 najlepších ide do zadania ako vzor, na skúšku sudcu ostanú iné
         video(pid, f"Good {i}", 3000 + i, 55)
         video(pid, f"Bad {i}", 100, 12)
     calls = []
     monkeypatch.setattr(ai, "ask", fake_ai(calls))
     monkeypatch.setattr(il, "article", lambda t, c, chars=1500: "Long enough source text about the famous thing that supports the claim fully.")
     dry = il.round_(pid, "long", save=False)
-    assert dry["made"] == [] and len(dry["picked"]) == 2 and dry["candidates"] == 12 and dry["judge"]["anchors"] == "4/4"
+    assert dry["made"] == [] and len(dry["picked"]) == 2 and dry["candidates"] == 12 and dry["judge"]["anchors"] == "16/16"
     r = il.round_(pid, "long")
     rows = db.q("SELECT * FROM ideas WHERE source='loop'")
     assert len(rows) == len(r["made"]) == 2 and {x["status"] for x in rows} == {"approved"} and rows[0]["format"] == "long"

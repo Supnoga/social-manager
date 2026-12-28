@@ -407,23 +407,23 @@ Return JSON: {{"test":{{"1":[1,0,1,1]}},"order":[5,1]}}"""
 
 
 def anchors(exclude=()):
-    """Štyri naše staré videá so známym výsledkom (2 dobré, 2 zlé), aby sa dalo overiť, či výber naslepo vie rozoznať dobré od zlého."""
+    """Naše staré videá so známym výsledkom (najviac 4 dobré a 4 zlé), aby sa dalo overiť, či výber naslepo vie rozoznať dobré od zlého."""
     rows = [r for r in _own(60) if r["title"] not in exclude]
     good = [r for r in rows if r["stayed"] >= 48 and r["views"] >= 1500]
     bad = [r for r in rows if r["stayed"] <= 22 and r["views"] <= 300]
     if len(good) < 2 or len(bad) < 2:
         return [], []
     f = lambda r: f'{r["title"]}. {(r["hook"] or "")[:140]}'.strip()
-    return [f(r) for r in random.sample(good, 2)], [f(r) for r in random.sample(bad, 2)]
+    return [f(r) for r in random.sample(good, min(4, len(good)))], [f(r) for r in random.sample(bad, min(4, len(bad)))]
 
 
 def judge(texts, keep, exclude=()):
     """Vráti poradie [index] nápadov, ktoré prešli, a správu o spoľahlivosti. Sudca nevie, ktoré nápady sú nové, ani čo si o nich myslel autor."""
-    good, bad = anchors(exclude)
-    pool = [("new", i, t) for i, t in enumerate(texts)] + [("good", 0, t) for t in good] + [("bad", 0, t) for t in bad]
     c, info = cfg(), {}
     # 28.12. merané na 3 × 40 našich videách: Sonnet spoznal dobré videá spoľahlivejšie než Haiku a stál rovnako (píše 4× menej)
     for model in [c["judge"] or "sonnet"] * 2:
+        good, bad = anchors(exclude)   # druhý pokus má iné staré videá, inak by zopakoval tú istú chybu
+        pool = [("new", i, t) for i, t in enumerate(texts)] + [("good", 0, t) for t in good] + [("bad", 0, t) for t in bad]
         random.shuffle(pool)
         d = ai.ask(judge_prompt([t for _, _, t in pool], keep + 2), "loop-judge", "cheap", use_cache=False, model=model)
         order = []
@@ -437,9 +437,9 @@ def judge(texts, keep, exclude=()):
         rank = {i: n for n, i in enumerate(order)}
         gi, bi = [i for i, x in enumerate(pool) if x[0] == "good"], [i for i, x in enumerate(pool) if x[0] == "bad"]
         right = sum(rank[g] < rank[b] for g in gi for b in bi)
-        info = {"ok": not gi or right >= 3, "anchors": f"{right}/{len(gi) * len(bi)}", "model": model}
+        info = {"ok": not gi or right >= .6 * len(gi) * len(bi), "anchors": f"{right}/{len(gi) * len(bi)}", "model": model}
         if info["ok"]:
-            floor = min([rank[b] for b in bi], default=len(pool))
+            floor = statistics.median([rank[b] for b in bi]) if bi else len(pool)
             passed = []
             for i in order:
                 kind, idx, _ = pool[i]
@@ -475,6 +475,10 @@ def article(title, claim, chars=2400):
     return " ".join(sents[i] for i in sorted(keep))
 
 
+def _verdict(x):
+    return str(x[-1] if isinstance(x, list) and x else x or "").strip().lower().startswith("ok")
+
+
 def verify(rows):
     """Tvrdenia, ktoré prešli výberom, sa porovnajú so zdrojom. Čo zdroj vyvracia alebo o čom mlčí, sa neurobí."""
     for r in rows:
@@ -487,11 +491,12 @@ def verify(rows):
     rows = [r for r in rows if len(r["src_text"]) > 60]
     if not rows:
         return []
-    d = ai.ask("Check each claim only against its source text. ok = the source supports the central fact (rounding, simpler words and a catchy tone are fine, and details the source leaves out are fine if they are commonly known); no = the source contradicts it or says nothing about the central fact.\n"
+    d = ai.ask("Check each claim against its source text. ok = the source supports the central fact (rounding, simpler words, a catchy tone and small commonly known details are fine). "
+               "no = the source contradicts the central fact or never mentions it.\n"
                + "\n".join(f'{i + 1}. CLAIM: {r["title"]} - {r["claim"]}\nSOURCE: {r["src_text"]}' for i, r in enumerate(rows))
-               + '\nReturn JSON: {"1":"ok|no"}', "loop-facts", "cheap")
+               + '\nFor each claim first copy the 3 to 10 source words that decide it (empty when there are none), then the verdict. Return JSON: {"1":["source words","ok|no"]}', "loop-facts", "cheap", model="sonnet")
     for i, r in enumerate(rows):
-        r["ok"] = str((d or {}).get(str(i + 1), "")).lower().startswith("ok")
+        r["ok"] = _verdict((d or {}).get(str(i + 1)))
     return [r for r in rows if r["ok"]]
 
 
