@@ -91,7 +91,8 @@ def verify_property():
 
 BASE_SCOPES = ("user.info.basic", "user.info.username", "video.upload", "video.publish")
 # čítanie čísel (pozretia videí, sledovatelia): v TikTok portáli schválené, overené 28.12.2026
-READ_SCOPES = ("user.info.stats", "video.list", "video.insights")
+# user.insights: /business/get/ vracia followers_count vždy aj po dňoch a bez tohto práva odmietne celú požiadavku
+READ_SCOPES = ("user.info.stats", "user.insights", "video.list", "video.insights")
 
 
 def scopes():
