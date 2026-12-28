@@ -1,20 +1,24 @@
-"""Kópie videí na Google Disk na pozretie (Oliver 21.12.2026).
+"""Hotové videá bývajú na Google Disku v plnej kvalite (Oliver 23.12.2026: „nech ich zverejňuje z disku“).
 
-Každé nové video naplánované na YouTube sa nahrá na Google Disk ako menšia verzia do mobilu, zoradené:
-Social Manager / <skupina: Xplained, N2N, Dupie, Crude Crew…> / <YYYY-MM-DD> / <Dlhé|Krátke> / "NN Kanál - názov.mp4".
-Na Macu sa nič trvalé neukladá: dočasná zmenšená kópia sa po nahratí zmaže a pôvodné video upratovanie zmaže,
-keď je bezpečne na YouTube (nightly.clean), no až po nahratí kópie na Disk.
+Každé hotové video sa nahrá na Google Disk bez zmenšenia, zoradené:
+Social Manager / <skupina: Xplained, N2N, Dupie, Crude Crew…> / <YYYY-MM-DD alebo Zásoba> / <Dlhé|Krátke> / "NN Kanál - názov.mp4".
+Keď Disk potvrdí rovnaký odtlačok súboru (md5), video sa z Macu zmaže. Pred zverejnením si ho fetch() z Disku stiahne späť
+na pôvodné miesto a znova overí. V Kontrole sa prehráva priamo z Disku (stream()).
+videos.removed ostáva 0, kým video nie je na YouTube: znamená „už netreba“, nie „nie je na Macu“.
 
 Prihlásenie: Google OAuth s rozsahom drive.file (appka vidí len súbory, ktoré sama vytvorila), cez prvý Google projekt
-z YouTube nastavení. Token je v nastavení gdrive_token, hotové videá v gdrive_done {video_id: file_id}.
+z YouTube nastavení. Token je v nastavení gdrive_token. gdrive_done {video_id: file_id} = súbor na Disku (staršie sú zmenšené
+kópie na pozretie), gdrive_full {video_id: {id, path, size, mtime, md5}} = overená plná kvalita, len tá smie nahradiť originál.
 """
+import hashlib
 import json
-import subprocess
+import os
+import shutil
 import threading
 import time
 import traceback
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import db
@@ -26,7 +30,6 @@ API = "https://www.googleapis.com/drive/v3/files"
 UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
 FOLDER = "application/vnd.google-apps.folder"
 ROOT_NAME = "Social Manager"
-TMP_DIR = db.DATA_DIR / "gdrive_tmp"
 
 STATE = {"running": False, "last": "", "uploaded": 0, "error": ""}
 _lock = threading.Lock()
@@ -151,35 +154,29 @@ def path_for(project_name, day, is_long):
 
 
 # ---------------- nahrávanie ----------------
-def _small(src, is_long):
-    """Menšia kópia do mobilu (krátke 720p, dlhé 540p). Vráti cestu alebo ''."""
-    from . import media
-    ff = media.ffmpeg()
-    if not ff or not Path(src).exists():
-        return ""
-    TMP_DIR.mkdir(parents=True, exist_ok=True)
-    out = TMP_DIR / (Path(src).stem + "_disk.mp4")
-    side = 540 if is_long else 720
-    try:
-        subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(src),
-                        "-vf", f"scale='if(gt(iw,ih),-2,{side})':'if(gt(iw,ih),{side},-2)'",
-                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-c:a", "aac", "-b:a", "80k",
-                        "-movflags", "+faststart", str(out)], check=True, timeout=3600)
-        return str(out)
-    except Exception as e:
-        STATE["error"] = f"zmenšenie: {e}"
-        out.unlink(missing_ok=True)
-        return ""
+def _md5(path):
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(4 * 1024 * 1024), b""):
+            h.update(b)
+    return h.hexdigest()
 
 
-def _upload(path, name, parent):
+def _upload(path, name, parent, fid=None):
+    """Nahrá súbor bez zmeny. fid = vymeniť obsah existujúceho súboru na Disku (odkaz aj miesto ostanú).
+    Vráti {id, md5Checksum, size} z Disku."""
     size = Path(path).stat().st_size
-    meta = {"name": name, "parents": [parent]}
+    head = {"X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}
+    q = {"uploadType": "resumable", "fields": "id,md5Checksum,size"}
     with client(timeout=600) as c:
-        r = check(c.post(UPLOAD, params={"uploadType": "resumable", "fields": "id"}, json=meta,
-                         headers={**_h(), "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}),
-                  "Google Disk nahratie")
-        loc = r.headers["Location"]
+        r = None
+        if fid:
+            r = c.patch(f"{UPLOAD}/{fid}", params=q, json={}, headers={**_h(), **head})
+            if r.status_code == 404:   # Oliver ho z Disku zmazal: nahrá sa nanovo
+                r = None
+        if r is None:
+            r = c.post(UPLOAD, params=q, json={"name": name, "parents": [parent]}, headers={**_h(), **head})
+        loc = check(r, "Google Disk nahratie").headers["Location"]
         chunk = 8 * 1024 * 1024
         with open(path, "rb") as f:
             pos = 0
@@ -188,12 +185,215 @@ def _upload(path, name, parent):
                 end = pos + len(data) - 1
                 r = c.put(loc, content=data, headers={"Content-Range": f"bytes {pos}-{end}/{size}" if data else f"bytes */{size}"})
                 if r.status_code in (200, 201):
-                    return r.json()["id"]
+                    return r.json()
                 if r.status_code != 308:
                     check(r, "Google Disk nahratie")
                 pos = end + 1
                 if not data:
                     raise PlatformError("Google Disk nahratie sa nedokončilo.")
+
+
+# ---------------- video na Disku namiesto Macu ----------------
+_full_lock = threading.RLock()
+_fetch_lock = threading.Lock()
+_cache = {"full": None}
+_used = {}          # {video_id: čas} práve používané súbory (nahráva sa na sieť): z Macu zatiaľ nemazať
+KEEP_USED = 2 * 3600
+RESERVE = 5 * 10 ** 9   # toľko miesta na Disku nechať voľné
+
+
+def _full():
+    with _full_lock:
+        if _cache["full"] is None:
+            _cache["full"] = db.get_setting("gdrive_full", {}) or {}
+        return _cache["full"]
+
+
+def _record(vid, path, info, md5):
+    st = os.stat(path)
+    with _full_lock:
+        full = dict(_full())
+        full[str(vid)] = {"id": info["id"], "path": str(path), "size": st.st_size, "mtime": st.st_mtime, "md5": md5}
+        db.set_setting("gdrive_full", full)
+        _cache["full"] = full
+        done = db.get_setting("gdrive_done", {}) or {}
+        done[str(vid)] = info["id"]
+        db.set_setting("gdrive_done", done)
+
+
+def entry(vid, path):
+    """Overená plná kópia presne tohto súboru, alebo None (video sa medzitým prerobilo, alebo je na Disku len zmenšené)."""
+    e = _full().get(str(vid))
+    if not e or not path or e["path"] != str(path):
+        return None
+    try:
+        st = os.stat(path)
+        return e if st.st_size == e["size"] and abs(st.st_mtime - e["mtime"]) < 2 else None
+    except OSError:
+        return e   # na Macu nie je, platí kópia z Disku
+
+
+def mtime(path):
+    """Čas vzniku videa, aj keď je súbor už len na Disku. Keď nie je nikde, vyhodí OSError."""
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        for e in _full().values():
+            if e["path"] == str(path):
+                return e["mtime"]
+        raise
+
+
+def available(v):
+    """Video sa dá použiť: je na Macu alebo celé na Disku."""
+    p = (v or {}).get("file_path")
+    return bool(p) and (os.path.exists(p) or (connected() and entry(v["id"], p) is not None))
+
+
+def fetch(v):
+    """Zabezpečí súbor videa na Macu: keď je len na Disku, stiahne ho späť a overí. Vráti True, keď je pripravený."""
+    p = (v or {}).get("file_path")
+    if not p:
+        return False
+    _used[int(v["id"])] = time.time()
+    if os.path.exists(p):
+        return True
+    with _fetch_lock:
+        if os.path.exists(p):
+            return True
+        e = entry(v["id"], p)
+        if not e or not connected():
+            return False
+        part = Path(p + ".part")
+        try:
+            part.parent.mkdir(parents=True, exist_ok=True)
+            if shutil.disk_usage(part.parent).free < e["size"] + 10 ** 9:
+                raise PlatformError("Na Macu nie je miesto na stiahnutie videa z Disku.")
+            h = hashlib.md5()
+            with client(timeout=600) as c, c.stream("GET", f"{API}/{e['id']}", params={"alt": "media"}, headers=_h()) as r:
+                if r.status_code >= 400:
+                    r.read()
+                check(r, "Google Disk stiahnutie")
+                with open(part, "wb") as f:
+                    for b in r.iter_bytes(1024 * 1024):
+                        h.update(b)
+                        f.write(b)
+            if h.hexdigest() != e["md5"]:
+                raise PlatformError("Video stiahnuté z Disku nie je celé.")
+            os.utime(part, (e["mtime"], e["mtime"]))
+            os.replace(part, p)
+            _used[int(v["id"])] = time.time()
+            return True
+        except Exception as ex:
+            STATE["error"] = f"stiahnutie videa {v['id']}: {ex}"[:300]
+            print("Google Disk:", STATE["error"])
+            return False
+        finally:
+            part.unlink(missing_ok=True)
+
+
+def ready(v):
+    """Pre plánovač: True, keď je súbor na Macu. Inak spustí sťahovanie na pozadí (vždy len jedno; dlhé video môže
+    na pomalom internete trvať aj 20 minút) a vráti False, aby ostatné zverejnenia nečakali."""
+    p = (v or {}).get("file_path")
+    if not p:
+        return False
+    if os.path.exists(p):
+        return fetch(v)
+    if not _fetch_lock.locked() and available(v):
+        threading.Thread(target=fetch, args=(dict(v),), daemon=True).start()
+    return False
+
+
+def prefetch(hours=4):
+    """Videá, ktoré majú čoskoro vyjsť a ešte nie sú na YouTube, pripraví na Mac vopred (najbližšie prvé)."""
+    if not connected() or _fetch_lock.locked():
+        return
+    now = datetime.now()
+    for v in db.q("""SELECT v.id, v.file_path FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.status='queued'
+                     AND COALESCE(p.stash_id,'')='' AND p.scheduled_at<=? ORDER BY p.scheduled_at LIMIT 40""",
+                  ((now + timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S"),)):
+        if v["file_path"] and not os.path.exists(v["file_path"]) and available(v):
+            ready(v)
+            return
+
+
+def stream(path, rng=None):
+    """Prehrávanie videa, ktoré je len na Disku: (status, hlavičky, kúsky dát) alebo None."""
+    row = db.one("SELECT id FROM videos WHERE file_path=?", (str(path),))
+    e = entry(row["id"], path) if row and connected() else None
+    if not e:
+        return None
+    c = client(timeout=120)
+    try:
+        r = c.send(c.build_request("GET", f"{API}/{e['id']}", params={"alt": "media"},
+                                   headers={**_h(), **({"Range": rng} if rng else {})}), stream=True)
+    except Exception:
+        c.close()
+        raise
+    if r.status_code >= 400:
+        r.close()
+        c.close()
+        return None
+
+    def body():
+        try:
+            yield from r.iter_bytes(256 * 1024)
+        finally:
+            r.close()
+            c.close()
+    head = {k: r.headers[k] for k in ("content-length", "content-range") if k in r.headers}
+    return r.status_code, {**head, "accept-ranges": "bytes"}, body()
+
+
+def _intact(e):
+    """Tesne pred zmazaním z Macu: súbor na Disku stále je, nie je v koši a má rovnaký odtlačok."""
+    with client() as c:
+        r = c.get(f"{API}/{e['id']}", params={"fields": "md5Checksum,trashed"}, headers=_h())
+    return r.status_code == 200 and r.json().get("md5Checksum") == e["md5"] and not r.json().get("trashed")
+
+
+def _own(path):
+    """Len súbory, ktoré appka sama vyrobila (nie videá pridané z iného priečinka na Macu)."""
+    try:
+        return str(Path(path).resolve()).startswith(str(db.MEDIA_DIR.resolve()) + os.sep)
+    except OSError:
+        return False
+
+
+def _busy(vid):
+    if time.time() - _used.get(int(vid), 0) < KEEP_USED:
+        return True
+    soon = (datetime.now() + timedelta(hours=4)).strftime("%Y-%m-%d %H:%M:%S")   # vyjde o chvíľu: nesťahovať zbytočne späť
+    if db.one("SELECT 1 FROM posts WHERE video_id=? AND status='queued' AND COALESCE(stash_id,'')='' AND scheduled_at<=?", (vid, soon)):
+        return True
+    if db.one("SELECT 1 FROM posts WHERE video_id=? AND (status='uploading' OR COALESCE(error,'') LIKE '%nahratie: prebieha%')", (vid,)):
+        return True
+    ids = lambda k: {int(x) for x in (db.get_setting(k, []) or [])}
+    return int(vid) in ids("rerender_todo") | ids("unlogo_todo") | (ids("remap_todo") - ids("remap_done"))
+
+
+def offload(vid, path):
+    """Zmaže video z Macu, keď je celé na Disku. Náhľadový obrázok ostáva. Vráti True, keď sa zmazalo."""
+    e = entry(vid, path)
+    if not e or not os.path.exists(path) or not _own(path) or _busy(vid) or not _intact(e):
+        return False
+    if entry(vid, path) is None or _busy(vid):   # medzitým sa zmenilo
+        return False
+    os.unlink(path)
+    STATE["freed_mb"] = round(STATE.get("freed_mb", 0) + e["size"] / 1e6)
+    return True
+
+
+def _room(size):
+    """Je na Disku miesto? Keď sa to nedá zistiť, nahráva sa (Disk by aj tak odmietol)."""
+    try:
+        with client() as c:
+            q = c.get("https://www.googleapis.com/drive/v3/about", params={"fields": "storageQuota"}, headers=_h()).json()["storageQuota"]
+        STATE["free_gb"] = round((int(q["limit"]) - int(q["usage"])) / 1e9, 1) if q.get("limit") else None
+        return STATE["free_gb"] is None or STATE["free_gb"] * 1e9 > size + RESERVE
+    except Exception:
+        return True
 
 
 def _name(n, account, title):
@@ -203,25 +403,39 @@ def _name(n, account, title):
 
 
 def pending(limit=20):
-    """Videá naplánované na YouTube (na schválenie alebo vo fronte), ktoré ešte nie sú na Disku a súbor ešte existuje."""
-    done = db.get_setting("gdrive_done", {}) or {}
-    rows = db.q("""SELECT v.id, v.file_path, v.title, COALESCE(v.duration,0) dur, pr.name project, a.name account,
-                          substr(MIN(p.scheduled_at),1,10) day, COALESCE(i.format,'') fmt
-                   FROM posts p JOIN videos v ON v.id=p.video_id JOIN accounts a ON a.id=p.account_id
-                   JOIN projects pr ON pr.id=v.project_id
+    """Hotové videá na Macu, ktoré ešte nie sú na Disku v plnej kvalite. Najprv najbližšie termíny, potom zásoba
+    (z Brainrot kanálov najprv po jednom, aby bolo hneď vidieť všetky formáty)."""
+    fresh = time.time() - 600   # čerstvé video sa ešte kontroluje a plánuje, počká
+    rows = db.q("""SELECT v.id, v.file_path, v.title, COALESCE(v.duration,0) dur, pr.name project, COALESCE(pr.grp,'') grp, COALESCE(i.format,'') fmt,
+                          (SELECT substr(MIN(p.scheduled_at),1,10) FROM posts p WHERE p.video_id=v.id AND p.status NOT IN ('failed','cancelled')) day,
+                          (SELECT a.name FROM posts p JOIN accounts a ON a.id=p.account_id WHERE p.video_id=v.id
+                           ORDER BY a.platform!='youtube', p.scheduled_at LIMIT 1) account
+                   FROM videos v JOIN projects pr ON pr.id=v.project_id
                    LEFT JOIN scripts s ON s.id=v.script_id LEFT JOIN ideas i ON i.id=s.idea_id
-                   WHERE a.platform='youtube' AND p.status IN ('review','queued','uploading')
-                     AND COALESCE(v.removed,0)=0 AND substr(p.scheduled_at,1,10)>=?
-                   GROUP BY v.id ORDER BY day, v.id""", (datetime.now().strftime("%Y-%m-%d"),))
-    out = [r for r in rows if str(r["id"]) not in done and r["file_path"] and Path(r["file_path"]).exists()]
-    return out[:limit]
+                   WHERE COALESCE(v.removed,0)=0 AND v.status IN ('ready','hold') ORDER BY day IS NULL, day, v.id""")
+    out, seen, rest = [], set(), []
+    for r in rows:
+        p = r["file_path"]
+        try:
+            if not p or not (_own(p) or r["day"]) or os.path.getmtime(p) > fresh or entry(r["id"], p):
+                continue
+        except OSError:
+            continue
+        if not r["day"] and r["project"] in seen:
+            rest.append(r)
+        else:
+            out.append(r)
+            if not r["day"]:
+                seen.add(r["project"])
+    return (out + rest)[:limit]
 
 
 def waiting(vid):
-    """Pôvodné video ešte nemazať: Disk je zapnutý a kópia tam zatiaľ nie je."""
+    """Pôvodné video ešte nemazať: Disk je zapnutý a plná kópia tam zatiaľ nie je."""
     if not enabled():
         return False
-    return str(vid) not in (db.get_setting("gdrive_done", {}) or {})
+    v = db.one("SELECT file_path FROM videos WHERE id=?", (vid,))
+    return not v or entry(vid, v["file_path"]) is None
 
 
 def _number(project, day, account):
@@ -238,76 +452,58 @@ def _number(project, day, account):
     return names.index(account) + 1 if account in names else len(names) + 1
 
 
-def pending_brainrot(limit=20):
-    """Hotové Brainrot videá v zásobe (ešte nenaplánované), aby ich Oliver videl na Disku hneď:
-    Social Manager / Brainrot / <kanál> / Zásoba (Oliver 21.12.: „potrebujem to všetko vidieť“)."""
-    done = db.get_setting("gdrive_done", {}) or {}
-    rows = db.q("""SELECT v.id, v.file_path, v.title, COALESCE(v.duration,0) dur, pr.name project
-                   FROM videos v JOIN projects pr ON pr.id=v.project_id
-                   WHERE pr.grp='Brainrot' AND v.status IN ('ready','hold') AND COALESCE(v.removed,0)=0
-                   ORDER BY v.id""")
-    out = [r for r in rows if str(r["id"]) not in done and r["file_path"] and Path(r["file_path"]).exists()]
-    # najprv po jednom videu z každého kanála, aby bolo hneď vidieť všetky formáty
-    seen, first, rest = set(), [], []
-    for r in out:
-        (rest if r["project"] in seen else first).append(r)
-        seen.add(r["project"])
-    return (first + rest)[:limit]
+def _place(r):
+    """(priečinok na Disku, názov súboru)"""
+    is_long = r["fmt"] == "long" or (r["dur"] or 0) > 180
+    if r["day"]:
+        acc = r["account"] or r["project"]
+        return path_for(r["project"], r["day"], is_long), _name(_number(r["project"], r["day"], acc), acc, r["title"] or "")
+    g = _folder(_folder(None, ROOT_NAME), group_of(r["project"]))
+    if r["grp"] == "Brainrot":
+        parent = _folder(_folder(g, r["project"]), "Zásoba")
+    else:
+        parent = _folder(_folder(g, "Zásoba"), "Dlhé" if is_long else "Krátke")
+    return parent, _name(r["id"], r["project"], r["title"] or "")
 
 
-def _sync_brainrot(limit):
-    n = 0
-    for r in pending_brainrot(limit):
-        small = _small(r["file_path"], False)
-        if not small:
-            continue
-        try:
-            root = _folder(None, ROOT_NAME)
-            parent = _folder(_folder(_folder(root, "Brainrot"), r["project"]), "Zásoba")
-            fid = _upload(small, _name(r["id"], r["project"], r["title"]), parent)
-            done = db.get_setting("gdrive_done", {}) or {}
-            done[str(r["id"])] = fid
-            db.set_setting("gdrive_done", done)
-            n += 1
-            STATE["uploaded"] += 1
-        except Exception as e:
-            STATE["error"] = str(e)[:300]
-            if "accessNotConfigured" in str(e) or "HTTP 401" in str(e):
-                break
-        finally:
-            Path(small).unlink(missing_ok=True)
-    return n
-
-
-def sync(limit=6):
-    """Nahrá na Disk najviac `limit` videí. Bezpečné spustiť kedykoľvek."""
+def sync(limit=12):
+    """Nahrá na Disk najviac `limit` videí a každé overené hneď zmaže z Macu. Bezpečné spustiť kedykoľvek."""
     if not enabled() or not _lock.acquire(blocking=False):
         return 0
     n = 0
     STATE["running"] = True
     try:
+        # videá, ktoré na Disku už sú, ale na Mac sa vrátili kvôli zverejneniu
+        for v in db.q("SELECT id, file_path FROM videos WHERE COALESCE(removed,0)=0"):
+            if str(v["id"]) in _full() and v["file_path"] and os.path.exists(v["file_path"]):
+                try:
+                    offload(v["id"], v["file_path"])
+                except Exception as e:
+                    STATE["error"] = str(e)[:300]
         for r in pending(limit):
-            is_long = r["fmt"] == "long" or (r["dur"] or 0) > 180
-            small = _small(r["file_path"], is_long)
-            if not small:
-                continue
+            path = r["file_path"]
             try:
-                parent = path_for(r["project"], r["day"], is_long)
-                fid = _upload(small, _name(_number(r["project"], r["day"], r["account"]), r["account"], r["title"]), parent)
-                done = db.get_setting("gdrive_done", {}) or {}
-                done[str(r["id"])] = fid
-                db.set_setting("gdrive_done", done)
+                before = os.stat(path)
+                if not _room(before.st_size):
+                    STATE["error"] = f"Na Google Disku dochádza miesto (voľných {STATE['free_gb']} GB). Videá zatiaľ ostávajú na Macu."
+                    break
+                parent, name = _place(r)
+                md5 = _md5(path)
+                info = _upload(path, name, parent, (db.get_setting("gdrive_done", {}) or {}).get(str(r["id"])))
+                after = os.stat(path)
+                if (before.st_size, before.st_mtime) != (after.st_size, after.st_mtime):
+                    continue   # video sa počas nahrávania prerobilo: nabudúce znova
+                if info.get("md5Checksum") != md5:
+                    raise PlatformError(f"Kópia videa {r['id']} na Disku nie je rovnaká, skúsi sa znova.")
+                _record(r["id"], path, info, md5)
                 n += 1
                 STATE["uploaded"] += 1
                 STATE["error"] = ""
+                offload(r["id"], path)
             except Exception as e:
                 STATE["error"] = str(e)[:300]
-                if "accessNotConfigured" in str(e) or "HTTP 401" in str(e):
+                if any(w in str(e) for w in ("accessNotConfigured", "HTTP 401", "storageQuotaExceeded")):
                     break
-            finally:
-                Path(small).unlink(missing_ok=True)
-        if n < limit:
-            n += _sync_brainrot(limit - n)
     except Exception as e:
         STATE["error"] = str(e)[:300]
         traceback.print_exc()
@@ -326,4 +522,4 @@ def sync_bg():
 def status():
     t = db.get_setting("gdrive_token", {}) or {}
     return {"connected": connected(), "on": enabled(), "email": t.get("email", ""), **STATE,
-            "done": len(db.get_setting("gdrive_done", {}) or {})}
+            "done": len(db.get_setting("gdrive_done", {}) or {}), "full": len(_full())}

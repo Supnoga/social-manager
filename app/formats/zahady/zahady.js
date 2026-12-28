@@ -46,6 +46,7 @@ function shade(x,y,s,t,ph,col='#120f1c',act='dance'){const p=t*PI*2*(1+ph*.3)+ph
 function house(x,y,w,h,col){poly([[x,y],[x+w,y],[x+w,y-h],[x+w/2,y-h-w*.55],[x,y-h]],col,6);g.save();g.globalAlpha=.55;for(let i=1;i<4;i++)line(x,y-h*i/4,x+w,y-h*i/4,6,'#2b1f1a');line(x+w*.2,y,x+w*.2,y-h,6,'#2b1f1a');line(x+w*.8,y,x+w*.8,y-h,6,'#2b1f1a');g.restore();
  for(let r=0;r<3;r++)for(let c=0;c<2;c++)rr(x+w*.28+c*w*.28,y-h+40+r*h/3.2,w*.16,h*.14,4,'#1a1626',4)}
 function stars(n,ymax){for(let i=0;i<n;i++){g.fillStyle=`rgba(255,255,255,${.3+R()*.5})`;g.fillRect(R()*W,R()*ymax,3,3)}}
+const LOOK=(window.SPEC&&window.SPEC.look)|0,MOODS=[null,'#1f6f7a','#7a4a1c','#5a2a86','#7a1f2c','#2f6b3a'];
 const BG={};const GROUND={town:1200,forest:1250,snow:1250,mountains:1250,desert:1260,sea:1150,city:1230,field:1260,coast:1230,house:1260,museum:1300,space:2000,sky:2000};
 function bg(set){if(BG[set])return BG[set];seed=hash(set);BG[set]=off(W,H,()=>{
  if(set==='town'){sky('#0b1022','#262a44');g.fillStyle='#151a30';g.beginPath();g.moveTo(430,1000);g.lineTo(430,600);g.lineTo(470,560);g.lineTo(505,180);g.lineTo(540,560);g.lineTo(580,600);g.lineTo(580,1000);g.fill();stars(40,700);
@@ -62,6 +63,7 @@ function bg(set){if(BG[set])return BG[set];seed=hash(set);BG[set]=off(W,H,()=>{
  else if(set==='museum'){sky('#14101c','#2a2030');for(let i=0;i<4;i++){rr(60+i*260,560,200,260,6,'#6b5a3a',10);rr(80+i*260,580,160,220,4,i==1?'#14101c':'#3a4a5a',0)}g.fillStyle='#3a2e28';g.fillRect(0,1300,W,620);for(let i=0;i<12;i++)line(i*100,1300,i*100-300,H,4,'rgba(0,0,0,.3)')}
  else if(set==='space'){sky('#02030a','#0a0f24');stars(220,H);g.save();g.globalAlpha=.25;g.fillStyle='#4a3a7a';g.beginPath();g.ellipse(540,800,520,180,-.5,0,PI*2);g.fill();g.restore()}
  else {sky('#0a1430','#3a5078');stars(20,500)}
+ const m=MOODS[LOOK%MOODS.length];if(m){g.save();g.globalCompositeOperation='color';g.globalAlpha=.62;g.fillStyle=m;g.fillRect(0,0,W,H);g.restore()}   // nálada príbehu (28.12.2026)
 });return BG[set]}
 function setOf(sc){const s=sc&&sc.set;return BG_OK.includes(s)?s:'town'}
 const BG_OK=['town','forest','snow','mountains','desert','sea','city','field','coast','house','museum','space','sky'];

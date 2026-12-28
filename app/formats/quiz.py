@@ -2,12 +2,14 @@
 
 5 otázok, 3 možnosti, 3 s odpočet, odhalenie správnej. Otázky napíše lacný model (Haiku, ~1 tisíc tokenov na video),
 hlas Kokoro (zadarmo), obraz a zvuk skladá prehliadač (js/quiz.js). Téma je v názve nápadu („… Space Quiz“)."""
+import base64
 import json
 import random
 import re
 import subprocess
 import tempfile
 import wave
+import zlib
 from pathlib import Path
 
 from . import _canvas, voice
@@ -27,6 +29,29 @@ Return only JSON: {{"questions": [{{"q": "...", "o": ["...", "...", "..."], "a":
 
 def ideas(project=None, n=10):
     return [random.choice(TEMPLATES).format(t=random.choice(THEMES)) for _ in range(n)]
+
+
+# 28.12.2026: medzi otázkové kvízy idú hry bez AI a bez hlasu (Oliver: „veľa sa to opakuje“); poradie určuje id nápadu
+MODES = ["cups", "quiz", "flags", "odd"]
+EASY = ["USA", "Canada", "Japan", "Brazil", "Italy", "France", "Germany", "UK", "China", "India", "Spain", "Mexico", "Australia", "Switzerland", "South Korea", "Greece", "Türkiye", "Sweden", "Argentina"]
+MEDIUM = ["Portugal", "Norway", "Finland", "Denmark", "Poland", "Austria", "Belgium", "Ireland", "Netherlands", "Ukraine", "Egypt", "South Africa", "Vietnam", "Thailand", "Croatia", "Colombia", "Chile", "Cuba", "Jamaica", "Israel", "Saudi Arabia", "Pakistan", "New Zealand", "Iceland", "Morocco", "Nigeria", "Kenya", "Peru"]
+
+
+def _game(mode, idea, title, n, out):
+    """Vlajky, nájdi iného a kde je loptička: všetko kreslí prehliadač (js/brain.js)."""
+    data = {"mode": mode, "seed": zlib.crc32(f"{n}|{title}".encode()), "world": n % 6}
+    if mode == "flags":
+        d = Path(__file__).with_name("flagrace")
+        names = [c["name"] for c in json.loads((d / "flags.json").read_text())]
+        easy, mid = ([names.index(x) for x in g if x in names] for g in (EASY, MEDIUM))
+        hard = [i for i in range(len(names)) if i not in easy and i not in mid]
+        data |= {"names": names, "levels": [easy, easy, mid, mid, hard, hard], "atlas": "data:image/jpeg;base64," + base64.b64encode((d / "flags.jpg").read_bytes()).decode()}
+    try:
+        info = _canvas.render("brain", data, out)
+    except Exception as e:
+        return {"ok": False, "why": [str(e)[:300]]}
+    return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"], "hashtags": "#quiz #braintest #challenge",
+            "voiceover": "", "duration": info["duration"]}
 
 
 def _topic(title):
@@ -56,11 +81,14 @@ def make(idea, out, ctx=None):
     ctx = ctx or {}
     idea = dict(idea or {})
     title = (idea.get("title") or "").strip() or SEED[0]
+    n = int(idea.get("id") or zlib.crc32(title.encode()))
+    if MODES[n % 4] != "quiz":
+        return _game(MODES[n % 4], idea, title, n, out)
     try:
         qs = _questions(title)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
-    n = len(qs)
+    idx, n = n, len(qs)
     lines = [(f"Only one percent get all {n} right. You have three seconds.", .3)]
     for i, q in enumerate(qs):
         lines += [(f"Question {i + 1}. {q['q']}", CD + .25), (q["ans"], .45)]
@@ -87,7 +115,7 @@ def make(idea, out, ctx=None):
         T = round(t + .3, 2)
         raw = Path(tmp) / "raw.mp4"
         try:
-            _canvas.render("quiz", {"qs": timeline, "T": T, "end": segs[-1][0], "cd": CD, "theme": _topic(title) + " quiz"}, raw)
+            _canvas.render("quiz", {"qs": timeline, "T": T, "end": segs[-1][0], "cd": CD, "theme": _topic(title) + " quiz", "look": idx % 6}, raw)
         except Exception as e:
             return {"ok": False, "why": [str(e)[:300]]}
         r = subprocess.run([_canvas._ffmpeg(), "-v", "error", "-y", "-i", str(raw), "-i", str(vpath), "-filter_complex",

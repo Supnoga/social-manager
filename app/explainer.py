@@ -7,6 +7,7 @@ titulky s aktuálnym slovom a tenká lišta priebehu. Bez AI pri renderi, zadarm
 Každá scéna má v scenári "anim": {"t":"board","d":{"k":"<druh>", ...}}. Texty v ňom sa prekladajú
 spolu so scenárom (anim.texts / anim.with_texts), obraz ostáva vo všetkých jazykoch rovnaký.
 """
+import contextlib
 import json
 import re
 import subprocess
@@ -1205,6 +1206,21 @@ class _Slots:
 
 
 _lock = _Slots()
+# 23.12.2026: skúška záberov (pár snímok, sekundy) má vlastné miesto. Predtým stála v rade za skladaním dlhého videa
+# a krátke video čakalo desiatky minút pri každom kroku.
+_probe = threading.BoundedSemaphore(1)
+
+
+@contextlib.contextmanager
+def slot(first=False):
+    """Miesto na skladanie videa. first = krátke video: dostane najbližšie voľné miesto skôr ako dlhé (o pár minút je hotové)."""
+    old = getattr(PRIO, "on", False)
+    PRIO.on = bool(old or first)
+    try:
+        with _lock:
+            yield
+    finally:
+        PRIO.on = old
 # plátna sa kreslia bez grafickej karty: na Macu sa inak plátno samo vynulovalo a model ostal malý v rohu
 CANVAS_ARGS = ["--disable-accelerated-2d-canvas"]
 
@@ -1496,10 +1512,13 @@ def _capture(job):
             pg.set_content(html)
             pg.wait_for_function("window.READY===true", timeout=20000)
             for i in range(n):
-                if check_only and i not in probe and i not in probe2:
+                if check_only and i not in probe and i not in probe2 and not (i == 0 and job.get("first")):
                     continue
                 pg.evaluate(f"renderAt({i / fps:.4f})")
                 shot = pg.screenshot(type="jpeg", quality=90)
+                if i == 0 and job.get("first"):   # kino: úplne prvá snímka videa (26.12.2026)
+                    over["first"] = _coverage(shot, wide)
+                    _first_shot(shot, job["first"])
                 if i in probe:   # jedna snímka z každej scény na kontrolu pred zverejnením
                     cover[probe[i]] = _coverage(shot, wide)
                     if job.get("sheet"):   # kino: jedna snímka z každého záberu do prehľadu, na ktorý sa pozrie AI
@@ -1529,6 +1548,15 @@ def _capture(job):
                 proc.kill()
             b.close()
     return cover, over
+
+
+def _first_shot(jpg, path):
+    """Prvá snímka zmenšená na veľkosť, v akej ju divák vidí v mobile (AI ju pozrie za cenu malého obrázka)."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(jpg)).convert("RGB")
+    im.thumbnail((640, 640))
+    im.save(path, "JPEG", quality=85)
 
 
 def _contact_sheet(frames, wide, path, first=0):
@@ -1570,12 +1598,18 @@ def _job_key(job):
 
 
 def _alive(pid):
+    """Beží skladanie videa s týmto číslom procesu? Po reštarte Macu dostane staré číslo iný program
+    (23.12.2026: appka naň čakala a stála celá výroba), preto sa overí aj to, čo to je za proces."""
     import os
     try:
         os.kill(pid, 0)
-        return True
     except Exception:
         return False
+    try:
+        r = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True, timeout=10)
+    except Exception:
+        return True   # bez príkazu ps sa druh procesu overiť nedá
+    return "app.render_child" in r.stdout
 
 
 def capture_job(job):

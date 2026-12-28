@@ -148,12 +148,12 @@ def clean():
     if not (db.get_setting("night", {}) or {}).get("clean", True):
         return
     for v in db.q("SELECT id, file_path, COALESCE(preview_path,'') preview, COALESCE(removed,0) removed FROM videos"):
-        if not v["removed"] and v["file_path"] and Path(v["file_path"]).exists() and video_safe_on_youtube(v["id"]):
-            from . import gdrive
+        from . import gdrive
+        if not v["removed"] and gdrive.available(v) and video_safe_on_youtube(v["id"]):
             if gdrive.waiting(v["id"]):
                 continue  # kópia na Google Disk ešte nie je (Oliver 21.12.: pozerá videá na Disku)
             in_review = db.one("SELECT 1 FROM posts WHERE video_id=? AND status='review'", (v["id"],))
-            if in_review and not v["preview"]:
+            if in_review and not v["preview"] and gdrive.entry(v["id"], v["file_path"]) is None:   # z Disku sa prehrá aj bez náhľadu
                 pv = make_preview(v["file_path"])
                 if not pv:
                     continue  # bez náhľadu nemaž, Oliver by nemal čo pozrieť

@@ -20,18 +20,35 @@ const THEMES = {
     ['SIRIUS A', '1.7 x the Sun', 1.71 * RSUN, 0, 'star', '#CFE3FF'], ['POLLUX', '9 x the Sun', 9.06 * RSUN, 0, 'star', '#FFB066'], ['ARCTURUS', '25 x the Sun', 25.4 * RSUN, 0, 'star', '#FF9A4A'],
     ['ALDEBARAN', '45 x the Sun', 45 * RSUN, 0, 'star', '#FF8A3D'], ['RIGEL', '79 x the Sun', 78.9 * RSUN, 0, 'star', '#AFCBFF'], ['ANTARES', '680 x the Sun', 680 * RSUN, 0, 'star', '#FF5A2A'],
     ['BETELGEUSE', '764 x the Sun', 764 * RSUN, 0, 'star', '#FF6A30'], ['VY CANIS MAJORIS', '1,420 x the Sun', 1420 * RSUN, 0, 'star', '#FF4A2A'], ['STEPHENSON 2-18', '2,150 x the Sun', 2150 * RSUN, 0, 'star', '#FF3A1A']] },
+  moons: { title: ['MOONS vs EARTH', 'Real size comparison'], end: 'Ganymede is bigger than Mercury!', items: [
+    ['DEIMOS', '12 km', 1.24e4, 0, 'rocky', '#A89A8C'], ['PHOBOS', '22 km', 2.2e4, 0, 'rocky', '#94826F'], ['MIMAS', '396 km', 3.96e5, 0, 'rocky', '#C9CDD2'], ['ENCELADUS', '504 km', 5.04e5, 0, 'moon', '#EAF6FF'],
+    ['TRITON', '2,707 km', 2.707e6, 0, 'rocky', '#D8B9B0'], ['EUROPA', '3,122 km', 3.122e6, 0, 'rocky', '#D9C6A5'], ['OUR MOON', '3,474 km', 3.474e6, 0, 'moon', '#BFBFBF'], ['IO', '3,643 km', 3.643e6, 0, 'rocky', '#E8D44D'],
+    ['CALLISTO', '4,821 km', 4.821e6, 0, 'rocky', '#7A6A5C'], ['TITAN', '5,150 km', 5.15e6, 0, 'gas', '#E0A23A'], ['GANYMEDE', '5,268 km', 5.268e6, 0, 'rocky', '#A8988A'], ['EARTH', '12,742 km', 1.2742e7, 0, 'earth', '#2F7BFF']] },
+  mountains: { ground: 1, title: ['MOUNTAINS COMPARED', 'Wait for the one on Mars'], end: 'Olympus Mons: 2.5 x Mount Everest.', items: [
+    ['BURJ KHALIFA', '828 m', 110, 828, 'burj', '#B8C7D9'], ['VESUVIUS', '1,281 m', 3400, 1281, 'hill', '#6E5A4A'], ['MOUNT OLYMPUS', '2,918 m', 7300, 2918, 'mountain', '#7D8A78'], ['MOUNT FUJI', '3,776 m', 9400, 3776, 'mountain', '#5C6F96'],
+    ['MATTERHORN', '4,478 m', 9000, 4478, 'mountain', '#77808C'], ['KILIMANJARO', '5,895 m', 14700, 5895, 'mountain', '#8A7560'], ['DENALI', '6,190 m', 15500, 6190, 'mountain', '#8792A6'], ['ACONCAGUA', '6,961 m', 17400, 6961, 'mountain', '#9A7F6B'],
+    ['K2', '8,611 m', 20000, 8611, 'mountain', '#6F7A8C'], ['MOUNT EVEREST', '8,849 m', 22000, 8849, 'mountain', '#8A8F98'], ['OLYMPUS MONS (MARS)', 'about 22 km', 90000, 21900, 'hill', '#C1440E']] },
+  buildings: { ground: 1, title: ['TALLEST BUILDINGS', 'Real height comparison'], end: 'Burj Khalifa: 473 people tall.', items: [
+    ['HUMAN', '1.75 m', .55, 1.75, 'human', '#FF6B00'], ['GIRAFFE', '5.5 m', 3.2, 5.5, 'giraffe', '#E8B04A'], ['STATUE OF LIBERTY', '93 m', 24, 93, 'liberty', '#5FB39A'], ['GREAT PYRAMID', '139 m', 230, 139, 'pyramid', '#D9B36C'],
+    ['EIFFEL TOWER', '330 m', 125, 330, 'eiffel', '#8C6A4F'], ['EMPIRE STATE BUILDING', '443 m', 129, 443, 'burj', '#B59F84'], ['ONE WORLD TRADE CENTER', '541 m', 63, 541, 'burj', '#6FA3C9'], ['SHANGHAI TOWER', '632 m', 100, 632, 'tower', '#8FB8C9'],
+    ['MERDEKA 118', '679 m', 90, 679, 'burj', '#7F93B8'], ['BURJ KHALIFA', '828 m', 110, 828, 'burj', '#B8C7D9']] },
+  blackholes: { title: ['BLACK HOLES COMPARED', 'Wait for the last one...'], end: 'Size here means the event horizon.', items: [
+    ['BLACK HOLE GAIA BH1', '57 km', 5.7e4, 0, 'hole', '#FF9A3D'], ['EARTH', '12,742 km', 1.2742e7, 0, 'earth', '#2F7BFF'], ['JUPITER', '139,820 km', 1.398e8, 0, 'jupiter', '#D9A066'], ['THE SUN', '1.39 million km', RSUN, 0, 'star', '#FFC23A'],
+    ['SAGITTARIUS A*', '25 million km', 2.5e10, 0, 'hole', '#FFB04A'], ["NEPTUNE'S ORBIT", '9 billion km', 9e12, 0, 'orbit', '#7FA8FF'], ['M87*', 'about 38 billion km', 3.8e13, 0, 'hole', '#FF7A2A'], ['TON 618', 'up to 390 billion km', 3.9e14, 0, 'hole', '#FFD27A']] },
 };
 let O, XS, n, HOLD = 2.15, T0 = 1.0, TT, BASE = 1450, TH, STARS = [];
 function setup(D) {
   const rnd = RNG(D.seed || 1); const key = THEMES[D.theme] ? D.theme : rnd.pick(Object.keys(THEMES)); TH = THEMES[key];
-  O = TH.items.map(o => o.slice()); for (const o of O) if (!o[3]) o[3] = o[2];
+  O = TH.items.map(o => o.slice());
+  if (O.length > 9) for (let q = rnd.pick([0, 1, 2]); q > 0; q--) O.splice(2 + Math.floor(rnd() * (O.length - 4)), 1);   // obmena: občas vynechá 1–2 objekty zo stredu
+  for (const o of O) if (!o[3]) o[3] = o[2];
   n = O.length; HOLD = n > 14 ? 2.15 : 2.6; TT = T0 + n * HOLD + 2.5;
   XS = [0]; for (let i = 1; i < n; i++) XS.push(XS[i - 1] + O[i - 1][2] + .25 * Math.max(O[i][2], O[i - 1][2]) * (O[i][4] === 'star' || i >= 10 ? .15 : .4));
   for (let i = 0; i < 260; i++) STARS.push([rnd() * W, rnd() * H, rnd.range(.8, 2.4), rnd.range(.3, .9)]);
   for (let i = 1; i < n; i++) sfx(T0 + (i - 1) * HOLD + HOLD * .55, 'zoom', { i });
   sfx(T0 + (n - 1) * HOLD + HOLD * .55 + .9, 'boom');
   return { frames: Math.round(TT * FPS), fps: FPS, kind: 'sizecomp', theme: key, title: D.title || TH.title.join(': '),
-    description: O.map(o => `${o[0].split(' ').map(w => w.length <= 2 || /\d/.test(w) ? w : w[0] + w.slice(1).toLowerCase()).join(' ')}: ${o[1]}`).join('\n'), tags: ['size comparison', 'space', 'universe', 'scale'] };
+    description: O.map(o => `${o[0].split(' ').map(w => w.length <= 2 || /\d/.test(w) ? w : w[0] + w.slice(1).toLowerCase()).join(' ')}: ${o[1]}`).join('\n'), tags: ['size comparison', 'comparison', 'scale', key] };
 }
 function key(k) { k = Math.min(k, n - 1); const w = O[k][2], h = O[k][3]; return [Math.log(Math.min(820 / h, 760 / w)), XS[k] + w / 2]; }
 function cam(t) {
@@ -42,6 +59,9 @@ function cam(t) {
   return [Math.exp(ls), cx, i, m];
 }
 function sphere(cx, cy, r, c, kind) {
+  if (kind === 'hole') { const gl = X.createRadialGradient(cx, cy, r * .95, cx, cy, r * 1.35); gl.addColorStop(0, rgba(c, 1)); gl.addColorStop(.35, rgba(c, .55)); gl.addColorStop(1, rgba(c, 0)); X.fillStyle = gl; circle(cx, cy, r * 1.35); X.fill();
+    X.fillStyle = '#000'; circle(cx, cy, r); X.fill(); return; }
+  if (kind === 'orbit') { X.strokeStyle = rgba(c, .9); X.lineWidth = Math.max(2, r * .012); for (const q of [1, .64, .32, .17]) { circle(cx, cy, r * q); X.stroke(); } X.fillStyle = '#FFC23A'; circle(cx, cy, Math.max(3, r * .015)); X.fill(); return; }
   if (kind === 'star') { const gl = X.createRadialGradient(cx, cy, r * .9, cx, cy, r * 1.6); gl.addColorStop(0, rgba(c, .5)); gl.addColorStop(1, rgba(c, 0)); X.fillStyle = gl; circle(cx, cy, r * 1.6); X.fill(); }
   if (kind === 'saturn') { X.strokeStyle = rgba(c.map(v => v * .85), .9); X.lineWidth = Math.max(1, r * .18); X.beginPath(); X.ellipse(cx, cy, r * 2.1, r * .45, -.25, Math.PI, 2 * Math.PI); X.stroke(); }
   const g = X.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r); g.addColorStop(0, rgba(c.map(v => Math.min(1, v + .3)))); g.addColorStop(1, rgba(c.map(v => v * .45)));
@@ -59,7 +79,7 @@ function drawObj(k, sx, sy, s) {
   const [name, lab, w, h, kind, col] = O[k], pw = w * s, ph = h * s;
   if (Math.max(pw, ph) < 1.2) return;
   const c = hex(col);
-  if (['moon', 'earth', 'jupiter', 'star', 'rocky', 'gas', 'saturn'].includes(kind)) return sphere(sx + pw / 2, sy - pw / 2, pw / 2, c, kind);
+  if (['moon', 'earth', 'jupiter', 'star', 'rocky', 'gas', 'saturn', 'hole', 'orbit'].includes(kind)) return sphere(sx + pw / 2, sy - pw / 2, pw / 2, c, kind);
   if (kind === 'galaxy' || kind === 'universe') {
     const r = pw / 2, cx = sx + r, cy = sy - r, rg = RNG(kind === 'galaxy' ? 2 : 3);
     if (kind === 'universe') { const g = X.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(64,31,115,.9)'); g.addColorStop(.85, 'rgba(31,15,77,.8)'); g.addColorStop(1, 'rgba(230,128,255,.9)'); X.fillStyle = g; circle(cx, cy, r); X.fill();
@@ -86,21 +106,24 @@ function drawObj(k, sx, sy, s) {
     poly([[.55, -.72], [.6, -.95], [.65, -.95], [.6, -.7]]); X.fillStyle = '#FFB31A'; ell(.625, -.97, .04, .02); }
   else if (kind === 'eiffel') { poly([[0, 0], [.2, 0], [.5, -.35], [.8, 0], [1, 0], [.58, -.6], [.53, -1], [.47, -1], [.42, -.6]]); X.fillStyle = 'rgba(0,0,0,.25)'; poly([[.15, -.3], [.85, -.3], [.82, -.33], [.18, -.33]]); }
   else if (kind === 'burj') poly([[0, 0], [1, 0], [.85, -.25], [.7, -.5], [.6, -.75], [.52, -1], [.48, -1], [.4, -.75], [.3, -.5], [.15, -.25]]);
+  else if (kind === 'pyramid') { poly([[0, 0], [.5, -1], [1, 0]]); X.fillStyle = 'rgba(0,0,0,.18)'; poly([[.5, -1], [1, 0], [.6, 0]]); }
+  else if (kind === 'hill') { poly([[0, 0], [.2, -.45], [.38, -.93], [.46, -1], [.5, -.94], [.55, -1], [.63, -.93], [.8, -.45], [1, 0]]); X.fillStyle = 'rgba(0,0,0,.16)'; poly([[.55, -1], [.63, -.93], [.8, -.45], [1, 0], [.6, 0]]); }
+  else if (kind === 'tower') { poly([[.05, 0], [.95, 0], [.82, -.5], [.7, -.96], [.62, -1], [.34, -.97], [.18, -.5]]); X.fillStyle = 'rgba(255,255,255,.22)'; for (let j = 1; j < 14; j++) X.fillRect(.2, -j * .068, .6, .012); }
   else if (kind === 'mountain') { poly([[0, 0], [.48, -1], [.55, -.9], [.62, -.95], [1, 0]]); X.fillStyle = 'rgba(255,255,255,.95)'; poly([[.39, -.8], [.48, -1], [.55, -.9], [.62, -.95], [.68, -.82], [.6, -.85], [.55, -.78], [.47, -.85]]); }
   X.restore();
 }
 function frame(f) {
   const t = f / FPS, [s, cx, idx, m] = cam(t);
-  const space = TH === THEMES.universe ? clamp((-1.6 - Math.log10(s)) / 1.6) : 1;
+  const space = TH.ground ? 0 : TH === THEMES.universe ? clamp((-1.6 - Math.log10(s)) / 1.6) : 1;
   const g = X.createLinearGradient(0, 0, 0, H), top = [.45, .7, .95].map(v => v * (1 - space) + .02 * space), bot = [.85, .92, 1].map(v => v * (1 - space) + .04 * space);
   g.addColorStop(0, rgba(top)); g.addColorStop(1, rgba(bot)); X.fillStyle = g; X.fillRect(0, 0, W, H);
   for (const [x, y, r, a] of STARS) { X.fillStyle = `rgba(255,255,255,${space * a})`; circle(x, y, r); X.fill(); }
   if (space < 1) { X.fillStyle = `rgba(77,140,64,${1 - space})`; X.fillRect(0, BASE, W, H - BASE); X.fillStyle = `rgba(56,107,51,${1 - space})`; X.fillRect(0, BASE, W, 14); }
   for (let k = 0; k < n && k <= idx + 1; k++) { const sx = W / 2 + (XS[k] - cx) * s; if (sx > W + 50 || sx + O[k][2] * s < -50) continue; drawObj(k, sx, BASE, s); }
-  for (const k of [idx - 1, idx, idx + 1]) {
+  for (const k of [idx, idx + 1]) {   // vždy len jeden popis naraz, aby sa neprekrývali
     if (k < 0 || k >= n) continue; const w = O[k][2] * s, h = O[k][3] * s;
     if (Math.max(w, h) < 60 || Math.max(w, h) > 2400) continue;
-    const a = Math.min(1, (Math.max(w, h) - 60) / 120) * (k <= idx ? 1 : ease((m - .5) * 2)); if (a <= 0) continue;
+    const a = Math.min(1, (Math.max(w, h) - 60) / 120) * (k === idx ? 1 - clamp(m * 2) : ease(clamp((m - .5) * 2))); if (a <= 0) continue;
     const sx = W / 2 + (XS[k] - cx) * s, ly = Math.max(520, BASE - h - 120), lx = Math.min(W - 300, Math.max(300, sx + w / 2));
     const mw = 2 * Math.min(lx, W - lx) - 40; text(O[k][0], lx, ly - 40, 54, '#fff', { stroke: 10, alpha: a, maxw: mw }); text(O[k][1], lx, ly + 18, 42, '#FFC300', { weight: 700, stroke: 8, alpha: a, maxw: mw });
   }

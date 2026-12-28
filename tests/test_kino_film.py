@@ -52,3 +52,35 @@ def test_flagged_shot_changes_and_its_new_thing_is_not_kept(tmp_path, monkeypatc
 def test_unsafe_code_is_refused(tmp_path, monkeypatch):
     out, _ = run(tmp_path, monkeypatch, [FILM, "NEW['ticketx']=(o,t)=>{fetch('x')};", "nothing"])
     assert out is None
+
+
+def test_picture_is_reviewed_after_a_code_fix(tmp_path, monkeypatch):
+    """23.12.2026: keď prvá skúška našla chybu, video išlo von bez kontroly obrazu."""
+    monkeypatch.setattr(kf, "STORE", tmp_path / "things.json")
+    good = lambda at: {"shots": {"2": {"at": at, "do": [["who", "a", {}]]}}}
+    answers, asked, looks = [FILM, CODE, good("home"), good("sea")], [], []
+
+    def ask(p, why, system, raw):
+        asked.append(why)
+        return copy.deepcopy(answers.pop(0))
+    first = [True]
+
+    def test(code, shots=None, still=None):
+        if first and shots is not None:
+            first.pop()
+            shots.add(2)
+            return ["shot 2 is empty"]
+        return []
+
+    def look(code):
+        looks.append(code)
+        return {"bad": [{"shot": 2, "why": "face covered"}]}
+    out = kf.write({"id": 1, "title": "x", "lang": "en"}, PL, [], 4, "#fff", "Scam Xplained", ask, test, look, kino.clean, kino.static_errors)
+    assert len(looks) == 1 and '"at": "home"' in looks[0]
+    assert asked == ["kino-film", "kino", "kino-film-fix", "kino-film-fix"] and '"at": "sea"' in out
+
+
+def test_people_pictures_are_refused():
+    film = {"cast": {}, "shots": [{"at": "city", "do": [["pic", "person_biking", {}], ["pic", "bicycle", {}]]}]}
+    errs = kf.problems(film, 1)
+    assert len(errs) == 1 and "person_biking" in errs[0]

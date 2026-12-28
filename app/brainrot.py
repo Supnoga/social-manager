@@ -13,12 +13,13 @@ from pathlib import Path
 
 from fastapi import APIRouter, Body
 
-from . import db, formats
+from . import anim, db, formats
 
 router = APIRouter()
-STATE = {"running": False, "log": [], "done": 0, "fail": 0, "step": "", "last": ""}
+STATE = {"running": False, "log": [], "done": 0, "fail": 0, "step": "", "last": "",
+         "drain": False}   # drain = čaká aktualizácia: rozrobené video sa dokončí, nové sa nezačne
 DEFAULT = {"on": True, "per_day": 5, "hours": [9, 12, 15, 18, 21], "voice": "am_michael", "tempo": 1.3,
-           "stock": 10, "publish": {}}   # publish: {project_id: true} = smie sa plánovať na kanál
+           "stock": 10, "publish": {}, "approved": {}}   # publish: {project_id: true} = smie sa plánovať na kanál; approved = ide von bez Kontroly
 
 
 def cfg():
@@ -67,7 +68,10 @@ def _idea(p, mod):
     new = [t for t in (getattr(mod, "SEED", []) or []) if t.strip().lower() not in have]
     if not new and hasattr(mod, "ideas"):
         new = [t for t in (mod.ideas(p, 20) or []) if t.strip().lower() not in have]
-    for t in new:
+    if not new and getattr(mod, "REPEAT", False):   # názvy sa minuli, ale obsah sa mení podľa id nápadu: pokračuje séria s číslom
+        base = list(dict.fromkeys(t.strip() for t in mod.SEED))
+        new = next((x for k in range(2, 500) if (x := [f"{t} #{k}" for t in base if f"{t} #{k}".lower() not in have])), [])
+    for t in dict.fromkeys(t.strip() for t in new):   # generátor môže v jednej dávke zopakovať ten istý názov
         db.run("INSERT INTO ideas(project_id,title,format,status,why) VALUES(?,?,?,?,?)", (p["id"], t.strip(), "short", "approved", p["format"]))
     r = db.one(q, (p["id"],))
     return dict(r) if r else None
@@ -101,19 +105,21 @@ def make_one(p):
     return vid if qa["ok"] else 0
 
 
-def _schedule(vid, aid, day, hour):
+def _schedule(vid, aid, day, hour, pid=0):
     now = dt.datetime.now()
     when = dt.datetime.combine(dt.date.fromisoformat(day), dt.time(min(23, hour))) + dt.timedelta(minutes=random.randint(0, 25))
     if when < now + dt.timedelta(minutes=20):
         when = now + dt.timedelta(minutes=25 + random.randint(0, 10))
-    status = "review" if db.get_setting("require_approval", True) else "queued"
+    free = cfg()["approved"].get(str(pid))   # len výslovne pustený Brainrot kanál ide bez Kontroly
+    status = "review" if db.get_setting("require_approval", True) and not free else "queued"
     db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
            (vid, aid, when.strftime("%Y-%m-%d %H:%M:%S"), "public", status))
 
 
 def _todo():
-    """Zoznam (projekt, deň, poradie) čo chýba. Kanál bez povolenia: len zásoba do cfg.stock."""
-    c, now, out = cfg(), dt.datetime.now(), []
+    """Zoznam (projekt, deň, poradie) čo chýba. Zásoba do cfg.stock: kanál bez povolenia hocikedy, pustený kanál len v noci
+    (22–8), aby cez deň plánoval z hotových videí a Mac nebrzdil zverejňovanie."""
+    c, now, out, fill = cfg(), dt.datetime.now(), [], []
     days = [now.date().isoformat()] + ([(now.date() + dt.timedelta(days=1)).isoformat()] if now.hour >= 15 else [])
     for p in projects():
         acc = _account(p["id"])
@@ -125,29 +131,35 @@ def _todo():
                     if d == days[0] and hours[k] < now.hour - 1:
                         continue   # zmeškaná hodina dnes: nedobiehať
                     out.append((p, d, hours[k], acc))
-        elif len(_stock(p["id"], _style(p))) < int(c["stock"]):
-            out.append((p, None, None, None))
-    return out
+            if 8 <= now.hour < 22:
+                continue
+        if len(_stock(p["id"], _style(p))) < int(c["stock"]):
+            fill.append((p, None, None, None))
+    return out + fill
 
 
 def run():
     c = cfg()
-    if STATE["running"] or not c["on"] or db.get_setting("paused", False):
+    if STATE["running"] or STATE["drain"] or not c["on"] or db.get_setting("paused", False):
         return
     todo = _todo()
     if not todo:
         return
+    if not anim.available():   # 28.12.: bez prehliadača by sa nápady len zahodili ako nevydarené
+        anim.ensure_installed()
+        STATE["step"] = "Chýba prehliadač na skladanie videí, doinštalovávam ho"
+        return
     STATE.update(running=True, done=0, fail=0)
     try:
         for p, day, hour, acc in todo:
-            if not cfg()["on"] or db.get_setting("paused", False):
+            if STATE["drain"] or not cfg()["on"] or db.get_setting("paused", False):
                 break
             try:
                 if day:
                     st = _stock(p["id"], _style(p))
                     vid = st[0]["id"] if st else make_one(p)
                     if vid:
-                        _schedule(vid, acc["id"], day, hour)
+                        _schedule(vid, acc["id"], day, hour, p["id"])
                 else:
                     vid = make_one(p)
                 STATE["done" if vid else "fail"] += 1
@@ -187,7 +199,7 @@ def status():
 @router.post("/api/brainrot")
 def update(data: dict = Body(...)):
     c = db.get_setting("brainrot", {}) or {}
-    for k in ("on", "per_day", "hours", "voice", "tempo", "stock", "publish"):
+    for k in ("on", "per_day", "hours", "voice", "tempo", "stock", "publish", "approved"):
         if k in data:
             c[k] = data[k]
     db.set_setting("brainrot", c)

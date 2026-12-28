@@ -66,6 +66,36 @@ def strategy_apply(params, data):
 
 
 # ---------- 2. NÁPADY ----------
+# 26.12.2026 (rozbor 300 našich Shorts): zo 130 slabých nápadov nemal ani jeden nad 2 000 pozretí, zo silných každý piaty.
+# Známka 1-10 od AI s výsledkom nesúvisela, preto sa známka počíta zo 4 odpovedí áno/nie.
+IDEA_TEST = """IDEA TEST (measured on 300 of our own Shorts: a weak idea never passed 2,000 views, whatever the picture looked like). Answer 1 or 0, honestly, in this order:
+1. KNOWN: a 12-year-old already knows the thing in the first sentence (Titanic, a shark, a banknote, an elevator), no explanation needed;
+2. UNEXPECTED: that thing does, costs or survives something people would not believe (not just "how it works" or "why it matters");
+3. ONE SENTENCE: the whole idea fits one spoken sentence that a friend would repeat to someone else;
+4. ONE PICTURE: one still picture without any text shows the thing AND what is happening to it.
+Weak: "How index funds spread risk", "Why ports use cranes". Strong: "Usain Bolt loses a race to a house cat", "One banknote survives 4,000 folds"."""
+FIRST_FRAME = ('"first_frame":"the very first picture, max 25 words: which well-known thing, how big, and what is happening to it at that moment '
+               '(already falling, breaking, racing, overflowing). No text, no logo, no chart, no empty place"')
+
+
+def test_score(t):
+    """Známka nápadu z testu [1,1,0,1]: 4 áno = 9, 3 áno = 6, menej = 3. None = AI test nevyplnila."""
+    if not isinstance(t, list) or len(t) != 4:
+        return None
+    return {4: 9, 3: 6}.get(sum(1 for x in t if x in (1, True, "1")), 3)
+
+
+def approve_new(pid, before, low=7, least=3):
+    """Schváli nové krátke nápady, ktoré prešli testom. Keď ich je málo, pridá najlepšie z ostatných, aby výroba nestála."""
+    new = [r for r in db.q("SELECT id, score FROM ideas WHERE project_id=? AND status='new' ORDER BY COALESCE(score,0) DESC, id", (pid,))
+           if r["id"] not in before]
+    ok = [r["id"] for r in new if (r["score"] or 0) >= low]
+    ok += [r["id"] for r in new if r["id"] not in ok][:max(0, least - len(ok))]
+    for i in ok:
+        db.run("UPDATE ideas SET status='approved' WHERE id=?", (i,))
+    return ok
+
+
 def ideas_prompt(params):
     p = _project(params["project_id"])
     n = max(1, min(int(params.get("count", 10)), 30))
@@ -114,8 +144,8 @@ Already used (do NOT repeat or paraphrase): {prev_txt or 'none'}
 
 Brainstorm 3x more ideas than needed internally, then return only the {n} strongest.
 Each must have a scroll-stopping hook for the first 2 seconds, a clear payoff, and work in any European country (avoid local-only references unless focus asks).
-Score 1-10 = realistic viral/save/share potential, be strict.
-Return JSON: {{"ideas":[{{"title":"","hook":"exact first sentence spoken","angle":"what makes it unique","pillar":"","template":"format key","why":"why it performs","score":7}}]}}
+{(IDEA_TEST + chr(10) + 'Return ideas that pass all 4 whenever you can.') if fmt == 'short' else 'Score 1-10 = realistic viral/save/share potential, be strict.'}
+Return JSON: {{"ideas":[{{"title":"","hook":"exact first sentence spoken","angle":"what makes it unique","pillar":"","template":"format key","why":"why it performs",{('"test":[1,1,1,1],' + FIRST_FRAME) if fmt == 'short' else '"score":7'}}}]}}
 Write in {languages.english(p['source_lang'])}."""
 
 
@@ -124,9 +154,10 @@ def ideas_apply(params, data):
     fmt = params.get("format", "short")
     out = []
     for i in data.get("ideas", []):
-        iid = db.run("INSERT INTO ideas(project_id,title,hook,angle,pillar,format,why,score,template) VALUES(?,?,?,?,?,?,?,?,?)",
+        sc = test_score(i.get("test"))
+        iid = db.run("INSERT INTO ideas(project_id,title,hook,angle,pillar,format,why,score,template,first_frame) VALUES(?,?,?,?,?,?,?,?,?,?)",
                      (pid, i.get("title", "")[:300], i.get("hook", ""), i.get("angle", ""), i.get("pillar", ""),
-                      fmt, i.get("why", ""), int(i.get("score") or 0), _tpl(i.get("template"))))
+                      fmt, i.get("why", ""), int(i.get("score") or 0) if sc is None else sc, _tpl(i.get("template")), str(i.get("first_frame") or "")[:400]))
         out.append(iid)
     return {"created": len(out)}
 
@@ -190,6 +221,7 @@ def scripts_prompt(params):
     p = _project(ideas[0]["project_id"])
     from . import explainer, inspire
     items = "\n".join(f'- id {i["id"]} [{i["format"]}]: {i["title"]} | hook: {i["hook"]} | angle: {i["angle"]}'
+                      + (f' | first picture: {i["first_frame"]}' if i.get("first_frame") else "")
                       + (f' | format: {inspire.FMT[i["template"]][2]}' if i.get("template") in inspire.FMT else "") for i in ideas)
     return f"""{_ctx(p)}
 Write production-ready video scripts for these ideas:
@@ -331,8 +363,17 @@ def teasers_prompt(params):
     done = _teaser_titles(idea)[-40:]
     avoid = ("\nThese Shorts already exist, so pick OTHER parts of the long video and never reuse their topic or title:\n- "
              + "\n- ".join(done) + "\n") if done else ""
+    try:
+        from . import stats
+        gw = stats.group_winners(p["id"], 6)
+    except Exception:
+        gw = ""
     return f"""{_ctx(p)}
 Below is the script of our long YouTube video "{src['title']}". Write {n} Shorts that make people want to watch that full video.{avoid}
+STEP 1: list {max(8, n + 5)} different candidate ideas from the long video in "candidates" (max 14 words each) and test each one.
+{IDEA_TEST}
+{('Shorts where our viewers stayed (title, views): ' + gw) if gw else ''}
+STEP 2: write full scripts only for the {n} candidates with the most points (tie: the more famous thing wins). When a candidate is abstract, retell it through the best-known physical thing it touches, but only with facts from the long video.
 Each Short takes ONE different small part of the long video (one surprising fact, one mistake, one "how it works" moment) and tells it on its own.
 Rules for each Short: 60-75 spoken words (20-26 s). First sentence: 9-12 words, a finished fact about the physical thing (verb in the first 4 words, no question, no superlative), different opening style in each Short; the first scene shows that thing big and moving right away (never a title card or big text). Sentence 2 = the most surprising fact with a number (not starting with "But").
 The Short must fully pay off its own small question. The last sentence starts after 85 % of the Short and closes the situation of the first sentence as a complete sentence; nothing after it.
@@ -341,7 +382,7 @@ No goodbye, no subscribe line, never read the long video's title aloud.
 Never stop mid-sentence, never promise something the long video does not contain, never repeat the same closing words in two Shorts.
 Same style as the long video: simple everyday words, warm storyteller, numbers as digits, no emojis or symbols in voiceover.
 {WRITING}
-Return JSON: {{"scripts":[{{"title":"Shorts title, 40-60 characters, 'Thing: claim with number', no you/your","hook":"first sentence","voiceover":"full spoken text",
+Return JSON: {{"candidates":[{{"idea":"","test":[1,1,0,1]}}],"scripts":[{{"title":"Shorts title, 40-60 characters, 'Thing: claim with number', no you/your","test":[1,1,1,1],{FIRST_FRAME},"hook":"first sentence, names the thing from first_frame","voiceover":"full spoken text",
 "scenes":[{{"visual":"what to show","onscreen":"short headline (max 6 words)","q":"2-5 English words","fox":"mascot reaction in this scene, one of surprised|thinking|worried|happy|no|point or empty (4-6 scenes per Short, first scene always has one)","anim":{{}}}}] (5-7 scenes of about 10 spoken words each in voiceover order, never one picture longer than 4 s; EVERY scene gets {explainer.spec(p)}),
 "description":"1-2 sentences incl. main search keyword, never 'watch the full video'","caption":"hook line max 90 chars, no hashtags",
 "post":{{"body":"1 sentence of value","question":"one easy A-or-B question, no link","save":"reason to save, max 60 chars","keywords":["2-4 search phrases"]}},
@@ -390,10 +431,12 @@ def teasers_apply(params, data):
         if title_seen(s.get("title", ""), seen):   # 12.12.2026: zdvojené návnady s rovnakým názvom
             continue
         seen.append(s.get("title", ""))
-        iid = db.run("""INSERT INTO ideas(project_id,title,hook,angle,pillar,format,why,score,status,source,parent_id)
-                        VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+        sc = test_score(s.get("test"))
+        iid = db.run("""INSERT INTO ideas(project_id,title,hook,angle,pillar,format,why,score,status,source,parent_id,first_frame)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                      (p["id"], s.get("title", "")[:120] or idea["title"], s.get("hook", ""), "Short from the long video: " + idea["title"],
-                      idea.get("pillar") or "", "short", "", idea.get("score") or 0, "scripted", "teaser", idea["id"]))
+                      idea.get("pillar") or "", "short", "", (idea.get("score") or 0) if sc is None else sc, "scripted", "teaser", idea["id"],
+                      str(s.get("first_frame") or "")[:400]))
         db.run("""INSERT INTO scripts(project_id,idea_id,lang,is_source,title,voiceover,scenes,description,hashtags,caption,post)
                   VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                (p["id"], iid, p["source_lang"], 1, s.get("title", ""), s.get("voiceover", ""),

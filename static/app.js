@@ -863,6 +863,7 @@ async function pAccounts(m) {
     <td><select class="aC" onchange="accCountry(${a.id},this.value)"><option value="">krajina…</option>${S.meta.countries.map(c => `<option value="${c.code}" ${c.code === a.country ? 'selected' : ''}>${c.name}</option>`).join('')}</select></td>
     <td><select class="aL" onchange="accSet(${a.id},this.closest('tr'))"><option value="">Všetky jazyky</option>${S.meta.languages.map(l => `<option value="${l.code}" ${l.code === a.lang ? 'selected' : ''}>${l.name}</option>`).join('')}</select></td>
     <td><button class="btn ghost sm" onclick="if(confirm('Odpojiť účet?'))api('/api/accounts/${a.id}',{method:'DELETE'}).then(render)">${I('trash', 's')}</button></td></tr>`).join('')}</table>` : empty('link', 'Zatiaľ žiadne. Pripoj ich nižšie.')}</div>
+  ${accs.some(a => a.platform === 'instagram') ? '<div class="card" id="stBox" style="margin-bottom:14px"></div>' : ''}
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
   ${c('youtube', 'YouTube', `<p class="small muted">1) Nahraj JSON z Google Cloud (OAuth klient „Desktop app“). 2) Klikni Pripojiť kanál a v Google okne vyber kanál. Pre ďalší kanál klikni znova – aj keď sú všetky pod jedným Google účtom, Google ti ponúkne na výber každý kanál zvlášť.</p>
     ${(S.meta.yt_usage || []).length ? `<table class="small">${S.meta.yt_usage.map(u => `<tr><td>Google projekt ${u.n}</td><td>${u.channels} kanálov</td><td>dnes ${u.today}/${u.limit} nahratí</td>${u.units_limit ? `<td>${u.units}/${u.units_limit} jednotiek na zverejnenie a úpravy</td>` : ''}</tr>`).join('')}</table><div class="small muted">Oba limity sa obnovujú každý deň o 9:00. Čo sa dnes nestihne, nahrá sa samo zajtra, netreba nič robiť.</div>` : ''}
@@ -894,7 +895,23 @@ async function pAccounts(m) {
       <div class="row small" style="gap:6px;flex-wrap:wrap">${S.meta.languages.map(l => `<label class="chip" style="cursor:pointer"><input type="checkbox" class="liL" value="${l.code}" ${S.meta.li.page_langs.includes(l.code) ? 'checked' : ''} onchange="saveLiLangs()"> ${l.name}</label>`).join('')}</div></div>` : ''}
     <p class="small dim">Osobný profil treba prihlásiť znova po 60 dňoch, appka ťa upozorní. Firemná stránka sa obnovuje sama.</p>`)}
   </div>`;
+  storiesBox();
 }
+const ST_ST = { done: 'vyšla', failed: 'nevyšla', retry: 'skúsim znova', working: 'pripravuje sa', sent: 'zverejňuje sa' };
+async function storiesBox() {
+  const b = $('#stBox'); if (!b) return;
+  const pid = S.pf, d = await api('/api/stories?project_id=' + pid), rd = d.accounts.filter(a => a.ready);
+  if (S.pf !== pid || !$('#stBox')) return;
+  b.innerHTML = `<h2>${I('instagram')}Instagram stories <span class="chip ${d.on ? 'ok' : ''}">${d.on ? 'zapnuté' : 'vypnuté'}</span></h2>
+    <p class="small dim">Raz denne jedna story na každý Instagram tohto projektu, sama z videí, ktoré na ňom už vyšli. Bez AI. Do výberu na profile sa dá uložiť len ručne v mobile.</p>
+    <div class="row" style="margin-top:10px"><label class="row small" style="gap:6px"><input type="checkbox" id="stOn" ${d.on ? 'checked' : ''} onchange="storiesSave({on:this.checked})">Zverejňovať denne o</label>
+      <input type="time" value="${esc(d.time)}" max="22:59" style="max-width:130px" onchange="storiesSave({time:this.value})"><span class="sp"></span>
+      ${rd.length ? `<select id="stA" style="max-width:220px">${rd.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><button class="btn sec sm" onclick="storiesPreview()">${I('eye', 's')}Ukážka</button>` : ''}</div>
+    ${rd.length < d.accounts.length ? `<p class="small dim" style="margin-top:8px">${rd.length ? `Video na story má ${rd.length} z ${d.accounts.length} účtov` : 'Na týchto účtoch zatiaľ nie je zverejnené žiadne video'}. Ostatné začnú samé, keď na nich vyjde prvé.</p>` : ''}
+    ${d.last.map(s => `<div class="small" style="margin-top:6px">${esc(s.day)} · ${esc(s.account)} · ${esc(s.title || '')} · <span class="${s.status === 'failed' ? 'bad-t' : 'dim'}" title="${esc(s.error || '')}">${ST_ST[s.status] || ''}</span></div>`).join('')}`;
+}
+async function storiesSave(x) { try { await api('/api/stories', { method: 'PUT', body: { project_id: S.pf, ...x } }); toast('Uložené'); } finally { storiesBox(); } }
+async function storiesPreview() { const r = await api('/api/stories/preview/' + $('#stA').value, { method: 'POST' }, 'Pripravujem ukážku…'); modal(`<h2>Ukážka story</h2><p class="small dim">${esc(r.title || '')}. Nič sa nezverejnilo.</p><video src="${esc(r.url)}" controls autoplay playsinline style="width:100%;max-height:70vh;border-radius:12px;background:#000"></video>`); }
 async function uploadYt() { const f = $('#ytJson').files[0]; if (!f) return toast('Vyber JSON súbor', true); const fd = new FormData(); fd.append('file', f); const r = await api('/api/accounts/youtube/client', { method: 'POST', body: fd }); toast(`Uložené (Google projektov: ${r.projects}), teraz klikni Pripojiť kanál`); S.meta = await api('/api/meta'); render(); }
 function accFilter() { const q = $('#accQ').value.toLowerCase(), pf = $('#accPf').value; $$('#accT tr[data-pf]').forEach(tr => { tr.hidden = (q && !tr.dataset.n.includes(q)) || (pf && tr.dataset.pf !== pf); }); }
 async function accBulk() { const ids = $$('.aS:checked').map(c => +c.value), pv = $('#bkP').value, lv = $('#bkL').value, cv = $('#bkC').value; if (!ids.length) return toast('Označ účty', true); if (!pv && !lv && !cv) return toast('Vyber projekt, krajinu alebo jazyk', true); const body = {}; if (pv) body.project_id = +pv; if (cv) body.country = cv; if (lv) body.lang = lv === '-' ? '' : lv; for (const id of ids) await api('/api/accounts/' + id, { method: 'PUT', body }); toast(`Nastavené pre ${ids.length} účtov`); render(); }

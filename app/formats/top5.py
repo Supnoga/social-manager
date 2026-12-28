@@ -238,7 +238,7 @@ def make(idea, out, ctx=None):
         tm = timing(v, words, total)
         v["T_out"] = tm["outro_t"]
         silent = Path(tmp) / "video.mp4"
-        render(HERE / "top5", data(v, tm), silent, tm["T"], fps=FPS)
+        render(HERE / "top5", {**(dd := data(v, tm)), "D": {**dd["D"], "look": int(idea.get("id") or 0) % 6}}, silent, tm["T"], fps=FPS)
         _mix(silent, wav, out, v, tm["T"])
     why = []
     d = media.duration(out) or 0

@@ -12,6 +12,7 @@ from app.formats import _kit
 HERE = Path(__file__).with_name("wyr")
 PICS = Path(__file__).resolve().parent.parent / "kino" / "pics.json.gz"
 PER_VIDEO = 3
+REPEAT = True   # názov videa vznikne z otázok, nápad je len poradové číslo
 SEED = ["Would You Rather... But There's a Catch",
         "Would You Rather? (Every Choice Has a Catch)",
         "Pick One... But There's a Catch",
@@ -56,8 +57,14 @@ def ideas(project, n):
     return [random.choice(SEED) for _ in range(n)]
 
 
-def _pick(seed, names):
+def _pick(seed, names, idea_id=0):
     from app import db
+    made = db.get_setting("wyr_made", {}) or {}   # prerobenie toho istého nápadu = tie isté otázky, aby sedel názov
+    if str(idea_id) in made:
+        byk = {_key(q): q for q in _stock()}
+        old = [byk[k] for k in made[str(idea_id)] if k in byk]
+        if len(old) == PER_VIDEO:
+            return old
     used = set(db.get_setting("wyr_used", []) or [])
     free = [q for q in _stock() if _key(q) not in used]
     if len(free) < PER_VIDEO:
@@ -70,6 +77,8 @@ def _pick(seed, names):
         used, free = set(), _stock()
     qs = random.Random(seed).sample(free, PER_VIDEO)
     db.set_setting("wyr_used", sorted(used | {_key(q) for q in qs}))
+    if idea_id:
+        db.set_setting("wyr_made", {**made, str(idea_id): [_key(q) for q in qs]})
     return qs
 
 
@@ -77,7 +86,7 @@ def make(idea, out, ctx=None):
     ctx = ctx or {}
     seed = int(idea.get("id") or 0) * 7919 + 29
     names = _pics()
-    qs = _pick(seed, names)
+    qs = _pick(seed, names, idea.get("id") or 0)
     data = {"seed": seed, "qs": [dict(q, sa=names.get(q.get("pa") or ""), sb=names.get(q.get("pb") or "")) for q in qs]}
     tmp = Path(tempfile.mkdtemp())
     pg = _kit.Page(HERE, "wyr.js", data)
@@ -96,7 +105,7 @@ def make(idea, out, ctx=None):
     q = qs[0]
     title = f"Would You Rather: {q['a']} or {q['b']}? (There's a Catch)"
     if len(title) > 95:
-        title = (idea.get("title") or SEED[0]).strip()
+        title = (idea.get("title") or SEED[0]).split(" #")[0].strip()
     tags = "#wouldyourather #thisorthat #quiz"
     desc = ("Would you rather... but every choice has a catch! Pick red or blue before the timer ends, then see the twist.\n\n"
             + "\n".join(f"{x['a']} or {x['b']}?" for x in qs) + "\n\nComment your picks!\n" + tags)

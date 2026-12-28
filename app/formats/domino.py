@@ -25,7 +25,7 @@ FLAGS = {"DE": "Germany", "FR": "France", "IT": "Italy", "AT": "Austria", "NL": 
          "FI": "Finland", "DK": "Denmark", "NO": "Norway", "CH": "Switzerland", "CZ": "Czechia", "GR": "Greece"}
 SHAPES = ["heart", "star", "smiley", "target", "rainbow"]
 WORDS = ["WOW", "2027", "HI", "LOL", "OMG", "YES", "100", "GG", "ZEN", "LOVE"]
-PALETTES = ["dark", "dark", "light", "wood", "neon"]
+PALETTES = ["dark", "light", "candy", "wood", "ocean", "neon", "sunset", "mint"]   # striedajú sa podľa id nápadu
 
 SEED = [
     "What will these dominoes reveal?",
@@ -80,7 +80,7 @@ def spec_for(idea):
     s = _seed(idea)
     r = random.Random(s)
     title = (idea.get("title") or "").lower()
-    pal = "neon" if "neon" in title else "wood" if "wood" in title else r.choice(PALETTES)
+    pal = "neon" if "neon" in title else "wood" if "wood" in title else PALETTES[int(idea.get("id") or s) % len(PALETTES)]
     parts = []
     first = r.choice(["line", "line", "zigzag"]) if "zigzag" not in title else "zigzag"
     if first == "line":

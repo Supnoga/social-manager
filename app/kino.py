@@ -9,6 +9,7 @@ Postup: (1) appka sama rozdelí hlas na zábery podľa viet (najviac ~4 s), (2) 
 takže ďalšie skladanie toho istého videa AI nestojí nič. Keď to nevyjde, video sa zloží po starom.
 """
 import json
+import os
 import re
 from pathlib import Path
 
@@ -151,6 +152,35 @@ THE OPENING DECIDES EVERYTHING: two of three viewers swipe away in the first sec
 - recognisable in half a second, two strong contrasting colours, one subject, no text;
 - it is the thing the first sentence names. For an abstract subject (money, law, data, statistics) show what it does to one everyday object at home or to one person's body or face, never symbols, charts or rows of generic objects.
 Write one line "OPENING: ..." with the winner under VIDEO THREAD and build SHOT 1 from it. Real flags, uniforms, maps, logos of countries and machines must be the correct ones for the words; describe their exact colours and layout, or leave them out."""
+
+
+def opening(s):
+    """Zadanie prvého záberu. Od 26.12.2026 k nemu patrí aj prvá snímka vymyslená spolu s nápadom."""
+    r = db.one("SELECT first_frame FROM ideas WHERE id=?", (s.get("idea_id") or 0,)) if s.get("idea_id") else None
+    ff = ((r or {}).get("first_frame") or "").strip() if r else ""
+    if not ff:
+        return OPENING if _new(s) else ""
+    return (OPENING if _new(s) else "") + ("\n\nPLANNED FIRST PICTURE (the idea was chosen because of it; one of your 5 must be this one, replace it only with a clearly "
+            "stronger picture of the same thing): " + ff + "\nIt must already stand like this at time 0: nothing fades in, slides in or grows from nothing. "
+            "A stranger who sees only this one frame, without the title, must be able to say what the video is about.")
+
+
+BLIND = ("You scroll through YouTube Shorts with the sound off. This is the very first frame of a video; you do not know its title. "
+         'Say only what a stranger sees in one second. Reply JSON: {"see":"the main thing, max 8 words","happens":"what is happening to it, max 10 words, or nothing",'
+         '"about":"your guess what the video is about, max 12 words, or no idea"}')
+
+
+def _blind(img):
+    """Kontrola naslepo: lacný model vidí len prvú snímku a povie, o čom video asi je. Prázdne = nepodarilo sa."""
+    from . import ai
+    try:
+        r = ai.ask(BLIND, "kino-first", kind="cheap", image=str(img), system=REVIEW_SYSTEM, effort="low", timeout=300,
+                   model=db.get_setting("kino_blind_model", "") or None)
+        return "; ".join(f"{k}: {str(r[k])[:120]}" for k in ("see", "happens", "about") if r.get(k)) if isinstance(r, dict) else ""
+    except Exception as e:
+        print("kino: kontrola prvej snímky zlyhala:", str(e)[:160])
+        return ""
+
 
 LOOK_NEW = """
 
@@ -416,7 +446,7 @@ def storyboard(s, pl, channel="", wide=False, part=None, whole=""):
             "object and look through all parts. The whole voice-over, for context:\n" + whole[:6000] if part else "")
          + f"\nSHOT LIST ({len(pl)} shots, word@time inside the shot)\n" + _shot_list(pl)
          + (THUMB_PLAN if wide and (not part or part[0] == 0) else "")
-         + (OPENING if _new(s) else "")
+         + (opening(s) if not wide else OPENING if _new(s) else "")
          + f"\n\nWrite the storyboard now: VIDEO THREAD, then exactly {len(pl)} SHOT blocks.")
     try:
         out = _ask(s, p, "kino-plan", kind="cheap", system=DIR_SYSTEM, raw=True, model=opt("kino_model", wide, "") or None,
@@ -524,7 +554,7 @@ def _problems(pl, cover, over):
     return out
 
 
-def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=None, still=None, twice=False):
+def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=None, still=None, twice=False, first=None):
     """Skúška kódu jednej kapitoly bez skladania videa (pár snímok z každého záberu). Vráti zoznam chýb.
     sheet = cesta, kam uložiť prehľad snímok (jedna z každého záberu) pre kontrolu obrazu AI.
     shots = množina, do ktorej sa doplnia čísla záberov s chybou (od 1 v rámci kapitoly); pri chybe celého kódu ostane prázdna.
@@ -542,19 +572,27 @@ def test(code, pl, words, total, acc, wide=False, cut=None, sheet=None, shots=No
         job.update(sheet=str(sheet), sheet_from=cut[0])
         if twice:   # nový postup: z každého záberu dve väčšie snímky (začiatok a koniec)
             job["sheet2"] = {i: k for i, k in job["probe2"].items() if i == min(job["n"] - 1, int((pl[k][0] + (min(pl[k][1], total) - pl[k][0]) * .3) * 30))}
+    if not wide and cut[0] == 0:   # prvá snímka krátkeho videa: vždy sa zmeria, či nie je prázdna (first = kam ju uložiť pre AI)
+        job["first"] = str(first) if first else os.devnull
     if still is not None:
         job["motion"] = [cut[0], cut[1]]
-    with explainer._lock:
+    with explainer._probe:
         cover, over = explainer.capture_job(job)
     mot = (over or {}).pop("motion", None) or {}   # {číslo záberu v kapitole: prečo obraz stojí}; nie je to chyba, len podnet na prekreslenie
     if still is not None:
         still.update({int(k): str(v) for k, v in mot.items()})
+    f0 = (over or {}).pop("first", None)
     errs = _problems(pl, cover, over) + lib
+    empty0 = f0 is not None and f0 < FILL_MIN
+    if empty0:
+        errs.append("the very first frame of the video (shot 1 at lt=0) is almost empty or dark: the hero must already stand there big and bright at lt=0, nothing may fade or slide in")
     if shots is not None and errs:
         broken = any("code does not run" in e or "expected " in e or "draw() missing" in e for e in errs) or not (cover or over)
         if not broken:
             shots.update(k - cut[0] + 1 for k, c in (cover or {}).items() if c < FILL_MIN)
             shots.update(k - cut[0] + 1 for k, bad in (over or {}).items() if bad)
+            if empty0:
+                shots.add(1)
     return errs
 
 
@@ -565,7 +603,7 @@ def _film(s, pl, words, total, acc, channel, cut):
     try:
         return kino_film.write(s, pl, words, total, acc, channel, ask,
                                lambda code, **k: test(code, pl, words, total, acc, False, cut, **k),
-                               lambda code: _look(code, s, pl, pl, words, total, acc, False, cut), clean, static_errors, OPENING.split("Write one line")[0])
+                               lambda code: _look(code, s, pl, pl, words, total, acc, False, cut), clean, static_errors, opening(s).replace(OPENING, OPENING.split("Write one line")[0]))
     except ai.AIError as e:
         if "limit" in str(e).lower():   # vyčerpaný limit: nemá zmysel skúšať drahší postup
             raise
@@ -680,10 +718,11 @@ def _look(code, s, pl, sub, words, total, acc, wide, cut):
     """Kontrola hotového obrazu AI: vráti {"bad": [...]} alebo None."""
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        sheet = Path(d) / "zabery.jpg"
+        sheet, first = Path(d) / "zabery.jpg", Path(d) / "prva.jpg"
         try:
-            if test(code, pl, words, total, acc, wide, cut, sheet=sheet, twice=_new(s)) or not sheet.exists():
+            if test(code, pl, words, total, acc, wide, cut, sheet=sheet, twice=_new(s), first=first) or not sheet.exists():
                 return None
+            seen = _blind(first) if first.exists() and db.get_setting("kino_blind", True) else ""
             ask_txt = (QUALITY + "\nThe image shows one frame of every shot of a " + ("landscape" if wide else "vertical")
                        + " video, numbered in the yellow corner. The word captions near the bottom belong to the video and are fine. "
                        "The words the voice says during each shot:\n"
@@ -691,6 +730,9 @@ def _look(code, s, pl, sub, words, total, acc, wide, cut):
                        + ('' if wide else '\n\nSHOT 1 IS THE HOOK, judge it hardest: a stranger scrolling past must stop. It fails (list it as bad, '
                           'with the fix) when the thing the first words name is not the biggest object in the frame, is not recognisable in half '
                           'a second with the sound off, shows big text, or looks like a calm establishing view, a diagram or a title card.'
+                          + ('\nA stranger saw ONLY the very first frame, without title and sound, and said: "' + seen + '". The video is called "'
+                             + str(s.get("title") or "") + '". When the stranger did not recognise the main thing, or guessed a clearly different subject, '
+                             'shot 1 is BAD: say what must be visible at time 0 so that anyone gets it.' if seen else '') +
                           '\nTHE LAST SHOT must show the same thing as shot 1 again (it closes the story); list it as bad if it shows something unrelated.')
                        + (LOOK_NEW if _new(s) else "")
                        + '\n\nList the shots that are clearly BAD by the QUALITY BAR, worst first. Be strict but fair: only real problems '
@@ -749,7 +791,7 @@ def make(s, out, acc, channel="", logo=None, font=None, thumb=None, thumb_text="
     ti = cuts[0][0] if codes[0] is not None else next((c[0] for c, k in zip(cuts, codes) if k is not None), 0)
     job = _job(page(codes, pl, words, total, acc, logo, font, wide, cuts), pl, total, fps, cmd, str(thumb) if thumb else "",
                (thumb_text or "").strip(), wide, thumb_i=min(len(pl) - 1, ti + 1), tail=length - total)
-    with explainer._lock:
+    with explainer.slot(first=not wide):
         cover, over = explainer.capture_job(job)
     if explainer._all_black(out, length):
         raise RuntimeError("Video vyšlo celé čierne")

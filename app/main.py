@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, kino, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
@@ -232,8 +232,8 @@ def public_video(vid: int, fname: str):
     """Verejný (tajný) odkaz na video - odtiaľ si ho stiahne TikTok Business."""
     if Path(fname).stem != tiktok_business.video_token(vid):
         raise HTTPException(404)
-    v = db.one("SELECT file_path FROM videos WHERE id=?", (vid,))
-    if not v or not Path(v["file_path"]).exists():
+    v = db.one("SELECT id, file_path FROM videos WHERE id=?", (vid,))
+    if not v or not gdrive.fetch(v):
         raise HTTPException(404)
     return FileResponse(v["file_path"], media_type="video/mp4")
 
@@ -464,9 +464,16 @@ def _posts(where, order, limit, args=()):
 
 
 @app.get("/api/file")
-def get_file(path: str):
+def get_file(path: str, request: Request):
     p = Path(path).resolve()
-    if not p.exists():  # video už je na YouTube a z Macu zmazané: ukáž malý náhľad, ak ešte je
+    if not p.exists():  # video je na Google Disku: prehrá sa odtiaľ; inak malý náhľad, ak ešte je
+        try:
+            st = gdrive.stream(path, request.headers.get("range"))
+        except Exception as e:
+            print("prehratie z Disku:", e)
+            st = None
+        if st:
+            return StreamingResponse(st[2], status_code=st[0], headers=st[1], media_type="video/mp4")
         v = db.one("SELECT COALESCE(preview_path,'') pv FROM videos WHERE file_path=?", (path,))
         if v and v["pv"]:
             p = Path(v["pv"]).resolve()
@@ -480,8 +487,8 @@ def get_file(path: str):
 def video_save_copy(vid: int, data: dict = Body(default={})):
     """Uloží kópiu videa do priečinka Stiahnuté (Downloads), aby sa dalo ľahko poslať alebo skontrolovať."""
     import re
-    v = db.one("SELECT file_path, title FROM videos WHERE id=?", (vid,))
-    if not v or not Path(v["file_path"]).exists():
+    v = db.one("SELECT id, file_path, title FROM videos WHERE id=?", (vid,))
+    if not v or not gdrive.fetch(v):
         raise HTTPException(404)
     name = re.sub(r"[^\w.-]+", "-", str(data.get("name") or v["title"] or f"video-{vid}")).strip("-")[:80] or f"video-{vid}"
     if not name.lower().endswith(".mp4"):
@@ -700,7 +707,7 @@ def swap_left():
 
 def _new_style(vid_row, cut_ts):
     try:
-        return os.path.getmtime(vid_row["file_path"]) >= cut_ts
+        return gdrive.mtime(vid_row["file_path"]) >= cut_ts
     except Exception:
         return False
 
@@ -1636,6 +1643,7 @@ def _prod_supply(pid, fmt):
     """Koľko hotových videí daného formátu ešte čaká na zverejnenie (nenaplánované + naplánované do budúcna)."""
     return db.one("""SELECT COUNT(DISTINCT s.idea_id) n FROM videos v JOIN scripts s ON s.id=v.script_id JOIN ideas i ON i.id=s.idea_id
                      WHERE v.project_id=? AND v.status='ready' AND COALESCE(i.format,'short')=?
+                     AND (COALESCE(v.removed,0)=0 OR EXISTS (SELECT 1 FROM posts q WHERE q.video_id=v.id AND COALESCE(q.stash_id,'')!=''))
                      AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed'
                                      AND (p.status='done' OR p.scheduled_at<=datetime('now','localtime')))""", (pid, fmt))["n"]
 
@@ -2181,7 +2189,7 @@ def _mp_autoresume():
 
 def _drain(on):
     """Pred aktualizáciou: výroba dokončí rozrobené a nové nezačne. Keď sa aktualizácia nekoná, pustí ju ďalej."""
-    for st in (MPROD, PROD, SCRIPTS, _RERENDER):
+    for st in (MPROD, PROD, SCRIPTS, _RERENDER, brainrot.STATE):
         st["drain"] = bool(on)
     if not on:
         job = db.get_setting("month_plan_job")
@@ -2414,9 +2422,7 @@ def _prod_project(pid_s, c):
                 before = {r["id"] for r in db.q("SELECT id FROM ideas WHERE project_id=?", (pid,))}
                 content.run_task("ideas", dict({"project_id": pid, "count": 20 if fmt == "short" else 8, "format": fmt},
                                                **({"focus": _models_focus(pid)} if _precise_only() else {})))
-                for r in db.q("SELECT id, score FROM ideas WHERE project_id=?", (pid,)):
-                    if r["id"] not in before and (r["score"] or 0) >= max(7, int(c.get("min_score") or 0)):
-                        db.run("UPDATE ideas SET status='approved' WHERE id=?", (r["id"],))
+                content.approve_new(pid, before, max(7, int(c.get("min_score") or 0)), 3 if fmt == "short" else 0)
                 ids, left = _prod_pick(pid, fmt, need, int(c.get('min_score') or 0))
             except Exception as e:
                 PROD["log"].append(f"nápady: {e}")
@@ -2562,8 +2568,12 @@ def _kd_accounts(cfg):
 
 
 def _kd_count(aid, day):
-    return db.one("""SELECT COUNT(*) n FROM posts p JOIN videos v ON v.id=p.video_id WHERE p.account_id=? AND substr(p.scheduled_at,1,10)=?
-                     AND p.status!='failed' AND v.qa LIKE '%"style": "kino"%'""", (aid, day))["n"]
+    """Koľko kino krátkych má účet na daný deň. Dlhé video ani zastavený príspevok (hold) sa neráta,
+    inak kanál ostane bez krátkeho (23.12.2026: takto chýbalo na 17 kanáloch)."""
+    return db.one("""SELECT COUNT(*) n FROM posts p JOIN videos v ON v.id=p.video_id
+                     LEFT JOIN scripts s ON s.id=v.script_id LEFT JOIN ideas i ON i.id=s.idea_id
+                     WHERE p.account_id=? AND substr(p.scheduled_at,1,10)=? AND p.status NOT IN ('failed','cancelled','hold')
+                     AND COALESCE(i.format,'short')!='long' AND v.qa LIKE '%"style": "kino"%'""", (aid, day))["n"]
 
 
 def _kd_need(a, cfg):
@@ -2579,10 +2589,10 @@ TEASERS_PER_LONG = 3
 
 def _kd_teaser(pid, aid, used):
     """Krátke ako návnada na dlhé video (Oliver 4.12.): kúsok z najnovšieho dlhého kino videa, ktoré je na tomto kanáli
-    (zverejnené alebo naplánované). Popis krátkeho potom dostane odkaz na celé video (youtube.full_video_line). 0 = nie je z čoho."""
+    (zverejnené alebo naplánované). 0 = nie je z čoho."""
     try:
         lg = db.one("""SELECT i.id FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id JOIN posts p ON p.video_id=v.id
-                       WHERE i.project_id=? AND i.format='long' AND p.account_id=? AND p.status NOT IN ('failed','cancelled')
+                       WHERE i.project_id=? AND i.format='long' AND p.account_id=? AND p.status NOT IN ('failed','cancelled','hold')
                        AND v.qa LIKE '%"style": "kino"%' AND substr(COALESCE(p.scheduled_at,''),1,10) <= date('now','localtime','+1 day')
                        ORDER BY p.id DESC LIMIT 1""", (pid, aid))
         if not lg:
@@ -2640,7 +2650,7 @@ def _kd_pick(pid, aid):
         return None
 
     ready = """SELECT i.id, v.id vid FROM ideas i JOIN scripts s ON s.idea_id=i.id JOIN videos v ON v.script_id=s.id
-                  WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND v.status='ready' AND v.qa LIKE '%"style": "kino"%'
+                  WHERE i.project_id=? AND COALESCE(i.format,'short')!='long' AND i.status NOT IN ('rejected') AND v.status='ready' AND COALESCE(v.removed,0)=0 AND v.qa LIKE '%"style": "kino"%'
                   AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.video_id=v.id AND p.status!='failed') AND """ + used
     # Oliver 21.12.: najprv 3 krátke z posledného dlhého videa kanála (dlhé -> 3 krátke -> ďalšie dlhé), až potom zásoba
     for _ in range(3):
@@ -2666,9 +2676,7 @@ def _kd_pick(pid, aid):
             break
         before = {x["id"] for x in db.q("SELECT id FROM ideas WHERE project_id=?", (pid,))}
         content.run_task("ideas", {"project_id": pid, "count": 12, "format": "short"})
-        for x in db.q("SELECT id, score FROM ideas WHERE project_id=?", (pid,)):
-            if x["id"] not in before and (x["score"] or 0) >= 7:
-                db.run("UPDATE ideas SET status='approved' WHERE id=?", (x["id"],))
+        content.approve_new(pid, before)
     return 0, 0
 
 
@@ -2699,9 +2707,9 @@ def _kd_one(a, day, cfg, slot=0):
         when = _dt.datetime.combine(_dt.date.fromisoformat(day), _dt.time(min(23, cfg["hour2"] if slot else cfg["hour"]))) + _dt.timedelta(minutes=random.randint(0, 25))
         if when < now + _dt.timedelta(minutes=20):
             when = now + _dt.timedelta(minutes=25 + random.randint(0, 10))
-        status = "review" if db.get_setting("require_approval", True) else "queued"
+        from . import planner
         db.run("INSERT INTO posts(video_id,account_id,scheduled_at,privacy,status) VALUES(?,?,?,?,?)",
-               (vid, aid, when.strftime("%Y-%m-%d %H:%M:%S"), "public", status))
+               (vid, aid, when.strftime("%Y-%m-%d %H:%M:%S"), "public", planner.post_status(vid)))
         return True
     return False
 
@@ -3235,7 +3243,7 @@ def schedule(data: dict = Body(...)):
 # ---------------- Kontrola pred zverejnením ----------------
 def _review_rows():
     return db.q(f"""SELECT p.id post_id, p.scheduled_at, a.platform, a.name account, v.id video_id, v.lang, v.title,
-                          v.caption, v.hashtags, CASE WHEN COALESCE(v.removed,0)=1 THEN COALESCE(v.preview_path,'') ELSE v.file_path END file_path,
+                          v.caption, v.hashtags, CASE WHEN COALESCE(v.removed,0)=1 AND COALESCE(v.preview_path,'')!='' THEN v.preview_path ELSE v.file_path END file_path,
                           v.project_id, v.original_name, s.idea_id, s.is_source, COALESCE(p.stash_id,'') stash_id, {db.fmt_sql('v')} fmt
                    FROM posts p JOIN videos v ON v.id=p.video_id JOIN accounts a ON a.id=p.account_id
                    LEFT JOIN scripts s ON s.id=v.script_id WHERE p.status='review' ORDER BY p.scheduled_at""")
@@ -3465,7 +3473,7 @@ def _busy():
     v samostatnom procese, ktorý reštart prežije, a po štarte si ho appka prevezme (výroba aj prerábanie pokračujú samy)."""
     return (any(not j.get("done") for j in list(JOBS.values())) or PROD["running"] or bool(scheduler.state.get("current"))
             or AUTO.get("running") or SCRIPTS["running"] or _remap_state["running"]
-            or brand._fix_state["running"])
+            or brand._fix_state["running"] or brainrot.STATE["running"])
 
 
 _UPD_WAIT = {"on": False}
@@ -3536,6 +3544,8 @@ from . import dashboard as dash_page  # noqa: E402
 app.include_router(dash_page.router)
 from . import inspire  # noqa: E402
 app.include_router(inspire.router)
+from . import stories  # noqa: E402
+app.include_router(stories.router)
 from . import weather  # noqa: E402
 app.include_router(weather.router)
 from . import audio  # noqa: E402

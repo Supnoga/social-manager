@@ -1,6 +1,7 @@
 // „Uhádni výslednú farbu“: miešanie farieb v leskom slime (21.12.2026). Vlastná simulácia kvapaliny (mriežka 180x180),
 // farby sa miešajú ako farby (nie ako svetlo), lopatka krúti, na konci odhalenie výslednej farby. 3 kolá v jednom videu.
 const G = 180, SC = 5, OX = 90, OY = 560, RT = 9.0;
+const PRE = 1.0;   // video začína až 1 s po začiatku prvého kola: na prvej snímke sú farby už v miske (26.12.2026)
 const PAL = { RED: [.92, .10, .16], BLUE: [.12, .30, .95], YELLOW: [1, .86, .08], WHITE: [.98, .98, .98], GREEN: [.10, .75, .30],
   PINK: [1, .42, .72], ORANGE: [1, .52, .05], PURPLE: [.55, .18, .85], CYAN: [0, .8, .95], BLACK: [.08, .08, .1] };
 const NAMED = [['PURPLE', [.5, .25, .62]], ['LAVENDER', [.72, .6, .9]], ['VIOLET', [.45, .2, .75]], ['MAGENTA', [.85, .15, .6]], ['PINK', [1, .55, .75]],
@@ -9,7 +10,7 @@ const NAMED = [['PURPLE', [.5, .25, .62]], ['LAVENDER', [.72, .6, .9]], ['VIOLET
   ['BLUE', [.15, .3, .85]], ['NAVY', [.1, .15, .4]], ['BROWN', [.45, .28, .15]], ['TAN', [.8, .65, .45]], ['MAROON', [.5, .1, .15]],
   ['MINT', [.6, .95, .75]], ['GRAY', [.5, .5, .5]], ['PLUM', [.55, .3, .45]], ['SALMON', [.98, .55, .5]], ['ROSE', [.9, .35, .5]],
   ['BURGUNDY', [.5, .08, .2]], ['FOREST GREEN', [.12, .4, .18]], ['KHAKI', [.75, .7, .45]], ['DARK GRAY', [.25, .25, .27]], ['BEIGE', [.93, .87, .75]], ['LILAC', [.8, .65, .9]], ['LIGHT BROWN', [.6, .45, .32]], ['TAUPE', [.48, .42, .36]]];
-let R = [], SFXR = [], ROUNDS;
+let R = [], SFXR = [], ROUNDS, VES = 'square', STIR = 0, WB = ['#2A1838', '#3B2350'], MODE = 'mix', Q;
 function mixRGB(ws, cols) {   // farby ako farby: vážený geometrický priemer odrazivosti + mierne sýtejšie
   let s = 0; for (const w of ws) s += w; const out = [0, 0, 0];
   for (let c = 0; c < 3; c++) { let l = 0; for (let i = 0; i < ws.length; i++) l += ws[i] / s * Math.log(Math.max(.02, cols[i][c])); out[c] = Math.exp(l); }
@@ -17,7 +18,7 @@ function mixRGB(ws, cols) {   // farby ako farby: vážený geometrický priemer
 }
 function nameOf(c) { let best = null, bd = 1e9; for (const [n, v] of NAMED) { const d = 2 * (c[0] - v[0]) ** 2 + 4 * (c[1] - v[1]) ** 2 + 3 * (c[2] - v[2]) ** 2; if (d < bd) { bd = d; best = n; } } return best; }
 
-function setup(D) {
+function setupMix(D) {
   const rnd = RNG(D.seed || 1); const names = Object.keys(PAL).filter(n => n !== 'BLACK');
   ROUNDS = [];
   const first = (D.colors || []).filter(n => PAL[n]);
@@ -31,11 +32,11 @@ function setup(D) {
     ROUNDS.push({ names: set, cols, fin, finName: nameOf(fin), key: set.slice().sort().join('+') });
   }
   // zvuky
-  for (let r = 0; r < 3; r++) { const t0 = r * RT; ROUNDS[r].names.forEach((_, i) => sfx(t0 + .15 + i * .3, 'pour')); sfx(t0 + 7.6, 'reveal'); }
+  for (let r = 0; r < 3; r++) { const t0 = r * RT; ROUNDS[r].names.forEach((_, i) => { const a = t0 + .15 + i * .3 - PRE; if (a > -.5) sfx(Math.max(0, a), 'pour'); }); sfx(t0 + 7.6 - PRE, 'reveal'); }
   const T = RT * 3;
-  for (let t = 1.5; t < T; t += 1 / 12) { const lt = t % RT; if (lt > 1.5 && lt < 8.0) sfx(t + Math.random() * .05, 'squish', { amt: Math.min(1, (lt - 1.4) / 1.5) }); }
+  for (let t = 1.5; t < T; t += 1 / 12) { const lt = t % RT; if (lt > 1.5 && lt < 8.0) sfx(t - PRE + Math.random() * .05, 'squish', { amt: Math.min(1, (lt - 1.4) / 1.5) }); }
   const r0 = ROUNDS[0];
-  return { frames: Math.round(T * FPS), fps: FPS, kind: 'colormix', rounds: ROUNDS.map(r => r.names.join(' + ') + ' = ' + r.finName),
+  return { frames: Math.round((T - PRE) * FPS), fps: FPS, kind: 'colormix', rounds: ROUNDS.map(r => r.names.join(' + ') + ' = ' + r.finName),
     description: ROUNDS.map(r => r.names.map(n => n[0] + n.slice(1).toLowerCase()).join(' + ') + ' = ?').join('\n') + '\nDid you guess all 3 right? Comment your score!',
     tags: ['color mixing', 'satisfying', 'slime', 'guess the color', 'asmr'] };
 }
@@ -54,8 +55,11 @@ function project() {
   for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++) { const o = y * G + x; U[o] -= .5 * (P[o + 1] - P[o - 1]); V[o] -= .5 * (P[o + G] - P[o - G]); }
   for (let i = 0; i < G; i++) for (const o of [i, (G - 1) * G + i, i * G, i * G + G - 1, G + i, (G - 2) * G + i, i * G + 1, i * G + G - 2]) { U[o] = 0; V[o] = 0; }
 }
-function centers(k) { return Array.from({ length: k }, (_, i) => [G / 2 + 48 * Math.cos(2 * Math.PI * i / k - Math.PI / 2), G / 2 + 48 * Math.sin(2 * Math.PI * i / k - Math.PI / 2)]); }
-function spat(lt) { if (lt < 1.4) return null; const k = lt - 1.4, sp = Math.min(1, k / 1.5) + .6, a = k * 2.6 * sp, r = 52 + 22 * Math.sin(k * 1.3);
+function centers(k) { return Array.from({ length: k }, (_, i) => [G / 2 + (VES === 'square' ? 48 : 38) * Math.cos(2 * Math.PI * i / k - Math.PI / 2), G / 2 + (VES === 'square' ? 48 : 38) * Math.sin(2 * Math.PI * i / k - Math.PI / 2)]); }
+function spat(lt) { if (lt < 1.4) return null; if (VES !== 'square') { const q = spat0(lt); return [G / 2 + (q[0] - G / 2) * .72, G / 2 + (q[1] - G / 2) * .72]; } return spat0(lt); }
+function spat0(lt) { const k = lt - 1.4, sp = Math.min(1, k / 1.5) + .6, a = k * 2.6 * sp, r = 52 + 22 * Math.sin(k * 1.3);
+  if (STIR === 1) return [G / 2 + 62 * Math.sin(k * 3.4), G / 2 + 58 * Math.sin(k * 1.15 + 1)];
+  if (STIR === 2) return [G / 2 + 60 * Math.sin(k * 2.2), G / 2 + 52 * Math.sin(k * 4.4)];
   return [G / 2 + r * Math.cos(a) + 14 * Math.sin(k * 3.1), G / 2 + r * Math.sin(a) * .95 + 10 * Math.cos(k * 2.3)]; }
 function simStep(r, lt) {
   const RD = ROUNDS[r], k = RD.cols.length, cs = centers(k), dt = 1 / FPS;
@@ -85,16 +89,17 @@ function paintFluid(r, lt) {
     for (let c = 0; c < 3; c++) d[o * 4 + c] = clamp((col[c] * cov + tray[c] * (1 - cov)) * sh + sp * .5) * 255;
     d[o * 4 + 3] = 255;
   }
-  TX.putImageData(IMG, 0, 0); X.save(); rrect(OX, OY, 900, 900, 80); X.clip(); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; X.drawImage(TMP, OX, OY, 900, 900); X.restore();
+  TX.putImageData(IMG, 0, 0); X.save(); vessel(); X.clip(); X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high'; X.drawImage(TMP, OX, OY, 900, 900); X.restore();
 }
-function frame(f) {
+function frameMix(f) {
+  f += PRE * FPS;
   const r = Math.min(2, Math.floor(f / (RT * FPS))), lf = f - r * RT * FPS, lt = lf / FPS;
   if (r !== CUR) { alloc(ROUNDS[r].cols.length); CUR = r; LASTF = -1; }
   while (LASTF < lf) { LASTF++; simStep(r, LASTF / FPS); }
   const RD = ROUNDS[r];
-  const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2A1838'); g.addColorStop(1, '#3B2350'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+  bgw(f);
   paintFluid(r, lt);
-  X.strokeStyle = 'rgba(255,255,255,.9)'; X.lineWidth = 10; rrect(OX, OY, 900, 900, 80); X.stroke();
+  X.strokeStyle = 'rgba(255,255,255,.9)'; X.lineWidth = 14; vessel(); X.stroke();
   centers(RD.cols.length).forEach(([cx, cy], i) => { const a0 = .15 + i * .3; if (lt > a0 - .3 && lt < a0 + .4) { const yb = OY + cy * SC, yt = OY - 300;
     X.strokeStyle = rgba(RD.cols[i]); X.lineCap = 'round'; X.lineWidth = 46 * (1 - Math.max(0, lt - a0) / .4); X.beginPath(); X.moveTo(OX + cx * SC, yt); X.lineTo(OX + cx * SC, yt + (yb - yt) * Math.min(1, (lt - a0 + .3) / .3)); X.stroke(); } });
   const p = spat(lt);
@@ -112,11 +117,57 @@ function frame(f) {
     text('= ' + RD.finName, 0, 0, 84, '#fff', { stroke: 10, scol: 'rgba(0,0,0,.6)', maxw: 600 }); X.restore(); }
   else if (lt > 3) text('Comment your guess!', W / 2, 1700, 52, 'rgba(255,255,255,.85)', { weight: 700 });
 }
-function sound() {
-  return renderSound(RT * 3 + .2, { bpm: 92, key: 65, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], drums: true }, (ac, d, t, kind, o) => {
+function soundMix(T) {
+  return renderSound(T, { bpm: 92, key: 65, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], drums: true }, (ac, d, t, kind, o) => {
     if (kind === 'pour') { nz(ac, d, t, .5, .5, 'lowpass', 700, 1, .05, 0, 300); osc(ac, d, t + .15, 160, 'sine', .4, .25, .005, 0, 70); }
     if (kind === 'squish') { const a = .15 + .45 * o.amt * Math.random(); nz(ac, d, t, .05 + Math.random() * .05, a, 'bandpass', 400 + Math.random() * 900, 3, .004, (Math.random() - .5) * .6);
       if (Math.random() < .4) osc(ac, d, t, 300 + Math.random() * 500, 'sine', a * .5, .05, .003, 0, 150); }
+    if (kind === 'tick') osc(ac, d, t, 1100, 'sine', .4, .08, .001);
     if (kind === 'reveal') [72, 76, 79, 84].forEach((m, j) => osc(ac, d, t + j * .08, NOTE(m), 'triangle', .35, .9, .005));
   }, .45);
 }
+
+// ---------- 28.12.2026: tri rôzne hry, štyri nádoby, osem svetov, tri spôsoby miešania (Oliver: „veľa sa to opakuje“) ----------
+// mix = uhádni výsledok, reverse = z čoho vznikla táto farba, shade = nájdi políčko s iným odtieňom
+const WBS = [['#2A1838', '#3B2350'], ['#8FE3FF', '#3E9BE0'], ['#FFC9DE', '#F2689A'], ['#D9F7B8', '#5FBF6A'], ['#FFE39A', '#FF9A4A'], ['#0E1B3D', '#1F4C8F'], ['#FF8C7A', '#A81E4E'], ['#EAE6FF', '#9C8BEF']];
+function bgw(f) { const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, WB[0]); g.addColorStop(1, WB[1]); X.fillStyle = g; X.fillRect(0, 0, W, H); X.fillStyle = 'rgba(255,255,255,.09)'; for (let i = 0; i < 22; i++) { circle((i * 397) % 1080, ((i * 233 - f * (.5 + i % 4 * .3)) % 2000 + 2000) % 2000 - 40, 18 + i % 6 * 14); X.fill(); } }
+function vessel() { const cx = OX + 450, cy = OY + 450; if (VES === 'square') return rrect(OX, OY, 900, 900, 80); X.beginPath();
+  if (VES === 'circle') X.arc(cx, cy, 450, 0, 7);
+  else if (VES === 'heart') { X.moveTo(cx, cy + 440); X.bezierCurveTo(cx - 760, cy - 60, cx - 420, cy - 620, cx, cy - 260); X.bezierCurveTo(cx + 420, cy - 620, cx + 760, cy - 60, cx, cy + 440); }
+  else for (let i = 0; i <= 160; i++) { const a = i / 160 * 6.2832, r = 385 + 62 * Math.cos(8 * a); X.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  X.closePath(); }
+const nm2 = s => s.map(n => n[0] + n.slice(1).toLowerCase()).join(' + ');
+const RQ = 7.2, SQ = [3.6, 3.8, 4, 4.2, 4.4, 4.6];
+function setupReverse(D) {
+  const r = RNG(D.seed), names = Object.keys(PAL).filter(n => n !== 'BLACK'), seen = new Set(); Q = [];
+  while (Q.length < 4) { const k = Q.length < 2 ? 2 : 3, pick = () => { const s = []; while (s.length < k) { const n = r.pick(names); if (!s.includes(n)) s.push(n); } return s; }, a = pick(), key = a.slice().sort().join(), fin = mixRGB(a.map(() => 1), a.map(n => PAL[n])); if (seen.has(key) || Math.max(...fin) - Math.min(...fin) < .28) continue;
+    const far = s => { const c = mixRGB(s.map(() => 1), s.map(n => PAL[n])); return Math.hypot(...c.map((v, i) => v - fin[i])); }, opts = [a]; let g = 0; while (opts.length < 3 && g++ < 400) { const b = pick(); if (far(b) > .3 && !opts.some(o => o.slice().sort().join() === b.slice().sort().join())) opts.push(b); } if (opts.length < 3) continue; seen.add(key); const ok = r.int(0, 2), l = opts.slice(1); l.splice(ok, 0, a); Q.push({ fin, name: nameOf(fin), l, ok }); }
+  Q.forEach((q, i) => { const t = i * RQ; sfx(t + .1, 'pour'); for (let k = 0; k < 3; k++) sfx(t + 1.6 + k, 'tick'); sfx(t + 4.6, 'reveal'); for (let k = 0; k < 12; k++) sfx(t + 4.8 + k * .12, 'squish', { amt: .8 }); });
+  return { frames: Math.round((RQ * 4 + 1.2) * FPS), fps: FPS, kind: 'colormix', title: r.pick(['Which Colors Make {c}? 4 Levels', 'What Makes {c}? Color Mixing Test', 'How Do You Mix {c}? Guess Fast']).replace('{c}', Q[0].name[0] + Q[0].name.slice(1).toLowerCase()), description: 'Which colors make this one? 4 levels, each one harder. Comment your score!' };
+}
+function blob(x, y, r, c, f, s) { r = Math.max(1, r); X.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.2832, q = r * (1 + .05 * Math.sin(3 * a + f * .1 + s) + .035 * Math.sin(5 * a - f * .13 + s)); X.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } X.closePath(); const g = X.createRadialGradient(x - r * .35, y - r * .4, r * .05, x, y, r * 1.1); g.addColorStop(0, rgba(c.map(v => Math.min(1, v + .3)))); g.addColorStop(.6, rgba(c)); g.addColorStop(1, rgba(c.map(v => v * .72))); X.fillStyle = g; X.fill(); X.fillStyle = 'rgba(255,255,255,.55)'; X.beginPath(); X.ellipse(x - r * .38, y - r * .48, r * .2, r * .1, -.6, 0, 7); X.fill(); }
+function frameReverse(f) {
+  const i = Math.min(3, Math.floor(f / FPS / RQ)), t = f / FPS - i * RQ, q = Q[i]; bgw(f); text('WHICH COLORS', W / 2, 130, 96, '#fff', { stroke: 16, maxw: 1000 }); text('MAKE THIS?', W / 2, 235, 96, '#FFE36B', { stroke: 16 });
+  const open = t > 4.6, k = ease((t - 4.7) / 1.1), cols = q.l[q.ok].map(n => PAL[n]); if (!open || k >= 1) blob(W / 2, 560, 225 * (i || t > .3 ? back(t / .35) : 1), q.fin, f, i); else cols.forEach((c, j) => { const a = j / cols.length * 6.2832 + k * 5, d = 190 * (1 - k); blob(W / 2 + d * Math.cos(a), 560 + d * Math.sin(a), 120 + 90 * k, c.map((v, z) => v * (1 - k) + q.fin[z] * k), f, j); });
+  if (t > 1.5 && t < 4.6) { const n = 3 - Math.floor(t - 1.6), z = 1 + .25 * (1 - ease(((t - 1.6) % 1) / .3)); text(String(clamp(n, 1, 3)), W / 2, 565, 190 * z, '#fff', { stroke: 22 }); } if (open) text(q.name + '!', W / 2, 845, 90, '#fff', { stroke: 16, maxw: 900 });
+  q.l.forEach((o, j) => { const y = 1030 + j * 235, good = open && j === q.ok, bad = open && j !== q.ok, s = good ? 1.05 : 1; X.save(); X.globalAlpha = bad ? .35 : 1; X.translate(W / 2, y); X.scale(s, s); X.fillStyle = 'rgba(0,0,0,.25)'; rrect(-442, -88, 900, 196, 60); X.fill(); X.fillStyle = good ? '#17D17A' : '#fff'; rrect(-450, -98, 900, 196, 60); X.fill(); text('ABC'[j], -370, 2, 90, good ? '#fff' : '#23223A'); const n = o.length, w = n === 3 ? 215 : 270; o.forEach((c, z) => { const x = 60 + (z - (n - 1) / 2) * w; X.fillStyle = rgba(PAL[c]); circle(x, 0, 68); X.fill(); X.strokeStyle = 'rgba(0,0,0,.25)'; X.lineWidth = 6; X.stroke(); if (z < n - 1) text('+', x + w / 2, 0, 84, good ? '#fff' : '#23223A'); }); X.restore(); });
+  text(`LEVEL ${i + 1}/4`, W / 2, 1745, 54, '#fff', { stroke: 11 }); if (t > RQ && i === 3) text('Comment your score!', W / 2, 1830, 60, '#FFE36B', { stroke: 12 });
+}
+const S0 = i => SQ.slice(0, i).reduce((a, b) => a + b + 1.5, 0);
+function setupShade(D) {
+  const r = RNG(D.seed); Q = SQ.map((d, i) => { const n = [3, 4, 5, 6, 7, 8][i], h = r.int(0, 359), s = r.range(55, 88), l = r.range(42, 62), dl = [19, 14, 10.5, 8, 6, 4.8][i] * (r() < .5 ? -1 : 1); return { n, a: `hsl(${h},${s}%,${l}%)`, b: `hsl(${h},${s}%,${l + dl}%)`, x: r.int(0, n - 1), y: r.int(0, n - 1), sh: r.pick(['sq', 'ci']) }; });
+  Q.forEach((q, i) => { const t = S0(i); sfx(t + .05, 'pour'); for (let k = 0; k < SQ[i]; k++) sfx(t + k + .3, 'tick'); sfx(t + SQ[i], 'reveal'); });
+  return { frames: Math.round((S0(6) + 1.6) * FPS), fps: FPS, kind: 'colormix', title: r.pick(['Find the Different Color: 6 Levels', 'Only 2% Can See Level 6: Color Test', 'How Good Are Your Eyes? Color Test', 'Spot the Odd Shade Before Time Runs Out']).replace('Only 2% Can See', 'Can You See'), description: 'One tile has a different shade. 6 levels, each one harder. How far did you get?' };
+}
+function frameShade(f) {
+  const T = f / FPS; let i = 0; while (i < 5 && T >= S0(i + 1)) i++; const t = T - S0(i), q = Q[i], c = 920 / q.n, open = t > SQ[i]; bgw(f); text('FIND THE', W / 2, 130, 96, '#fff', { stroke: 16 }); text('DIFFERENT COLOR', W / 2, 240, 92, '#FFE36B', { stroke: 16, maxw: 1000 });
+  if (T > S0(6)) { text('What level', W / 2, 820, 130, '#fff', { stroke: 20 }); text('did you reach?', W / 2, 970, 120, '#FFE36B', { stroke: 20, maxw: 980 }); return; }
+  X.fillStyle = '#fff'; rrect(60, 420, 960, 960, 50); X.fill(); for (let y = 0; y < q.n; y++) for (let x = 0; x < q.n; x++) { const o = x === q.x && y === q.y, s = f < 1 ? 1 : i ? back((t - (x + y) * .018) / .25) : 1, z = (c - 12) * s * (open && o ? 1.12 + .06 * Math.sin(f * .5) : open ? .82 : 1), cx = 80 + (x + .5) * c, cy = 440 + (y + .5) * c; X.fillStyle = o ? q.b : q.a; if (q.sh === 'ci') { circle(cx, cy, z / 2); X.fill(); } else { rrect(cx - z / 2, cy - z / 2, z, z, z * .16); X.fill(); } if (open && o) { X.strokeStyle = '#FF2D45'; X.lineWidth = 12; circle(cx, cy, z * .78); X.stroke(); } }
+  const p = clamp(1 - t / SQ[i]); X.fillStyle = 'rgba(0,0,0,.3)'; rrect(60, 1430, 960, 54, 27); X.fill(); X.fillStyle = p > .5 ? '#17D17A' : p > .25 ? '#FFC300' : '#FF3B30'; rrect(60, 1430, Math.max(54, 960 * p), 54, 27); X.fill(); text(`LEVEL ${i + 1}/6`, W / 2, 1590, 90, '#fff', { stroke: 16 }); if (open) text('THERE!', W / 2, 1710, 84, '#FFE36B', { stroke: 15 });
+}
+function setup(D) {
+  WB = WBS[(D.world || 0) % 8]; VES = D.vessel || 'square'; STIR = D.stir || 0; MODE = D.mode || 'mix'; if (MODE === 'reverse') return setupReverse(D); if (MODE === 'shade') return setupShade(D);
+  const o = setupMix(D); return { ...o, title: `${nm2(ROUNDS[0].names)} = ? Guess the Color` };
+}
+function frame(f) { ({ reverse: frameReverse, shade: frameShade }[MODE] || frameMix)(f); }
+function sound() { const T = MODE === 'reverse' ? RQ * 4 + 1.4 : MODE === 'shade' ? S0(6) + 1.8 : RT * 3 - PRE + .2; return soundMix(T); }

@@ -1,6 +1,6 @@
 """Odkaz na podobné video z príbuzného kanála (napr. Machines ↔ Engines, Cash ↔ Wallet). Bez AI.
 
-Dlhé video dostane do popisu jeden riadok „Related: … https://youtu.be/…“ a ten istý odkaz ako komentár kanála.
+Dlhé video dostane komentár kanála „Related: … https://youtu.be/…“. Do popisu odkaz nejde (Oliver 28.12.2026).
 Odkazuje len na video, ktoré je už verejné (alebo zverejnené skôr než toto), a len medzi kanálmi s blízkou témou.
 Pripnúť komentár ani nastaviť koncové obrazovky YouTube API nedovoľuje.
 Mapu kanálov sa dá zmeniť nastavením related_channels = {"Cash Xplained": ["Wallet Xplained", ...]}.
