@@ -880,7 +880,7 @@ class Fx:
                 pos[2] = floor + r * .4
             o.hide_render = bool(al < .02)
             o.location, o.scale, o.rotation_euler = pos, (r,) * 3, (a * 3 + age * 3 * self.hard, a, 0)
-            o.color = cc[:3] + (al * float(self.it.get("a", 1)) * (.8 if self.it["fx"] in ("splash", "foam", "steam") else 1.5),)
+            o.color = cc[:3] + (al * float(self.it.get("a", 1)) * ({"foam": .45, "steam": .8}.get(self.it["fx"], 1.5)),)
 
 
 class Shot:
