@@ -335,6 +335,15 @@ def _is_long(video):
         return False
 
 
+def _channel_seo(account):
+    try:
+        from . import channel_seo
+        return channel_seo.for_account(account)
+    except Exception as e:  # doplnok, nikdy nesmie zastaviť zverejnenie
+        print("predvoľby kanála:", str(e)[:200])
+        return {}
+
+
 def post_file(video):
     """Presný príspevok od Olivera: súbor <video>.post.json vedľa videa, napr.
     {"tiktok": {"text": "..."}, "youtube": {"title": "...", "text": "...", "tags": []}, "cover_ms": 39000}. Inak {}."""
@@ -374,12 +383,18 @@ def build(video, platform, account=None):
         title = _cut(re.sub(r"[<>]", "", k["title"] or hook or "Video"), 100)
         desc = no_links(k["desc"]) or "\n\n".join(x for x in (hook, body) if x)
         # recept 6.12.: bez riadku hľadaných fráz (pôsobí ako spam); Short = 1-2 vety + hashtagy, dlhé = popis, kapitoly, otázka, hashtagy
+        seo = _channel_seo(account)
+        for t in seo.get("hashtags") or []:  # predvolené hashtagy kanála, len keď video nemá aspoň 3 vlastné
+            if len(tags) < 3 and _norm(t) not in {_norm(x) for x in tags} | set(map(_norm, ban)):
+                tags.append(t)
         parts = [desc]
         ch = chapters(video)
         if ch:
             parts.append(ch)
         if (ch or _is_long(video)) and q and q not in desc:
             parts.append(q)
+        if seo.get("line") and (ch or _is_long(video) or len(desc) < 30):  # predvolený popis kanála
+            parts.append(seo["line"])
         parts.append(" ".join(tags))
         text = "\n\n".join(p for p in parts if p)
     else:
@@ -401,6 +416,9 @@ def build(video, platform, account=None):
     yt_tags = []
     if platform == "youtube":
         yt_tags = list(dict.fromkeys([w for w in k["keywords"]] + [t.lstrip("#") for t in tags]))[:5]  # recept: 3-5 tagov
+        # k tagom videa 3 predvolené tagy kanála (predvolené tagy zo Štúdia pre videá z appky neplatia)
+        have = {_norm(t) for t in yt_tags}
+        yt_tags += [w for w in (seo.get("keywords") or [])[:3] if _norm(w) not in have]
         while len(",".join(yt_tags)) > 480:
             yt_tags.pop()
     return {"title": title, "text": text[:r["max"]], "tags": yt_tags}
