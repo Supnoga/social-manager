@@ -53,7 +53,7 @@ def page_html(name, data, stage=False):
         lib = "</script><script>" + _three() + "</script><script>\n" + lib + (HERE / "_stage3d.js").read_text(encoding="utf-8")
     js = (HERE / f"{name}.js").read_text(encoding="utf-8")
     return ("<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;background:#000}</style></head><body>"
-            "<canvas id='cv' width='1080' height='1920'></canvas><script>const DATA=" + json.dumps(data, ensure_ascii=False) + ";\n"
+            "<canvas id='cv' width='1080' height='1920'></canvas><script>window.onerror=m=>{if(!window.READY)window.FAIL=String(m)}</script><script>const DATA=" + json.dumps(data, ensure_ascii=False) + ";\n"
             + lib + "\n" + js + "\nsetTimeout(async()=>{try{window.INFO=await setup(DATA);window.READY=true}catch(e){window.FAIL=String(e&&e.message||e)}},0);</script></body></html>")
 
 
@@ -72,6 +72,8 @@ def render(name, data, out, stills=None, log=print, stage=False, frames=None):
             args.append("--ignore-gpu-blocklist")
             if sys.platform.startswith("linux"):   # v cloude bez grafickej karty
                 args += ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+            elif sys.platform == "darwin":   # bez tohto kreslí prehliadač bez okna procesorom, nie grafikou Macu
+                args += ["--enable-gpu", "--use-angle=metal"]
         b = pw.chromium.launch(executable_path=exe, args=args) if exe else pw.chromium.launch(args=args)
         try:
             pg = b.new_page(viewport={"width": 540, "height": 960})
@@ -87,6 +89,8 @@ def render(name, data, out, stills=None, log=print, stage=False, frames=None):
             if errs:
                 raise RuntimeError("formát " + name + ": " + errs[0][:300])
             info = pg.evaluate("window.INFO")
+            if stage and log:
+                log(f"{name}: kreslí " + pg.evaluate("(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'neznáme'})()"))
             fps = int(info.get("fps", 30))
             n = int(info["frames"])
             grab = "(i)=>{frame(i);return CV.toDataURL('image/jpeg',0.92)}"

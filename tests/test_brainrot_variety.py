@@ -4,7 +4,7 @@ import pytest
 from app.formats import _canvas, colormix, colorwar, press, quiz, softbody
 
 
-@pytest.mark.parametrize("mod,key,kinds", [(softbody, "test", 8), (colorwar, "mode", 5), (press, "mode", 4), (colormix, "mode", 3)])
+@pytest.mark.parametrize("mod,key,kinds", [(softbody, "test", 12), (colorwar, "mode", 5), (press, "mode", 4), (colormix, "mode", 3)])
 def test_neighbours_differ(monkeypatch, tmp_path, mod, key, kinds):
     seen = []
 

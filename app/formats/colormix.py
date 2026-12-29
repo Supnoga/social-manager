@@ -40,7 +40,7 @@ def make(idea, out, ctx=None):
     data = {"mode": MODES[n % 3], "vessel": VESSELS[(n // 3) % 4], "stir": (n // 3) % 3, "world": n % 8, "colors": _colors(title)}
     seed = zlib.crc32(f"{idea.get('id', '')}|{title}".encode())
     try:
-        info = _canvas.render("colormix", {"seed": seed, **data}, out)
+        info = _canvas.render("colormix", {"seed": seed, **data}, out, stage=True)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
     return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],
