@@ -63,7 +63,7 @@ def make(idea, out, ctx=None):
     if mode != "size":
         return _versus(mode, nid, seed, out)
     try:
-        info = _canvas.render("sizecomp", {"seed": seed, "theme": _theme(title), "title": title}, out)
+        info = _canvas.render("sizecomp", {"seed": seed, "theme": _theme(title), "title": title}, out, stage=True)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
     return {"ok": True, "why": [], "title": title[:95], "description": info["description"],

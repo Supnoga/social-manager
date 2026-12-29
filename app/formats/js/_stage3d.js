@@ -6,7 +6,7 @@ const px = x => (x - 540) / U, py = y => (960 - y) / U;
 const ST = {
   init(o = {}) {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const R = this.R = new T3.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(W, H, false);
+    const R = this.R = new T3.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true, alpha: !!o.alpha }); R.setPixelRatio(1); R.setSize(W, H, false);
     R.shadowMap.enabled = true; R.shadowMap.type = T3.VSMShadowMap; R.toneMapping = T3.NeutralToneMapping; R.toneMappingExposure = o.exposure || .92;
     this.env = this.softboxes(o.dark); this.reset(o); return this;
   },
