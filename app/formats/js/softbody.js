@@ -223,12 +223,12 @@ function setup(D) {
 const LOOK = {
   candy: { w: ['#ffc4dd', '#e8709f'], ob: ['candy', '#fff3f7'], hi: ['gold'], sun: '#fff0e6' },
   ocean: { w: ['#a9dcf0', '#3f8fb5'], ob: ['marble', '#ffffff'], hi: ['chrome', '#dfe9f2'], sun: '#fff6e6' },
-  neon: { w: ['#4b3a86', '#17102f'], ob: ['steel', '#8d86c9'], hi: ['candy', '#a274ff'], sun: '#e3d8ff' },
+  neon: { w: ['#9a7bff', '#3d1f9e'], ob: ['candy', '#f3efff'], hi: ['candy', '#ffcf3a'], sun: '#e3d8ff' },
   desert: { w: ['#f6d29a', '#c97f45'], ob: ['wood', '#c98a55'], hi: ['gold'], sun: '#ffe2b0' },
-  lab: { w: ['#e8ecf1', '#a3adbb'], ob: ['concrete', '#aab1ba'], hi: ['steel', '#5c6675'], sun: '#fff8ee' },
+  lab: { w: ['#d9f0ff', '#58a6e6'], ob: ['candy', '#34405e'], hi: ['candy', '#ffb020'], sun: '#fff8ee' },
   forest: { w: ['#c9dfb4', '#6b9a63'], ob: ['wood', '#a9713f'], hi: ['candy', '#f4efe2'], sun: '#fff3d2' },
   space: { w: ['#3c4a78', '#0d1226'], ob: ['chrome', '#c4cbdc'], hi: ['gold'], sun: '#dfe8ff' },
-  lava: { w: ['#6a2a22', '#1d0a0a'], ob: ['concrete', '#6d6260'], hi: ['candy', '#ff7a2a'], sun: '#ffd0a0' },
+  lava: { w: ['#ff9a5a', '#a3261c'], ob: ['candy', '#3a2430'], hi: ['candy', '#ff7a2a'], sun: '#ffd0a0' },
 };
 let G3 = null;
 function face3(b) {   // oči a ústa sedia na povrchu telesa
@@ -238,7 +238,7 @@ function face3(b) {   // oči a ústa sedia na povrchu telesa
   g.smile = new T3.Mesh(arc(R * .17, Math.PI * 1.12, Math.PI * 1.88, R * .06), bl); g.sad = new T3.Mesh(arc(R * .17, Math.PI * .15, Math.PI * .85, -R * .1), bl); g.oh = new T3.Mesh(new T3.SphereGeometry(R * .13, 20, 14), ST.mat('candy', '#5a1020')); g.oh.scale.z = .35; g.add(g.smile, g.sad, g.oh); ST.S.add(g); return g;
 }
 function build3() {
-  const L = LOOK[S.w.n], race = CAM.length > 0; ST.reset({ sun: L.sun, envk: S.w.dark ? .75 : .95 }); ST.wall(L.w[0], L.w[1], -1.95);
+  const L = LOOK[S.w.n], race = CAM.length > 0; ST.reset({ sun: L.sun, envk: .85 }); ST.wall(L.w[0], L.w[1], -1.95);
   const ob = ST.mat(...L.ob), hi = ST.mat(...L.hi), gl = ST.mat('glass', '#ffffff'), g = { S, bodies: [], spin: [], gears: [], pist: [] };
   for (const o of OB) { const vert = o.x1 === o.x2, floor = o.y1 === o.y2; if (S.jar) continue;
     if (vert) ST.bar(o.x1, Math.max(o.y1, race ? -400 : 300), o.x2, o.y2, Math.max(o.r, 9), -1.95, race || S.pist ? .1 : .35, S.draw === 'gears' || S.pist || S.spin && !race || S.hs ? gl : ob);
@@ -264,7 +264,7 @@ function place3(b, r, f, i, [me, fc]) {
   for (const [s, e, p] of fc.eyes) { e.position.set(s * R * .3 * wide, R * .1 * flat, z(.33) - R * .03); e.scale.set(1, clamp(flat * 1.15, .5, 1.25), .55); p.position.y = clamp(-vy / 14, -.5, .5) * R * .1; }
   const sad = b.st !== undefined && f >= b.st, oh = Math.abs(vy) > 16 || flat < .7; fc.oh.visible = oh; fc.sad.visible = !oh && sad; fc.smile.visible = !oh && !sad; for (const m of [fc.oh, fc.sad, fc.smile]) m.position.set(0, -R * .26 * flat, z(.27) + R * .02); fc.oh.scale.y = clamp(flat, .3, 1.2);
 }
-function label(s, x, y, size, col = '#fff', o = {}) { X.save(); X.shadowColor = 'rgba(0,0,0,.55)'; X.shadowBlur = size * .28; X.shadowOffsetY = size * .06; text(s, x, y, size, col, o); X.restore(); }
+function label(s, x, y, size, col = '#fff', o = {}) { text(s, x, y, size, col, { ...o, stroke: Math.max(8, size * .2) }); }
 function badge(s, x, y, col, k = 1, size = 40) { X.save(); X.translate(x, y); X.scale(k, k); X.font = `900 ${size}px ${FONT}`; const w = X.measureText(s).width + size * .9, h = size * 1.45; X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 22; X.shadowOffsetY = 8; X.fillStyle = col; rrect(-w / 2, -h / 2, w, h, h / 2); X.fill(); X.shadowColor = 'transparent'; text(s, 0, size * .05, size, '#fff'); X.restore(); }
 function frame(f) {
   const rn = RND.slice().reverse().find(q => f >= q.a) || RND[0]; ({ S, BD, OB, REC, CAM, EV } = rn); f = Math.min(f - rn.a, rn.T - 1);

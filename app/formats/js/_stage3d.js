@@ -45,7 +45,7 @@ const ST = {
       case 'gold': return new P({ color: '#ffbf47', metalness: 1, roughness: .2 });
       case 'steel': return new P({ color: c, metalness: .92, roughness: .36 });
       case 'rubber': return new P({ color: c, roughness: .55, clearcoat: .25, clearcoatRoughness: .5 });
-      case 'jelly': { const m = new P({ color: c, roughness: .12, clearcoat: 1, clearcoatRoughness: .03, transparent: true, opacity: .93 }); return this.glow(m, c); }
+      case 'jelly': { const m = new P({ color: c, roughness: .12, clearcoat: 1, clearcoatRoughness: .03, transparent: true, opacity: .96 }); m.envMapIntensity = .7; return this.glow(m, c); }
       case 'candy': return new P({ color: c, roughness: .28, clearcoat: 1, clearcoatRoughness: .06 });
       case 'glass': return new P({ color: c, roughness: .04, clearcoat: 1, transparent: true, opacity: .2, depthWrite: false, side: T3.DoubleSide });
       case 'concrete': return new P({ color: c, roughness: .92, map: this.noise('concrete'), bumpMap: this.noise('concrete'), bumpScale: 1.2 });
@@ -55,7 +55,7 @@ const ST = {
     }
   },
   // svetlo prechádzajúce hmotou: okraje rôsolu žiaria vlastnou farbou
-  glow(m, c) { m.onBeforeCompile = s => { s.uniforms.gc = { value: c.clone().offsetHSL(0, .1, .12) }; s.fragmentShader = 'uniform vec3 gc;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat gf=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.6);totalEmissiveRadiance+=gc*(.10+.55*gf);'); }; return m; },
+  glow(m, c) { m.onBeforeCompile = s => { s.uniforms.gc = { value: c.clone().offsetHSL(0, .1, .02) }; s.fragmentShader = 'uniform vec3 gc;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat gf=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.6);totalEmissiveRadiance+=gc*(.10+.3*gf);'); }; return m; },
   noise(kind) {
     this.nz = this.nz || {}; if (this.nz[kind]) return this.nz[kind];
     const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = RNG(kind.length * 977), im = g.createImageData(n, n), lat = {};
