@@ -1,0 +1,2472 @@
+[
+ {
+  "nazov": "dolphin",
+  "subor": "dolphin.glb",
+  "co_to_je": "delfín",
+  "skupina": "zvieratá a doprava",
+  "balik": "animatedfish",
+  "adresa": "https://quaternius.com/packs/animatedfish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 24100,
+  "rozmer_xyz": [
+   9.193,
+   3.149,
+   3.019
+  ],
+  "trojuholniky": 440,
+  "zdroj": "Dolphin.obj"
+ },
+ {
+  "nazov": "fish_salmon",
+  "subor": "fish_salmon.glb",
+  "co_to_je": "ryba, losos",
+  "skupina": "zvieratá a doprava",
+  "balik": "animatedfish",
+  "adresa": "https://quaternius.com/packs/animatedfish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 30816,
+  "rozmer_xyz": [
+   8.016,
+   1.154,
+   2.648
+  ],
+  "trojuholniky": 544,
+  "zdroj": "Fish1.obj"
+ },
+ {
+  "nazov": "fish_blue_tang",
+  "subor": "fish_blue_tang.glb",
+  "co_to_je": "modrá koralová ryba",
+  "skupina": "zvieratá a doprava",
+  "balik": "animatedfish",
+  "adresa": "https://quaternius.com/packs/animatedfish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 28212,
+  "rozmer_xyz": [
+   9.98,
+   1.92,
+   6.089
+  ],
+  "trojuholniky": 502,
+  "zdroj": "Fish2.obj"
+ },
+ {
+  "nazov": "fish_clown",
+  "subor": "fish_clown.glb",
+  "co_to_je": "klaun očkatý",
+  "skupina": "zvieratá a doprava",
+  "balik": "animatedfish",
+  "adresa": "https://quaternius.com/packs/animatedfish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 37412,
+  "rozmer_xyz": [
+   7.612,
+   1.744,
+   4.089
+  ],
+  "trojuholniky": 686,
+  "zdroj": "Fish3.obj"
+ },
+ {
+  "nazov": "manta_ray",
+  "subor": "manta_ray.glb",
+  "co_to_je": "manta",
+  "skupina": "zvieratá a doprava",
+  "balik": "animatedfish",
+  "adresa": "https://quaternius.com/packs/animatedfish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 38636,
+  "rozmer_xyz": [
+   11.712,
+   7.342,
+   2.185
+  ],
+  "trojuholniky": 696,
+  "zdroj": "Manta ray.obj"
+ },
+ {
+  "nazov": "shark",
+  "subor": "shark.glb",
+  "co_to_je": "žralok",
+  "skupina": "zvieratá a doprava",
+  "balik": "animatedfish",
+  "adresa": "https://quaternius.com/packs/animatedfish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 34608,
+  "rozmer_xyz": [
+   15.766,
+   5.883,
+   5.19
+  ],
+  "trojuholniky": 644,
+  "zdroj": "Shark.obj"
+ },
+ {
+  "nazov": "whale",
+  "subor": "whale.glb",
+  "co_to_je": "veľryba",
+  "skupina": "zvieratá a doprava",
+  "balik": "animatedfish",
+  "adresa": "https://quaternius.com/packs/animatedfish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 24332,
+  "rozmer_xyz": [
+   10.045,
+   3.891,
+   3.335
+  ],
+  "trojuholniky": 452,
+  "zdroj": "Whale.obj"
+ },
+ {
+  "nazov": "toy_anglerfish",
+  "subor": "toy_anglerfish.glb",
+  "co_to_je": "čert morský, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 77496,
+  "rozmer_xyz": [
+   5.281,
+   3.777,
+   3.37
+  ],
+  "trojuholniky": 1880,
+  "zdroj": "Anglerfish.obj"
+ },
+ {
+  "nazov": "toy_betta",
+  "subor": "toy_betta.glb",
+  "co_to_je": "bojovnica, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 56644,
+  "rozmer_xyz": [
+   5.404,
+   3.061,
+   3.374
+  ],
+  "trojuholniky": 1456,
+  "zdroj": "Betta.obj"
+ },
+ {
+  "nazov": "toy_blobfish",
+  "subor": "toy_blobfish.glb",
+  "co_to_je": "blobfish, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 55904,
+  "rozmer_xyz": [
+   4.242,
+   3.399,
+   2.371
+  ],
+  "trojuholniky": 1316,
+  "zdroj": "Blobfish.obj"
+ },
+ {
+  "nazov": "toy_butterflyfish",
+  "subor": "toy_butterflyfish.glb",
+  "co_to_je": "motýlia ryba, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 55812,
+  "rozmer_xyz": [
+   4.658,
+   3.311,
+   2.868
+  ],
+  "trojuholniky": 1374,
+  "zdroj": "ButterflyFish.obj"
+ },
+ {
+  "nazov": "toy_goblin_shark",
+  "subor": "toy_goblin_shark.glb",
+  "co_to_je": "žralok škriatok, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 51668,
+  "rozmer_xyz": [
+   4.581,
+   3.84,
+   2.77
+  ],
+  "trojuholniky": 1270,
+  "zdroj": "GoblinShark.obj"
+ },
+ {
+  "nazov": "toy_goldfish",
+  "subor": "toy_goldfish.glb",
+  "co_to_je": "zlatá rybka, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 70824,
+  "rozmer_xyz": [
+   5.24,
+   3.25,
+   4.627
+  ],
+  "trojuholniky": 1590,
+  "zdroj": "Goldfish.obj"
+ },
+ {
+  "nazov": "toy_koi",
+  "subor": "toy_koi.glb",
+  "co_to_je": "kapor koi, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 65484,
+  "rozmer_xyz": [
+   5.601,
+   3.152,
+   4.473
+  ],
+  "trojuholniky": 1494,
+  "zdroj": "Koi.obj"
+ },
+ {
+  "nazov": "toy_lionfish",
+  "subor": "toy_lionfish.glb",
+  "co_to_je": "perutýň, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 85684,
+  "rozmer_xyz": [
+   6.32,
+   3.805,
+   5.216
+  ],
+  "trojuholniky": 1938,
+  "zdroj": "Lionfish.obj"
+ },
+ {
+  "nazov": "toy_moorish_idol",
+  "subor": "toy_moorish_idol.glb",
+  "co_to_je": "ryba mooríš idol, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 56952,
+  "rozmer_xyz": [
+   4.298,
+   3.284,
+   2.916
+  ],
+  "trojuholniky": 1428,
+  "zdroj": "MoorishIdol.obj"
+ },
+ {
+  "nazov": "toy_parrotfish",
+  "subor": "toy_parrotfish.glb",
+  "co_to_je": "papagájia ryba, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 56940,
+  "rozmer_xyz": [
+   5.547,
+   3.887,
+   3.058
+  ],
+  "trojuholniky": 1352,
+  "zdroj": "ParrotFish.obj"
+ },
+ {
+  "nazov": "toy_piranha",
+  "subor": "toy_piranha.glb",
+  "co_to_je": "piraňa, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 72344,
+  "rozmer_xyz": [
+   4.741,
+   3.122,
+   2.404
+  ],
+  "trojuholniky": 1686,
+  "zdroj": "Piranha.obj"
+ },
+ {
+  "nazov": "toy_pufferfish",
+  "subor": "toy_pufferfish.glb",
+  "co_to_je": "ježík, ryba fugu, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 103308,
+  "rozmer_xyz": [
+   3.938,
+   3.444,
+   2.693
+  ],
+  "trojuholniky": 2142,
+  "zdroj": "Puffer.obj"
+ },
+ {
+  "nazov": "toy_sunfish",
+  "subor": "toy_sunfish.glb",
+  "co_to_je": "mesačník, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 53536,
+  "rozmer_xyz": [
+   3.783,
+   3.349,
+   5.792
+  ],
+  "trojuholniky": 1430,
+  "zdroj": "Sunfish.obj"
+ },
+ {
+  "nazov": "toy_swordfish",
+  "subor": "toy_swordfish.glb",
+  "co_to_je": "mečiar, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 57020,
+  "rozmer_xyz": [
+   6.423,
+   3.558,
+   3.834
+  ],
+  "trojuholniky": 1384,
+  "zdroj": "Swordfish.obj"
+ },
+ {
+  "nazov": "toy_tuna",
+  "subor": "toy_tuna.glb",
+  "co_to_je": "tuniak, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 73608,
+  "rozmer_xyz": [
+   5.609,
+   3.865,
+   3.51
+  ],
+  "trojuholniky": 1446,
+  "zdroj": "Tuna.obj"
+ },
+ {
+  "nazov": "toy_flatfish",
+  "subor": "toy_flatfish.glb",
+  "co_to_je": "platesa, veľké oči",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 62560,
+  "rozmer_xyz": [
+   4.583,
+   2.056,
+   3.919
+  ],
+  "trojuholniky": 1626,
+  "zdroj": "Turbot.obj"
+ },
+ {
+  "nazov": "fishing_rod",
+  "subor": "fishing_rod.glb",
+  "co_to_je": "rybársky prút",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 47968,
+  "rozmer_xyz": [
+   0.656,
+   0.47,
+   7.377
+  ],
+  "trojuholniky": 898,
+  "zdroj": "FishingRod_Lvl4.obj"
+ },
+ {
+  "nazov": "fishing_lure",
+  "subor": "fishing_lure.glb",
+  "co_to_je": "nástraha na ryby",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 48560,
+  "rozmer_xyz": [
+   1.866,
+   0.617,
+   0.617
+  ],
+  "trojuholniky": 878,
+  "zdroj": "Lure_2.obj"
+ },
+ {
+  "nazov": "dock",
+  "subor": "dock.glb",
+  "co_to_je": "drevené mólo",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 81908,
+  "rozmer_xyz": [
+   9.213,
+   21.688,
+   7.803
+  ],
+  "trojuholniky": 1688,
+  "zdroj": "Dock_Long.obj"
+ },
+ {
+  "nazov": "worm",
+  "subor": "worm.glb",
+  "co_to_je": "červík",
+  "skupina": "zvieratá a doprava",
+  "balik": "cutefish",
+  "adresa": "https://quaternius.com/packs/cutefish.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 15684,
+  "rozmer_xyz": [
+   0.495,
+   0.431,
+   0.484
+  ],
+  "trojuholniky": 240,
+  "zdroj": "Worm.obj"
+ },
+ {
+  "nazov": "alpaca",
+  "subor": "alpaca.glb",
+  "co_to_je": "alpaka",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 116932,
+  "rozmer_xyz": [
+   4.276,
+   1.265,
+   5.427
+  ],
+  "trojuholniky": 2060,
+  "zdroj": "Alpaca.obj"
+ },
+ {
+  "nazov": "bull",
+  "subor": "bull.glb",
+  "co_to_je": "býk",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 137096,
+  "rozmer_xyz": [
+   8.142,
+   2.655,
+   4.604
+  ],
+  "trojuholniky": 2418,
+  "zdroj": "Bull.obj"
+ },
+ {
+  "nazov": "cow_brown",
+  "subor": "cow_brown.glb",
+  "co_to_je": "hnedá krava",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 138788,
+  "rozmer_xyz": [
+   8.067,
+   2.312,
+   4.587
+  ],
+  "trojuholniky": 2450,
+  "zdroj": "Cow.obj"
+ },
+ {
+  "nazov": "deer",
+  "subor": "deer.glb",
+  "co_to_je": "srna",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 120144,
+  "rozmer_xyz": [
+   4.394,
+   1.448,
+   4.316
+  ],
+  "trojuholniky": 2098,
+  "zdroj": "Deer.obj"
+ },
+ {
+  "nazov": "donkey",
+  "subor": "donkey.glb",
+  "co_to_je": "osol",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 114984,
+  "rozmer_xyz": [
+   4.749,
+   1.165,
+   4.018
+  ],
+  "trojuholniky": 2000,
+  "zdroj": "Donkey.obj"
+ },
+ {
+  "nazov": "fox",
+  "subor": "fox.glb",
+  "co_to_je": "líška",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 104964,
+  "rozmer_xyz": [
+   5.591,
+   1.122,
+   2.692
+  ],
+  "trojuholniky": 1848,
+  "zdroj": "Fox.obj"
+ },
+ {
+  "nazov": "horse",
+  "subor": "horse.glb",
+  "co_to_je": "kôň",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 123992,
+  "rozmer_xyz": [
+   5.691,
+   1.411,
+   4.834
+  ],
+  "trojuholniky": 2182,
+  "zdroj": "Horse.obj"
+ },
+ {
+  "nazov": "horse_white",
+  "subor": "horse_white.glb",
+  "co_to_je": "biely kôň",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 123396,
+  "rozmer_xyz": [
+   5.73,
+   1.41,
+   4.859
+  ],
+  "trojuholniky": 2182,
+  "zdroj": "Horse_White.obj"
+ },
+ {
+  "nazov": "dog_husky",
+  "subor": "dog_husky.glb",
+  "co_to_je": "pes husky",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 108200,
+  "rozmer_xyz": [
+   3.889,
+   0.99,
+   3.187
+  ],
+  "trojuholniky": 1920,
+  "zdroj": "Husky.obj"
+ },
+ {
+  "nazov": "dog_shiba",
+  "subor": "dog_shiba.glb",
+  "co_to_je": "pes šiba",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 111296,
+  "rozmer_xyz": [
+   4.165,
+   1.071,
+   3.089
+  ],
+  "trojuholniky": 1950,
+  "zdroj": "ShibaInu.obj"
+ },
+ {
+  "nazov": "stag",
+  "subor": "stag.glb",
+  "co_to_je": "jeleň",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 203752,
+  "rozmer_xyz": [
+   4.846,
+   2.556,
+   5.367
+  ],
+  "trojuholniky": 3670,
+  "zdroj": "Stag.obj"
+ },
+ {
+  "nazov": "wolf",
+  "subor": "wolf.glb",
+  "co_to_je": "vlk",
+  "skupina": "zvieratá a doprava",
+  "balik": "ultimateanimatedanimals",
+  "adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 109700,
+  "rozmer_xyz": [
+   5.272,
+   1.057,
+   2.701
+  ],
+  "trojuholniky": 1962,
+  "zdroj": "Wolf.obj"
+ },
+ {
+  "nazov": "cow",
+  "subor": "cow.glb",
+  "co_to_je": "čiernobiela krava",
+  "skupina": "zvieratá a doprava",
+  "balik": "farmanimal",
+  "adresa": "https://quaternius.com/packs/farmanimal.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 46236,
+  "rozmer_xyz": [
+   9.173,
+   2.267,
+   5.148
+  ],
+  "trojuholniky": 796,
+  "zdroj": "Cow.obj"
+ },
+ {
+  "nazov": "llama",
+  "subor": "llama.glb",
+  "co_to_je": "lama",
+  "skupina": "zvieratá a doprava",
+  "balik": "farmanimal",
+  "adresa": "https://quaternius.com/packs/farmanimal.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 39052,
+  "rozmer_xyz": [
+   4.907,
+   1.568,
+   5.858
+  ],
+  "trojuholniky": 662,
+  "zdroj": "Llama.obj"
+ },
+ {
+  "nazov": "pig",
+  "subor": "pig.glb",
+  "co_to_je": "prasa",
+  "skupina": "zvieratá a doprava",
+  "balik": "farmanimal",
+  "adresa": "https://quaternius.com/packs/farmanimal.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 33020,
+  "rozmer_xyz": [
+   9.77,
+   3.304,
+   4.575
+  ],
+  "trojuholniky": 562,
+  "zdroj": "Pig.obj"
+ },
+ {
+  "nazov": "dog_pug",
+  "subor": "dog_pug.glb",
+  "co_to_je": "pes mops",
+  "skupina": "zvieratá a doprava",
+  "balik": "farmanimal",
+  "adresa": "https://quaternius.com/packs/farmanimal.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 36256,
+  "rozmer_xyz": [
+   3.5,
+   1.447,
+   2.653
+  ],
+  "trojuholniky": 644,
+  "zdroj": "Pug.obj"
+ },
+ {
+  "nazov": "sheep",
+  "subor": "sheep.glb",
+  "co_to_je": "ovca",
+  "skupina": "zvieratá a doprava",
+  "balik": "farmanimal",
+  "adresa": "https://quaternius.com/packs/farmanimal.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 35376,
+  "rozmer_xyz": [
+   5.919,
+   2.225,
+   4.365
+  ],
+  "trojuholniky": 612,
+  "zdroj": "Sheep.obj"
+ },
+ {
+  "nazov": "zebra",
+  "subor": "zebra.glb",
+  "co_to_je": "zebra",
+  "skupina": "zvieratá a doprava",
+  "balik": "farmanimal",
+  "adresa": "https://quaternius.com/packs/farmanimal.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 75364,
+  "rozmer_xyz": [
+   9.234,
+   2.559,
+   7.074
+  ],
+  "trojuholniky": 1354,
+  "zdroj": "Zebra.obj"
+ },
+ {
+  "nazov": "apatosaurus",
+  "subor": "apatosaurus.glb",
+  "co_to_je": "dinosaurus apatosaurus",
+  "skupina": "zvieratá a doprava",
+  "balik": "animateddinosaurs",
+  "adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 77784,
+  "rozmer_xyz": [
+   49.558,
+   5.704,
+   11.011
+  ],
+  "trojuholniky": 1442,
+  "zdroj": "Apatosaurus.obj"
+ },
+ {
+  "nazov": "parasaurolophus",
+  "subor": "parasaurolophus.glb",
+  "co_to_je": "dinosaurus parasaurolophus",
+  "skupina": "zvieratá a doprava",
+  "balik": "animateddinosaurs",
+  "adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 78996,
+  "rozmer_xyz": [
+   11.786,
+   1.958,
+   5.757
+  ],
+  "trojuholniky": 1414,
+  "zdroj": "Parasaurolophus.obj"
+ },
+ {
+  "nazov": "stegosaurus",
+  "subor": "stegosaurus.glb",
+  "co_to_je": "dinosaurus stegosaurus",
+  "skupina": "zvieratá a doprava",
+  "balik": "animateddinosaurs",
+  "adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 124440,
+  "rozmer_xyz": [
+   22.947,
+   5.069,
+   10.483
+  ],
+  "trojuholniky": 2290,
+  "zdroj": "Stegosaurus.obj"
+ },
+ {
+  "nazov": "trex",
+  "subor": "trex.glb",
+  "co_to_je": "dinosaurus tyrannosaurus rex",
+  "skupina": "zvieratá a doprava",
+  "balik": "animateddinosaurs",
+  "adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 94776,
+  "rozmer_xyz": [
+   30.875,
+   7.956,
+   14.678
+  ],
+  "trojuholniky": 1820,
+  "zdroj": "Trex.obj"
+ },
+ {
+  "nazov": "triceratops",
+  "subor": "triceratops.glb",
+  "co_to_je": "dinosaurus triceratops",
+  "skupina": "zvieratá a doprava",
+  "balik": "animateddinosaurs",
+  "adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 73016,
+  "rozmer_xyz": [
+   20.982,
+   5.848,
+   8.871
+  ],
+  "trojuholniky": 1334,
+  "zdroj": "Triceratops.obj"
+ },
+ {
+  "nazov": "velociraptor",
+  "subor": "velociraptor.glb",
+  "co_to_je": "dinosaurus velociraptor",
+  "skupina": "zvieratá a doprava",
+  "balik": "animateddinosaurs",
+  "adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 69768,
+  "rozmer_xyz": [
+   12.741,
+   2.636,
+   6.075
+  ],
+  "trojuholniky": 1248,
+  "zdroj": "Velociraptor.obj"
+ },
+ {
+  "nazov": "police_car",
+  "subor": "police_car.glb",
+  "co_to_je": "policajné auto",
+  "skupina": "zvieratá a doprava",
+  "balik": "cars",
+  "adresa": "https://quaternius.com/packs/cars.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 170136,
+  "rozmer_xyz": [
+   3.73,
+   1.778,
+   1.239
+  ],
+  "trojuholniky": 3232,
+  "zdroj": "Cop.obj"
+ },
+ {
+  "nazov": "car_sedan",
+  "subor": "car_sedan.glb",
+  "co_to_je": "osobné auto",
+  "skupina": "zvieratá a doprava",
+  "balik": "cars",
+  "adresa": "https://quaternius.com/packs/cars.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 154172,
+  "rozmer_xyz": [
+   4.221,
+   1.807,
+   1.177
+  ],
+  "trojuholniky": 2954,
+  "zdroj": "NormalCar1.obj"
+ },
+ {
+  "nazov": "car_suv",
+  "subor": "car_suv.glb",
+  "co_to_je": "auto SUV",
+  "skupina": "zvieratá a doprava",
+  "balik": "cars",
+  "adresa": "https://quaternius.com/packs/cars.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 171592,
+  "rozmer_xyz": [
+   4.209,
+   2.111,
+   1.528
+  ],
+  "trojuholniky": 3294,
+  "zdroj": "SUV.obj"
+ },
+ {
+  "nazov": "car_sport",
+  "subor": "car_sport.glb",
+  "co_to_je": "športové auto",
+  "skupina": "zvieratá a doprava",
+  "balik": "cars",
+  "adresa": "https://quaternius.com/packs/cars.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 159884,
+  "rozmer_xyz": [
+   3.969,
+   1.805,
+   1.155
+  ],
+  "trojuholniky": 3078,
+  "zdroj": "SportsCar.obj"
+ },
+ {
+  "nazov": "taxi",
+  "subor": "taxi.glb",
+  "co_to_je": "taxík",
+  "skupina": "zvieratá a doprava",
+  "balik": "cars",
+  "adresa": "https://quaternius.com/packs/cars.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 169448,
+  "rozmer_xyz": [
+   4.221,
+   1.807,
+   1.31
+  ],
+  "trojuholniky": 3278,
+  "zdroj": "Taxi.obj"
+ },
+ {
+  "nazov": "wooden_boat",
+  "subor": "wooden_boat.glb",
+  "co_to_je": "drevená loďka",
+  "skupina": "zvieratá a doprava",
+  "balik": "ships",
+  "adresa": "https://quaternius.com/packs/ships.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 10492,
+  "rozmer_xyz": [
+   0.668,
+   0.365,
+   0.157
+  ],
+  "trojuholniky": 172,
+  "zdroj": "Boat.obj"
+ },
+ {
+  "nazov": "small_sailboat",
+  "subor": "small_sailboat.glb",
+  "co_to_je": "malá plachetnica",
+  "skupina": "zvieratá a doprava",
+  "balik": "ships",
+  "adresa": "https://quaternius.com/packs/ships.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 51060,
+  "rozmer_xyz": [
+   0.989,
+   0.403,
+   0.855
+  ],
+  "trojuholniky": 1020,
+  "zdroj": "BoatWSail.obj"
+ },
+ {
+  "nazov": "cruise_ship",
+  "subor": "cruise_ship.glb",
+  "co_to_je": "výletná loď",
+  "skupina": "zvieratá a doprava",
+  "balik": "ships",
+  "adresa": "https://quaternius.com/packs/ships.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 52660,
+  "rozmer_xyz": [
+   18.046,
+   4.0,
+   6.597
+  ],
+  "trojuholniky": 858,
+  "zdroj": "CruiseShip.obj"
+ },
+ {
+  "nazov": "lifeboat",
+  "subor": "lifeboat.glb",
+  "co_to_je": "záchranný čln",
+  "skupina": "zvieratá a doprava",
+  "balik": "ships",
+  "adresa": "https://quaternius.com/packs/ships.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 33280,
+  "rozmer_xyz": [
+   1.113,
+   0.647,
+   0.209
+  ],
+  "trojuholniky": 626,
+  "zdroj": "Lifeboat.obj"
+ },
+ {
+  "nazov": "sailing_ship",
+  "subor": "sailing_ship.glb",
+  "co_to_je": "veľká plachetnica",
+  "skupina": "zvieratá a doprava",
+  "balik": "ships",
+  "adresa": "https://quaternius.com/packs/ships.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 172968,
+  "rozmer_xyz": [
+   6.375,
+   1.695,
+   3.85
+  ],
+  "trojuholniky": 3938,
+  "zdroj": "Sail ship.obj"
+ },
+ {
+  "nazov": "viking_ship",
+  "subor": "viking_ship.glb",
+  "co_to_je": "vikingská loď",
+  "skupina": "zvieratá a doprava",
+  "balik": "ships",
+  "adresa": "https://quaternius.com/packs/ships.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 87468,
+  "rozmer_xyz": [
+   4.201,
+   1.567,
+   2.509
+  ],
+  "trojuholniky": 1640,
+  "zdroj": "Viking boat.obj"
+ },
+ {
+  "nazov": "bus",
+  "subor": "bus.glb",
+  "co_to_je": "autobus",
+  "skupina": "zvieratá a doprava",
+  "balik": "publictransport",
+  "adresa": "https://quaternius.com/packs/publictransport.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 75740,
+  "rozmer_xyz": [
+   4.086,
+   1.745,
+   1.676
+  ],
+  "trojuholniky": 1530,
+  "zdroj": "Bus.obj"
+ },
+ {
+  "nazov": "school_bus",
+  "subor": "school_bus.glb",
+  "co_to_je": "školský autobus",
+  "skupina": "zvieratá a doprava",
+  "balik": "publictransport",
+  "adresa": "https://quaternius.com/packs/publictransport.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 84020,
+  "rozmer_xyz": [
+   4.608,
+   1.879,
+   2.193
+  ],
+  "trojuholniky": 1782,
+  "zdroj": "SchoolBus.obj"
+ },
+ {
+  "nazov": "bicycle",
+  "subor": "bicycle.glb",
+  "co_to_je": "bicykel",
+  "skupina": "zvieratá a doprava",
+  "balik": "publictransport",
+  "adresa": "https://quaternius.com/packs/publictransport.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 150556,
+  "rozmer_xyz": [
+   5.828,
+   1.494,
+   3.149
+  ],
+  "trojuholniky": 2976,
+  "zdroj": "Bicycle.obj"
+ },
+ {
+  "nazov": "traffic_light",
+  "subor": "traffic_light.glb",
+  "co_to_je": "semafor",
+  "skupina": "zvieratá a doprava",
+  "balik": "publictransport",
+  "adresa": "https://quaternius.com/packs/publictransport.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 45652,
+  "rozmer_xyz": [
+   0.145,
+   0.207,
+   1.868
+  ],
+  "trojuholniky": 842,
+  "zdroj": "TrafficLight.obj"
+ },
+ {
+  "nazov": "stop_sign",
+  "subor": "stop_sign.glb",
+  "co_to_je": "dopravná značka",
+  "skupina": "zvieratá a doprava",
+  "balik": "publictransport",
+  "adresa": "https://quaternius.com/packs/publictransport.html",
+  "autor": "Quaternius",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 6368,
+  "rozmer_xyz": [
+   0.465,
+   0.106,
+   1.515
+  ],
+  "trojuholniky": 104,
+  "zdroj": "TrafficSign1.obj"
+ },
+ {
+  "nazov": "toy_beaver",
+  "subor": "toy_beaver.glb",
+  "co_to_je": "bobor, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 83076,
+  "rozmer_xyz": [
+   1.837,
+   1.25,
+   1.501
+  ],
+  "trojuholniky": 1062,
+  "zdroj": "animal-beaver.glb"
+ },
+ {
+  "nazov": "toy_bee",
+  "subor": "toy_bee.glb",
+  "co_to_je": "včela, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 85364,
+  "rozmer_xyz": [
+   1.293,
+   1.335,
+   1.999
+  ],
+  "trojuholniky": 1162,
+  "zdroj": "animal-bee.glb"
+ },
+ {
+  "nazov": "toy_beetle",
+  "subor": "toy_beetle.glb",
+  "co_to_je": "chrobák, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 79596,
+  "rozmer_xyz": [
+   1.493,
+   1.559,
+   1.816
+  ],
+  "trojuholniky": 968,
+  "zdroj": "animal-beetle.glb"
+ },
+ {
+  "nazov": "toy_bunny",
+  "subor": "toy_bunny.glb",
+  "co_to_je": "zajac, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 83580,
+  "rozmer_xyz": [
+   1.596,
+   1.25,
+   2.01
+  ],
+  "trojuholniky": 1071,
+  "zdroj": "animal-bunny.glb"
+ },
+ {
+  "nazov": "toy_cat",
+  "subor": "toy_cat.glb",
+  "co_to_je": "mačka, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 87796,
+  "rozmer_xyz": [
+   1.806,
+   1.25,
+   1.71
+  ],
+  "trojuholniky": 1108,
+  "zdroj": "animal-cat.glb"
+ },
+ {
+  "nazov": "toy_caterpillar",
+  "subor": "toy_caterpillar.glb",
+  "co_to_je": "húsenica, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 82552,
+  "rozmer_xyz": [
+   1.332,
+   1.444,
+   1.747
+  ],
+  "trojuholniky": 1016,
+  "zdroj": "animal-caterpillar.glb"
+ },
+ {
+  "nazov": "toy_chick",
+  "subor": "toy_chick.glb",
+  "co_to_je": "kuriatko, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 71268,
+  "rozmer_xyz": [
+   1.35,
+   2.196,
+   1.594
+  ],
+  "trojuholniky": 844,
+  "zdroj": "animal-chick.glb"
+ },
+ {
+  "nazov": "toy_crab",
+  "subor": "toy_crab.glb",
+  "co_to_je": "krab, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 87968,
+  "rozmer_xyz": [
+   1.347,
+   2.336,
+   1.431
+  ],
+  "trojuholniky": 1100,
+  "zdroj": "animal-crab.glb"
+ },
+ {
+  "nazov": "toy_eagle",
+  "subor": "toy_eagle.glb",
+  "co_to_je": "orol, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 75416,
+  "rozmer_xyz": [
+   2.111,
+   2.19,
+   1.598
+  ],
+  "trojuholniky": 986,
+  "zdroj": "animal-eagle.glb"
+ },
+ {
+  "nazov": "toy_elephant",
+  "subor": "toy_elephant.glb",
+  "co_to_je": "slon, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 83272,
+  "rozmer_xyz": [
+   1.675,
+   1.878,
+   1.431
+  ],
+  "trojuholniky": 1068,
+  "zdroj": "animal-elephant.glb"
+ },
+ {
+  "nazov": "toy_giraffe",
+  "subor": "toy_giraffe.glb",
+  "co_to_je": "žirafa, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 81428,
+  "rozmer_xyz": [
+   1.416,
+   1.556,
+   1.714
+  ],
+  "trojuholniky": 990,
+  "zdroj": "animal-giraffe.glb"
+ },
+ {
+  "nazov": "toy_goat",
+  "subor": "toy_goat.glb",
+  "co_to_je": "koza, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 73680,
+  "rozmer_xyz": [
+   1.456,
+   1.601,
+   1.743
+  ],
+  "trojuholniky": 1081,
+  "zdroj": "animal-goat.glb"
+ },
+ {
+  "nazov": "toy_hamster",
+  "subor": "toy_hamster.glb",
+  "co_to_je": "škrečok, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 68788,
+  "rozmer_xyz": [
+   1.368,
+   1.25,
+   1.547
+  ],
+  "trojuholniky": 1069,
+  "zdroj": "animal-hamster.glb"
+ },
+ {
+  "nazov": "toy_hog",
+  "subor": "toy_hog.glb",
+  "co_to_je": "diviak, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 90152,
+  "rozmer_xyz": [
+   1.501,
+   1.35,
+   1.516
+  ],
+  "trojuholniky": 1150,
+  "zdroj": "animal-hog.glb"
+ },
+ {
+  "nazov": "toy_koala",
+  "subor": "toy_koala.glb",
+  "co_to_je": "koala, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 79928,
+  "rozmer_xyz": [
+   1.389,
+   1.943,
+   1.463
+  ],
+  "trojuholniky": 986,
+  "zdroj": "animal-koala.glb"
+ },
+ {
+  "nazov": "toy_lion",
+  "subor": "toy_lion.glb",
+  "co_to_je": "lev, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 100096,
+  "rozmer_xyz": [
+   1.899,
+   1.65,
+   1.746
+  ],
+  "trojuholniky": 1313,
+  "zdroj": "animal-lion.glb"
+ },
+ {
+  "nazov": "toy_duck",
+  "subor": "toy_duck.glb",
+  "co_to_je": "kačica, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 80168,
+  "rozmer_xyz": [
+   1.864,
+   2.196,
+   1.548
+  ],
+  "trojuholniky": 984,
+  "zdroj": "animal-mallard.glb"
+ },
+ {
+  "nazov": "toy_monkey",
+  "subor": "toy_monkey.glb",
+  "co_to_je": "opica, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 101184,
+  "rozmer_xyz": [
+   1.782,
+   1.982,
+   1.61
+  ],
+  "trojuholniky": 1334,
+  "zdroj": "animal-monkey.glb"
+ },
+ {
+  "nazov": "toy_mouse",
+  "subor": "toy_mouse.glb",
+  "co_to_je": "myš, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 81616,
+  "rozmer_xyz": [
+   2.226,
+   1.703,
+   1.712
+  ],
+  "trojuholniky": 990,
+  "zdroj": "animal-mouse.glb"
+ },
+ {
+  "nazov": "toy_panda",
+  "subor": "toy_panda.glb",
+  "co_to_je": "panda, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 82248,
+  "rozmer_xyz": [
+   1.706,
+   1.343,
+   1.501
+  ],
+  "trojuholniky": 1144,
+  "zdroj": "animal-panda.glb"
+ },
+ {
+  "nazov": "toy_parrot",
+  "subor": "toy_parrot.glb",
+  "co_to_je": "papagáj, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 73108,
+  "rozmer_xyz": [
+   1.902,
+   2.196,
+   1.681
+  ],
+  "trojuholniky": 884,
+  "zdroj": "animal-parrot.glb"
+ },
+ {
+  "nazov": "toy_penguin",
+  "subor": "toy_penguin.glb",
+  "co_to_je": "tučniak, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 77920,
+  "rozmer_xyz": [
+   1.669,
+   2.19,
+   1.594
+  ],
+  "trojuholniky": 960,
+  "zdroj": "animal-penguin.glb"
+ },
+ {
+  "nazov": "toy_polar_bear",
+  "subor": "toy_polar_bear.glb",
+  "co_to_je": "ľadový medveď, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 55668,
+  "rozmer_xyz": [
+   1.495,
+   1.25,
+   1.501
+  ],
+  "trojuholniky": 914,
+  "zdroj": "animal-polar.glb"
+ },
+ {
+  "nazov": "toy_raccoon",
+  "subor": "toy_raccoon.glb",
+  "co_to_je": "mýval, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 92832,
+  "rozmer_xyz": [
+   2.137,
+   1.444,
+   1.853
+  ],
+  "trojuholniky": 1152,
+  "zdroj": "animal-raccoon.glb"
+ },
+ {
+  "nazov": "toy_skunk",
+  "subor": "toy_skunk.glb",
+  "co_to_je": "skunk, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 82612,
+  "rozmer_xyz": [
+   2.241,
+   1.25,
+   2.109
+  ],
+  "trojuholniky": 1070,
+  "zdroj": "animal-skunk.glb"
+ },
+ {
+  "nazov": "toy_squirrel",
+  "subor": "toy_squirrel.glb",
+  "co_to_je": "veverička, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 93296,
+  "rozmer_xyz": [
+   2.365,
+   1.25,
+   2.161
+  ],
+  "trojuholniky": 1148,
+  "zdroj": "animal-squirrel.glb"
+ },
+ {
+  "nazov": "toy_tiger",
+  "subor": "toy_tiger.glb",
+  "co_to_je": "tiger, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 100052,
+  "rozmer_xyz": [
+   1.899,
+   1.35,
+   1.71
+  ],
+  "trojuholniky": 1375,
+  "zdroj": "animal-tiger.glb"
+ },
+ {
+  "nazov": "toy_axolotl",
+  "subor": "toy_axolotl.glb",
+  "co_to_je": "axolotl, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 89404,
+  "rozmer_xyz": [
+   2.252,
+   2.078,
+   1.457
+  ],
+  "trojuholniky": 1152,
+  "zdroj": "animal-axolotl.glb"
+ },
+ {
+  "nazov": "toy_dragon",
+  "subor": "toy_dragon.glb",
+  "co_to_je": "drak, hračková kocková postavička",
+  "skupina": "zvieratá a doprava",
+  "balik": "cube-pets",
+  "adresa": "https://kenney.nl/assets/cube-pets",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 109340,
+  "rozmer_xyz": [
+   2.384,
+   2.678,
+   1.834
+  ],
+  "trojuholniky": 1338,
+  "zdroj": "animal-dragon.glb"
+ },
+ {
+  "nazov": "ambulance",
+  "subor": "ambulance.glb",
+  "co_to_je": "sanitka",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 170784,
+  "rozmer_xyz": [
+   3.25,
+   1.5,
+   1.8
+  ],
+  "trojuholniky": 2804,
+  "zdroj": "ambulance.glb"
+ },
+ {
+  "nazov": "fire_truck",
+  "subor": "fire_truck.glb",
+  "co_to_je": "hasičské auto",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 171076,
+  "rozmer_xyz": [
+   3.4,
+   1.5,
+   1.7
+  ],
+  "trojuholniky": 2767,
+  "zdroj": "firetruck.glb"
+ },
+ {
+  "nazov": "garbage_truck",
+  "subor": "garbage_truck.glb",
+  "co_to_je": "smetiarske auto",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 191364,
+  "rozmer_xyz": [
+   3.45,
+   1.6,
+   1.6
+  ],
+  "trojuholniky": 3124,
+  "zdroj": "garbage-truck.glb"
+ },
+ {
+  "nazov": "delivery_truck",
+  "subor": "delivery_truck.glb",
+  "co_to_je": "dodávkové nákladné auto",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 153112,
+  "rozmer_xyz": [
+   3.25,
+   1.5,
+   1.65
+  ],
+  "trojuholniky": 2476,
+  "zdroj": "delivery.glb"
+ },
+ {
+  "nazov": "race_car",
+  "subor": "race_car.glb",
+  "co_to_je": "závodná formula",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 124352,
+  "rozmer_xyz": [
+   2.56,
+   1.3,
+   0.733
+  ],
+  "trojuholniky": 1952,
+  "zdroj": "race.glb"
+ },
+ {
+  "nazov": "tractor",
+  "subor": "tractor.glb",
+  "co_to_je": "traktor",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 130916,
+  "rozmer_xyz": [
+   2.202,
+   1.342,
+   1.602
+  ],
+  "trojuholniky": 2044,
+  "zdroj": "tractor.glb"
+ },
+ {
+  "nazov": "bulldozer",
+  "subor": "bulldozer.glb",
+  "co_to_je": "traktor s radlicou",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 162436,
+  "rozmer_xyz": [
+   2.47,
+   1.661,
+   1.512
+  ],
+  "trojuholniky": 2646,
+  "zdroj": "tractor-shovel.glb"
+ },
+ {
+  "nazov": "pickup_truck",
+  "subor": "pickup_truck.glb",
+  "co_to_je": "pikap",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 131384,
+  "rozmer_xyz": [
+   2.95,
+   1.5,
+   1.3
+  ],
+  "trojuholniky": 2082,
+  "zdroj": "truck.glb"
+ },
+ {
+  "nazov": "van",
+  "subor": "van.glb",
+  "co_to_je": "dodávka",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 130888,
+  "rozmer_xyz": [
+   2.75,
+   1.5,
+   1.35
+  ],
+  "trojuholniky": 2082,
+  "zdroj": "van.glb"
+ },
+ {
+  "nazov": "space_kart",
+  "subor": "space_kart.glb",
+  "co_to_je": "motokára s mimozemšťanom",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 171112,
+  "rozmer_xyz": [
+   1.428,
+   0.974,
+   1.329
+  ],
+  "trojuholniky": 2726,
+  "zdroj": "kart-oopi.glb"
+ },
+ {
+  "nazov": "traffic_cone",
+  "subor": "traffic_cone.glb",
+  "co_to_je": "dopravný kužeľ",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 23976,
+  "rozmer_xyz": [
+   0.476,
+   0.476,
+   0.595
+  ],
+  "trojuholniky": 172,
+  "zdroj": "cone.glb"
+ },
+ {
+  "nazov": "cardboard_box",
+  "subor": "cardboard_box.glb",
+  "co_to_je": "kartónová krabica",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 22408,
+  "rozmer_xyz": [
+   0.715,
+   0.715,
+   0.715
+  ],
+  "trojuholniky": 124,
+  "zdroj": "box.glb"
+ },
+ {
+  "nazov": "wheel",
+  "subor": "wheel.glb",
+  "co_to_je": "koleso",
+  "skupina": "zvieratá a doprava",
+  "balik": "car-kit",
+  "adresa": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 32604,
+  "rozmer_xyz": [
+   0.6,
+   0.4,
+   0.6
+  ],
+  "trojuholniky": 332,
+  "zdroj": "wheel-racing.glb"
+ },
+ {
+  "nazov": "airboat",
+  "subor": "airboat.glb",
+  "co_to_je": "čln s vrtuľou",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 28868,
+  "rozmer_xyz": [
+   2.87,
+   1.785,
+   2.185
+  ],
+  "trojuholniky": 310,
+  "zdroj": "boat-fan.glb"
+ },
+ {
+  "nazov": "fishing_boat",
+  "subor": "fishing_boat.glb",
+  "co_to_je": "rybárska loď",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 24740,
+  "rozmer_xyz": [
+   3.87,
+   1.785,
+   2.6
+  ],
+  "trojuholniky": 237,
+  "zdroj": "boat-fishing-small.glb"
+ },
+ {
+  "nazov": "houseboat",
+  "subor": "houseboat.glb",
+  "co_to_je": "obytná loď",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 42588,
+  "rozmer_xyz": [
+   4.644,
+   2.678,
+   3.44
+  ],
+  "trojuholniky": 550,
+  "zdroj": "boat-house-d.glb"
+ },
+ {
+  "nazov": "rowboat",
+  "subor": "rowboat.glb",
+  "co_to_je": "veslica",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 19572,
+  "rozmer_xyz": [
+   2.852,
+   2.749,
+   0.848
+  ],
+  "trojuholniky": 174,
+  "zdroj": "boat-row-large.glb"
+ },
+ {
+  "nazov": "sailboat",
+  "subor": "sailboat.glb",
+  "co_to_je": "plachetnica",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 32508,
+  "rozmer_xyz": [
+   3.77,
+   1.785,
+   4.739
+  ],
+  "trojuholniky": 386,
+  "zdroj": "boat-sail-a.glb"
+ },
+ {
+  "nazov": "speedboat",
+  "subor": "speedboat.glb",
+  "co_to_je": "motorový čln",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 20360,
+  "rozmer_xyz": [
+   3.37,
+   1.785,
+   1.5
+  ],
+  "trojuholniky": 156,
+  "zdroj": "boat-speed-a.glb"
+ },
+ {
+  "nazov": "tugboat",
+  "subor": "tugboat.glb",
+  "co_to_je": "remorkér",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 37272,
+  "rozmer_xyz": [
+   3.47,
+   1.785,
+   2.237
+  ],
+  "trojuholniky": 471,
+  "zdroj": "boat-tug-a.glb"
+ },
+ {
+  "nazov": "buoy",
+  "subor": "buoy.glb",
+  "co_to_je": "bója",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 17612,
+  "rozmer_xyz": [
+   0.928,
+   0.928,
+   1.844
+  ],
+  "trojuholniky": 118,
+  "zdroj": "buoy.glb"
+ },
+ {
+  "nazov": "shipping_container",
+  "subor": "shipping_container.glb",
+  "co_to_je": "lodný kontajner",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 20352,
+  "rozmer_xyz": [
+   2.76,
+   1.38,
+   1.104
+  ],
+  "trojuholniky": 160,
+  "zdroj": "cargo-container-b.glb"
+ },
+ {
+  "nazov": "cargo_ship",
+  "subor": "cargo_ship.glb",
+  "co_to_je": "kontajnerová loď",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 74096,
+  "rozmer_xyz": [
+   10.549,
+   3.917,
+   3.38
+  ],
+  "trojuholniky": 1060,
+  "zdroj": "ship-cargo-a.glb"
+ },
+ {
+  "nazov": "ocean_liner",
+  "subor": "ocean_liner.glb",
+  "co_to_je": "zaoceánsky parník so 4 komínmi",
+  "skupina": "zvieratá a doprava",
+  "balik": "watercraft-kit",
+  "adresa": "https://kenney.nl/assets/watercraft-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 171364,
+  "rozmer_xyz": [
+   21.28,
+   4.76,
+   8.934
+  ],
+  "trojuholniky": 2796,
+  "zdroj": "ship-ocean-liner.glb"
+ },
+ {
+  "nazov": "steam_locomotive",
+  "subor": "steam_locomotive.glb",
+  "co_to_je": "parná lokomotíva",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 115700,
+  "rozmer_xyz": [
+   2.6,
+   1.429,
+   1.659
+  ],
+  "trojuholniky": 1666,
+  "zdroj": "train-locomotive-a.glb"
+ },
+ {
+  "nazov": "passenger_carriage",
+  "subor": "passenger_carriage.glb",
+  "co_to_je": "osobný vagón",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 93712,
+  "rozmer_xyz": [
+   2.6,
+   1.194,
+   1.649
+  ],
+  "trojuholniky": 1308,
+  "zdroj": "train-locomotive-passenger-a.glb"
+ },
+ {
+  "nazov": "diesel_locomotive",
+  "subor": "diesel_locomotive.glb",
+  "co_to_je": "dieselová lokomotíva",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 121792,
+  "rozmer_xyz": [
+   2.4,
+   1.2,
+   1.597
+  ],
+  "trojuholniky": 1742,
+  "zdroj": "train-diesel-a.glb"
+ },
+ {
+  "nazov": "bullet_train",
+  "subor": "bullet_train.glb",
+  "co_to_je": "rýchlovlak",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 90060,
+  "rozmer_xyz": [
+   2.799,
+   1.32,
+   1.637
+  ],
+  "trojuholniky": 1261,
+  "zdroj": "train-electric-bullet-a.glb"
+ },
+ {
+  "nazov": "subway_train",
+  "subor": "subway_train.glb",
+  "co_to_je": "metro",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 108592,
+  "rozmer_xyz": [
+   2.6,
+   1.35,
+   1.571
+  ],
+  "trojuholniky": 1544,
+  "zdroj": "train-electric-subway-a.glb"
+ },
+ {
+  "nazov": "tram",
+  "subor": "tram.glb",
+  "co_to_je": "električka",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 104328,
+  "rozmer_xyz": [
+   2.687,
+   1.128,
+   2.301
+  ],
+  "trojuholniky": 1498,
+  "zdroj": "train-tram-modern.glb"
+ },
+ {
+  "nazov": "coal_wagon",
+  "subor": "coal_wagon.glb",
+  "co_to_je": "vagón s uhlím",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 86552,
+  "rozmer_xyz": [
+   2.7,
+   1.2,
+   1.646
+  ],
+  "trojuholniky": 1184,
+  "zdroj": "train-carriage-coal.glb"
+ },
+ {
+  "nazov": "tank_wagon",
+  "subor": "tank_wagon.glb",
+  "co_to_je": "cisternový vagón",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 84660,
+  "rozmer_xyz": [
+   2.7,
+   1.386,
+   1.752
+  ],
+  "trojuholniky": 1146,
+  "zdroj": "train-carriage-tank.glb"
+ },
+ {
+  "nazov": "container_wagon",
+  "subor": "container_wagon.glb",
+  "co_to_je": "vagón s kontajnerom",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 90368,
+  "rozmer_xyz": [
+   2.7,
+   1.0,
+   1.359
+  ],
+  "trojuholniky": 1242,
+  "zdroj": "train-carriage-container-red.glb"
+ },
+ {
+  "nazov": "railroad_track",
+  "subor": "railroad_track.glb",
+  "co_to_je": "koľajnice",
+  "skupina": "zvieratá a doprava",
+  "balik": "train-kit",
+  "adresa": "https://kenney.nl/assets/train-kit",
+  "autor": "Kenney",
+  "licencia": "CC0 1.0",
+  "licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "velkost": 36744,
+  "rozmer_xyz": [
+   4.0,
+   1.0,
+   0.1
+  ],
+  "trojuholniky": 376,
+  "zdroj": "railroad-straight.glb"
+ }
+]
