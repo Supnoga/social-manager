@@ -7,7 +7,7 @@ a vec ostane v data/kino3d_things.json pre ďalšie videá.
 Postup: zoznam záberov -> kontrola údajov -> kontrola geometrie bez vykresľovania -> náhľady záberov pozrie AI -> najviac jedna oprava ->
 vykreslenie (ukladá sa po snímkach, po reštarte appky pokračuje) -> titulky a logo. Keď čokoľvek zlyhá, make() vráti None a video sa urobí
 kresleným štýlom ako doteraz.
-Nastavenie kino3d: {"projects": [id], "python": "cesta"}. Prázdne = vypnuté.
+Nastavenie kino3d: {"projects": [id], "python": "cesta"}. Prázdne = vypnuté. "google": true = pomáha grafika od Googlu (app/cloud3d.py).
 """
 import hashlib
 import json
@@ -19,7 +19,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import db
+from . import cloud3d, db
 
 DIR = Path(__file__).parent / "stage3d"
 WORK = db.DATA_DIR / "kino3d"
@@ -466,6 +466,8 @@ def film_for(s, pl, words, total, channel=""):
 def frames(d, n):
     """Vykreslí snímky, ktoré ešte nie sú hotové. Naraz beží len jeden Blender."""
     o = d / "snimky"
+    if _one.locked():   # Mac práve kreslí iné 3D video: skúsi pomôcť grafika od Googlu, čo nestihne, dorobí Mac
+        cloud3d.render(d, o, n)
     with _one:
         left = lambda: [i for i in range(n) if not (o / f"f{i:04d}.jpg").exists()]
         todo = left()
