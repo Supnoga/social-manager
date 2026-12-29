@@ -59,9 +59,9 @@ ITEMS
 {"rope":[[x,y,z],["id",dx,dy,dz],...],"r":0.06,"mat":"black|chain|steel|orange","go":[{"at":TIME,"pts":[...],"d":..}]}  cable, rope or chain through points ("pulse":1 = light pulses run along it); ["id",dx,dy,dz] = a point fixed on a thing (it follows the thing).
 {"fx":"NAME","at":[x,y,z] or "id","t":TIME,"size":1,"d":seconds,"loop":1}  """ + " ".join(FX) + """; "at":"id" = trail behind a moving thing.
 cam: {"on":"id" or ["id1","id2"],"fill":0.9,"yaw":[from,to],"pitch":[from,to],"part":[dx,dy,dz],"shake":TIME}
-  fill = share of the frame the target takes (0.8-1.1 normal, 1.3-1.8 close-up that runs past the edges). yaw 0 = straight from the front side, -40 = from its back left, 40 = from its front right, 180 = from behind; the two values make the camera travel slowly (10-25 degrees). pitch 0-15 normal, 40-80 from above, negative from below. part = look closer at a part of it, -1..1 on each axis ([1,0,0] = its nose, [0,0,1] = its top). shake = camera hit at the moment of impact.
+  fill = share of the frame the target takes (0.8-1.05, the whole thing stays in the picture; for a close-up use part). yaw 0 = straight from the front side, -40 = from its back left, 40 = from its front right, 180 = from behind; the two values make the camera travel slowly (10-25 degrees). pitch 0-15 normal, 40-80 from above, negative from below. part = look closer at a part of it, -1..1 on each axis ([1,0,0] = its nose, [0,0,1] = its top). shake = camera hit at the moment of impact.
 
-NEW THINGS: at most 2 that the video cannot do without and the library does not have (the hero must be the real recognisable thing). "things":{"lower_name":{"d":"what it is, size","parts":[PART,...],"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x:
+NEW THINGS: at most 2 that the video cannot do without and the library does not have (the hero must be the real recognisable thing). "things":{"lower_name":{"d":"what it is, size","parts":[PART,...],"real":real length in metres,"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x:
 box size,[taper],[bevel] | ball size | cyl r,[r2 top],h | lathe prof [[r,z],..] | ring R,r | tube pts,r,[r2] | loft secs [[x,half_width,half_height,z_centre],..],[sq 2-9 = squarer] (bodies, hulls, fuselages) | plate pts [[x,z],..],thick (flat outline: fins, sails, wings) | lump size,seed,rough (rocks, ice)
 Every part must overlap the part it is attached to (eyes half sunk into the head, a neck between body and head); this is measured. Every part: "s" shape, "at":[x,y,z] centre, "rot":[rx,ry,rz], "mat", optional "n"+"step":[x,y,z] repeat, "around":1 with n = around the z axis, "mirror":"y", "spin":["x|y|z",turns per second]. A cylinder stands upright; rot [0,90,0] lays it along x.
 mat: one of """ + " ".join(MATS) + """ or "#hex" or {"base":"rock","c":"#hex","rough":0.5,"metal":0,"glow":0}.
@@ -71,10 +71,10 @@ WHAT MAKES IT GOOD
 - Every shot shows LITERALLY what the voice says in that second. ONE hero per shot, and cam.on is that hero. An object named in a comparison is in the picture as itself.
 - Something moves at 0.0 s and something new happens on the key word (hits, breaks, appears, lights up). The hero has go or mv in every shot.
 - SHOT 1 is the hook: the thing the first sentence names, huge, already in the middle of its extreme moment at 0.0 (nothing fades in or arrives later). The last shot shows the same thing again; when it is longer than 3.5 s something new happens in its second half.
-- Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (fill 1.3+ or part). 2-4 places, bright ones for most shots.
-- Do not let things pass through each other: keep their sizes in mind and leave a gap. Nothing stands between the camera (negative y) and the hero.
+- Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (part). 2-4 places, bright ones for most shots.
+- Do not let things pass through each other: keep their sizes in mind and leave a gap. Two things that are compared stand side by side, close together, and fill the frame. A named time or place looks like it (1886 = old_sailing_ship, not a yacht). Water effects only on water. Nothing stands between the camera (negative y) and the hero.
 - When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
-- People only as the toy figures from THINGS (person, scientist, worker, baby), small in the scene, never the hero in close-up. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins).
+- People only as the toy figures from THINGS (person, scientist, worker, baby), small in the scene, never the hero in close-up. Next to a person every thing has its real size (a person is 1.75 m = 2 units; a bottle that is "really 0.3 m" and 1.3 units long gets size 0.28); held in the hand = 0.45 in front of the person at z 0.9, it never rises above the chest. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins).
 """
 
 EXAMPLE = """EXAMPLE ("A ship's anchor just ripped through the cable that carries your internet." / "The cable is as thin as a garden hose." / "A robot dives down and pulls up the broken end.")
@@ -154,8 +154,9 @@ def keep(new, sid=0):
 def guide():
     own = list(saved().items())[-150:]
     size = lambda v: "" if not v.get("box") else " [" + ", ".join(f"{c} {a:g}..{b:g}" for c, a, b in zip("xyz", *v["box"])) + "]"
+    metres = lambda v: f"; really {v['real']:g} m" if v.get("real") else ""
     return (GUIDE + "\nPLACES: " + "; ".join(f"{k} ({v})" for k, v in PLACES.items())
-            + "\nTHINGS (in brackets the real extent at size 1; use it to put things ON or beside each other): " + "; ".join(f"{k} ({v['d']}){size(v)}" for k, v in library().items())
+            + "\nTHINGS (in brackets the real extent at size 1; use it to put things ON or beside each other): " + "; ".join(f"{k} ({v['d']}{metres(v)}){size(v)}" for k, v in library().items())
             + ("\nMORE THINGS: " + "; ".join(f"{k} ({str(v.get('d', ''))[:80]})" for k, v in own) if own else "") + "\n\n" + EXAMPLE)
 
 
@@ -227,7 +228,7 @@ def compile_film(film, pl, cuts, total):
         if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", k) or why:
             errs.append(f"new thing '{k}': {why or 'bad name'}")
             continue
-        new[k] = {"d": str(v.get("d") or k)[:120], "parts": ps, **({"flex": v["flex"]} if _num(v.get("flex")) else {})}
+        new[k] = {"d": str(v.get("d") or k)[:120], "parts": ps, **{x: v[x] for x in ("flex", "real") if _num(v.get(x))}}
     known, shots, used = set(lib) | set(new), [], set()
     for i, (sh, (a, b, ws)) in enumerate(zip(film["shots"], pl)):
         e0 = len(errs)
@@ -320,7 +321,7 @@ def compile_film(film, pl, cuts, total):
     if errs:
         return None, errs, new
     own = saved()
-    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat", "draft") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
+    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat", "draft", "real") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
     return {"fps": FPS, "samples": SAMPLES, "total": total, "shots": shots, "things": things}, [], {k: v for k, v in new.items() if k in used}
 
 
@@ -376,7 +377,7 @@ LOOK = """The image shows a vertical 3D animated short before it is rendered in 
 The words the voice says during each shot:
 {WORDS}
 
-{SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
+{SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; a thing has an absurd size beside a person (a bottle as big as a man) or sits on a head; something hangs above the water it should float on; the thing the words name (a note, a tool) cannot be made out; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
 Simple shapes and toy-like materials are the style, that is fine. Only real problems a viewer would notice.
 serious = true when a viewer would not understand the shot or would laugh at it (hero missing, empty picture, wrong thing, broken object); false for something that could just be nicer.
 Reply JSON: {"bad":[{"shot":n,"serious":true,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""
