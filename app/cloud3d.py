@@ -35,15 +35,28 @@ def on():
     return bool((db.get_setting("kino3d", {}) or {}).get("google")) and CLI.exists() and (HOME / "povolene").exists()
 
 
+def _python():
+    """Python 3.12+ pre nástroj Googlu: systémový, alebo ten, na ktorom beží Blender (na Macu iný nemusí byť)."""
+    own = (db.get_setting("kino3d", {}) or {}).get("python")
+    for e in ("python3.13", "/opt/homebrew/bin/python3.13", "/usr/local/bin/python3.13", "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13", "python3.12",
+              own, db.DATA_DIR / "blender" / "bin" / "python"):
+        exe = shutil.which(str(e)) if e else None
+        if not exe:
+            continue
+        r = subprocess.run([exe, "-c", "import sys, venv, ensurepip; print(sys._base_executable if sys.version_info >= (3, 12) else '')"], capture_output=True, text=True, timeout=60)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return None
+
+
 def install():
     if CLI.exists():
         return True
-    exe = next((e for e in map(shutil.which, ("python3.13", "/opt/homebrew/bin/python3.13", "/usr/local/bin/python3.13",
-                                               "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13", "python3.12")) if e), None)
+    exe = _python()
     if not exe:
         return False
     subprocess.run([exe, "-m", "venv", str(HOME / "v")], check=True, timeout=300)
-    subprocess.run([str(HOME / "v" / "bin" / "pip"), "install", "-q", "google-colab-cli==0.8.1"], check=True, timeout=1200)
+    subprocess.run([str(HOME / "v" / "bin" / "python"), "-m", "pip", "install", "-q", "google-colab-cli==0.8.1"], check=True, timeout=1200)
     return CLI.exists()
 
 
