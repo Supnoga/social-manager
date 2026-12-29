@@ -237,6 +237,8 @@ def ready_shot(sh, known, a, ws, say):
         k["col"] = sh["col"]
     if k["place"] == "deep" and (DEEP & {k.get("a"), k.get("b")} or DARK.search(" ".join(w["w"] for w in ws))):   # tvory z hĺbky a tma patria do čiernej vody
         k["place"] = "midnight"
+    if kind == "compare" and k.get("of") and k["place"] == "studio" and k.get("a") in DEEP:
+        k["place"] = "midnight"
     if sh.get("at") is not None:
         try:
             k["at"] = when(sh["at"], a, ws)
@@ -622,7 +624,7 @@ def assemble(o, n, f3, words, voice, out, acc, logo=None):
     for sh in f3["shots"]:
         im = Image.open(o / f"f{min(n - 1, int((sh['a'] + sh['b']) / 2 * FPS)):04d}.jpg").convert("L")
         m = max(8.0, ImageStat.Stat(im).mean[0])
-        g = max(.68, min(1.0, __import__("math").log(92 / 255) / __import__("math").log(m / 255))) if m < 92 else 1.0
+        g = max(.94 if sh.get("dark") else .68, min(1.0, __import__("math").log(92 / 255) / __import__("math").log(m / 255))) if m < 92 else 1.0
         lut.append(None if g == 1 else [round(255 * (i / 255) ** g) for i in range(256)] * 3)
     ch, cache, color = captions(words), {}, _cap_color(acc)
     cmd = [media.ffmpeg(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS), "-i", "-", "-i", str(voice), "-map", "0:v", "-map", "1:a",
