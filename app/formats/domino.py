@@ -14,6 +14,7 @@ import os
 import random
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -142,8 +143,9 @@ def _render(spec, out):
     vid, wav = tmp / "v.mp4", tmp / "a.wav"
     with _render_lock, sync_playwright() as pw:
         exe = os.environ.get("SM_CHROMIUM")
-        # WebGL bez grafickej karty (SwiftShader): na Macu rovnaký výsledok ako pri skúške v cloude
-        args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+        args = ["--ignore-gpu-blocklist"]
+        if sys.platform.startswith("linux"):   # v cloude bez grafickej karty; na Macu kreslí grafika (oveľa rýchlejšie)
+            args += ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
         b = pw.chromium.launch(executable_path=exe, args=args) if exe else pw.chromium.launch(args=args)
         ff = None
         try:
