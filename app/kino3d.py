@@ -37,6 +37,8 @@ PLACES = {"surface": "sunny sea, waterline z=0", "sunset": "orange evening sea, 
 MVS = ("bob", "swim", "sway", "spin", "roll", "shake", "drift", "beat", "none")
 FX = ("dust", "splash", "bubbles", "smoke", "steam", "sparks", "debris", "ice_chips", "foam", "ink")
 EASES = ("smooth", "linear", "fall", "out", "snap")
+DEEP = {"squid", "anglerfish", "blobfish", "goblin_shark", "glow_fish", "glow_jellyfish"}
+DARK = re.compile(r"\b(black|dark|darkness|midnight|lightless|pitch-black|no light)\b", re.I)
 SHAPES = ("box", "ball", "cyl", "lathe", "ring", "tube", "loft", "plate", "lump")
 MATS = ("steel dark_steel rust iron white black grey red orange yellow green blue navy wood gold copper glass window rubber rock sand snow ice coral leaf belly skin silver pink jelly concrete "
         "lamp cyan_light red_light eye lava skin_grey skin_blue").split()
@@ -147,7 +149,7 @@ def guide():
     metres = lambda v: "" if not v.get("real") else f", {v['real']:g} m" if v["real"] < 1e4 else ""
     kinds = "\n".join(f"- {k} ({', '.join(need.split())}): {d}" + (f" (only in: {', '.join(p)})" if p else "") for k, (need, p, d) in ready.KINDS.items())
     return (GUIDE.replace("{KINDS}", kinds) + "\nPLACES: " + "; ".join(f"{k} ({v})" for k, v in PLACES.items())
-            + "\nTHINGS (with their real longest side): " + "; ".join(f"{k} ({v['d']}{metres(v)})" for k, v in library().items())
+            + "\nTHINGS (with their real longest side): " + "; ".join(f"{k} ({v['d']}{metres(v)})" for k, v in library().items() if not v.get("line"))
             + ("\nMORE THINGS: " + "; ".join(f"{k} ({str(v.get('d', ''))[:80]})" for k, v in own) if own else "") + "\n\n" + EXAMPLE)
 
 
@@ -233,6 +235,8 @@ def ready_shot(sh, known, a, ws, say):
         k["rate"] = sh["rate"]
     if isinstance(sh.get("col"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", sh["col"]):
         k["col"] = sh["col"]
+    if k["place"] == "deep" and (DEEP & {k.get("a"), k.get("b")} or DARK.search(" ".join(w["w"] for w in ws))):   # tvory z hĺbky a tma patria do čiernej vody
+        k["place"] = "midnight"
     if sh.get("at") is not None:
         try:
             k["at"] = when(sh["at"], a, ws)
@@ -440,9 +444,14 @@ serious = true when a viewer would not understand the shot or would laugh at it 
 Reply JSON: {"bad":[{"shot":n,"serious":true,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""
 
 
-def _look(s, pl, first, sheet, ask):
+def blind(first):
     from . import kino
-    seen = kino._blind(first) if db.get_setting("kino_blind", True) else ""
+    return kino._blind(first) if db.get_setting("kino_blind", True) else ""
+
+
+def _look(s, pl, first, sheet, ask, seen=None):
+    from . import kino
+    seen = seen if seen is not None else blind(first)
     txt = LOOK.replace("{WORDS}", "\n".join(f"{i + 1}. " + " ".join(w["w"] for w in ws) for i, (_, _, ws) in enumerate(pl))).replace(
         "{SEEN}", f'A stranger saw ONLY the very first frame, without title and sound, and said: "{seen}". The video is called "{s.get("title") or ""}". If the stranger did not recognise the main thing, shot 1 is bad.\n\n' if seen else "")
     r = ask(txt, "kino3d-review", kino.REVIEW_SYSTEM, str(sheet))
@@ -476,24 +485,27 @@ def film_for(s, pl, words, total, channel=""):
         if errs:
             print("kino3d: ani oprava nesedí:", "; ".join(errs)[:300])
             return None
-    ugly, best = set(), None
+    ugly, best, seen = set(), None, ("", "")
     f3 = fill(s["id"], f3)
     for round_ in range(3):   # náhľady -> oprava -> náhľady -> oprava -> posledná kontrola rozhodne
         d = _folder(s["id"], f3)
         why = geometry(d)
         first, sheet, br = stills(d, f3)
+        look = json.dumps(f3["shots"][0], sort_keys=True)
+        if seen[0] != look:   # prvý záber sa nezmenil: cudzie oko sa nepýta znova
+            seen = look, blind(first)
         hard = {k for k, w in why.items() if not w.startswith("small: ")}
-        for k, (w, bad) in _look(s, pl, first, sheet, ask).items():
+        for k, (w, bad) in _look(s, pl, first, sheet, ask, seen[1]).items():
             hard |= {k} if bad else set()
             why[k] = (why[k] + "; " if k in why else "") + w
             ugly |= {it.get("t") for it in f3["shots"][k - 1]["do"]}
         rank = (1 in hard, len(hard), len(why))
         if best is None or rank < best[0]:   # oprava môže záber aj zhoršiť: platí najlepšia verzia
             best = (rank, f3, new, why)
-        if not hard or round_ == 2:   # drobnosti ďalšiu opravu nestoja
+        if not hard or round_ == 2 or round_ and 1 not in hard and len(hard) == 1:   # drobnosti ďalšiu opravu nestoja
             break
         print(f"kino3d: scenár {s['id']}, meniam zábery", why)
-        fix = ask(p + "\n\nYOUR PREVIOUS ANSWER\n" + json.dumps(film, ensure_ascii=False) + "\n\nThe rendered frames were checked. Change ONLY these shots:\n"
+        fix = ask(p + "\n\nYOUR PREVIOUS ANSWER\n" + json.dumps(film, ensure_ascii=False) + "\n\nThe rendered frames were checked. Change ONLY these shots, and as little as possible: when the kind already fits the words, keep it and change the thing, place or at:\n"
                   + "\n".join(f"- shot {k}: {w}" for k, w in sorted(why.items()))
                   + '\nReply JSON {"shots":{"<number>":{complete new shot}},"things":{only corrected or new things}}', "kino3d-fix")
         ch = fix.get("shots") if isinstance(fix, dict) else None

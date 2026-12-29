@@ -1065,7 +1065,9 @@ class Shot:
         y, p, f = (a + (b - a) * u for a, b in (yaw, pitch, fill))
         if c.get("part") is None:   # celá vec v obraze; detail sa robí cez part
             f = min(f, 1.06)
-        if k:
+        if k and self.sh.get("made"):   # hotový záber je zostavený pre jeden uhol: strih ho len trochu priblíži
+            y, f = y + (7 if k % 2 else -5), f * (1.12 if k % 2 and not isinstance(c.get("on"), list) else 1)
+        elif k:
             y, p, f = y + (38 if k % 2 else -20), p + (5 if k % 2 else 0), min(max(f, 1.02), f * ((1.15 if isinstance(c.get("on"), list) else 1.4) if k % 2 else 1.1))   # strih na detail nesmie vec odrezať
         fov = math.radians(cl(float(c.get("fov", 42)), 18, 75))
         tv, th = math.tan(fov / 2), math.tan(fov / 2) * 720 / 1280

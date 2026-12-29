@@ -57,6 +57,7 @@ def flow(monkeypatch, answers, geo, look):
         return copy.deepcopy(answers.pop(0))
     monkeypatch.setattr(ai, "ask", ask)
     monkeypatch.setattr(k3, "geometry", lambda d: dict(geo.pop(0)))
+    monkeypatch.setattr(k3, "blind", lambda f: "")
     monkeypatch.setattr(k3, "stills", lambda d, f: ("a", "b", {}))
     monkeypatch.setattr(k3, "_look", lambda *a: {k: v if isinstance(v, tuple) else (v, True) for k, v in look.pop(0).items()})
     s = {"id": 7, "title": "x", "idea_id": 0}
@@ -189,3 +190,14 @@ def test_taper_as_one_number_and_night():
     assert not errs and f3["shots"][0]["place"] == "midnight"
     s = ready.expand({"shot": "dive", "a": "squid", "place": "midnight", "a_": 0, "b_": 3}, info)
     assert s["place"] == "deep" and s["dark"] and any(x.get("t") == "glow_specks" for x in s["do"])
+
+
+def test_dark_words_and_deep_animals_get_black_water():
+    ws = [{"w": "nearly", "s": .1, "e": .4}, {"w": "black", "s": .5, "e": .9}]
+    f3, _, _ = k3.compile_film({"shots": [{"shot": "hero", "a": "whale", "place": "deep"}, {"shot": "hero", "a": "whale", "place": "deep"}]}, [(0, 2, ws), (2, 4, W[2:])], [[], []], 4)
+    assert [s["place"] for s in f3["shots"]] == ["midnight", "deep"]
+
+
+def test_one_side_shot_left_is_accepted_after_a_repair(monkeypatch):
+    f3, asked = flow(monkeypatch, [FILM, {"shots": {"2": FILM["shots"][1]}}], [{}, {}], [{2: "x"}, {2: "x"}])
+    assert f3 and asked == ["kino3d", "kino3d-fix"]
