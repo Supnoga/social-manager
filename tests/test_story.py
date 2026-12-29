@@ -97,3 +97,14 @@ def test_story_can_be_switched_on_from_the_app():
     from app import main
     main.api_settings({"story": True, "model_story": "claude-sonnet-5-6"})
     assert db.get_setting("story", False) is True and story.model() == "claude-sonnet-5-6"
+
+
+def test_every_fourth_long_video_keeps_the_old_way_for_comparison():
+    pid, _ = long_idea()
+    longs = [db.run("INSERT INTO ideas(project_id,title,format) VALUES(?,'L','long')", (pid,)) for _ in range(8)]
+    kids = [db.run("INSERT INTO ideas(project_id,title,format,parent_id) VALUES(?,'S','short',?)", (pid, x)) for x in longs]
+    db.set_setting("story", {"on": True, "control": 4})
+    assert [story.for_ideas([x]) for x in longs].count(False) == 2
+    assert [story.for_ideas([x]) for x in kids] == [story.for_ideas([x]) for x in longs]   # krátke idú so svojím dlhým
+    db.set_setting("story", {"on": False, "control": 4})
+    assert not story.on() and story.brainrot_model() is None

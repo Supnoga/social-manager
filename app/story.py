@@ -50,17 +50,29 @@ DESCRIPTION = ('"description":"1-2 plain sentences: names, place and year a pers
                '"hashtags":"#a #b #c (3 tags about THIS video\'s subject that people really use, no channel name, no #shorts/#viral)"')
 
 
+def enabled():
+    c = db.get_setting("story", False)
+    return bool(c.get("on")) if isinstance(c, dict) else bool(c)
+
+
 def on(pid=None):
     """Zapnuté a projekt je Xplained kanál (iné projekty majú vlastné pravidlá, preklady a zakázané tvrdenia)."""
     from . import kino
-    if not db.get_setting("story", False) or not kino.enabled():
+    if not enabled() or not kino.enabled():
         return False
     return pid is None or (db.one("SELECT grp FROM projects WHERE id=?", (pid,)) or {}).get("grp") == "Xplained"
 
 
+def control(idea):
+    """Porovnávacia skupina: story = {"on":true,"control":4} nechá každé štvrté dlhé video (aj s jeho krátkymi) písať po starom."""
+    c = db.get_setting("story", False)
+    n = int(c.get("control") or 0) if isinstance(c, dict) else 0
+    return n > 1 and int(idea.get("parent_id") or idea["id"]) % n == 0
+
+
 def for_ideas(ids):
-    rows = [db.one("SELECT project_id FROM ideas WHERE id=?", (i,)) for i in ids or []]
-    return bool(rows) and all(r and on(r["project_id"]) for r in rows)
+    rows = [db.one("SELECT id, project_id, parent_id FROM ideas WHERE id=?", (i,)) for i in ids or []]
+    return bool(rows) and all(r and on(r["project_id"]) for r in rows) and not control(rows[0])
 
 
 def model():
@@ -287,7 +299,7 @@ Write in {languages.english(p['source_lang'])}.""" + (f"\n\nLONG VIDEO SCRIPT:\n
 
 @router.get("/api/story")
 def state():
-    return {"on": on(), "model": model()}
+    return {"on": on(), "model": model(), "cfg": db.get_setting("story", False)}
 
 
 @router.post("/api/story/test/{iid}")
@@ -302,4 +314,4 @@ def test(iid: int):
 
 def brainrot_model():
     """Príbehy Brainrot (In This Town, Nobodunnit): pri zapnutých príbehoch ten istý lepší model, inak bežný."""
-    return model() if db.get_setting("story", False) else None
+    return model() if enabled() else None
