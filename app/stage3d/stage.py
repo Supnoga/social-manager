@@ -360,6 +360,8 @@ def thing_data(name):
             z = np.load(Path(__file__).parent / "models" / f"{sp['model']}.npz")
             V, F, M, solo = z["v"].astype(float), [tuple(map(int, f)) for f in z["f"]], [int(i) for i in z["m"]], []
             mats = [{"c": str(c), "rough": .55} for c in z["p"]]
+            if sp.get("glow"):   # farby, ktoré svietia (lampa čerta morského)
+                mats = [dict(m, glow=7) if m["c"] in sp["glow"] else m for m in mats]
             if sp.get("mid"):
                 V = V - [0, 0, (V[:, 2].min() + V[:, 2].max()) / 2]
         else:
@@ -655,7 +657,7 @@ def set_place(sh):
         for q in (e[0], e[1], e[2]):
             q.color = [x * dark * .5 for x in list(q.color)[:3]] + [1]
         FOG["col"].default_value = [x * dark * .5 for x in list(FOG["col"].default_value)[:3]] + [1]
-        power, sun = power * .8, sun * 1.1
+        power, sun = power * .8, sun * 1.6
     WORLD["power"].default_value = power
     WORLD["dark"] = dark
     s = WORLD["sun"]

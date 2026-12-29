@@ -130,4 +130,5 @@ def things():
         f, n, d, m, k = r.split("|")
         out[n or f] = {"d": d, "model": f, "real": float(m), **{"swim": {"flex": .8, "mid": 1}, "swimv": {"flex": -.7, "mid": 1}, "walk": {"go": "walk"}, "drive": {"go": "drive"},
                                                               "rail": {"go": "drive"}, "ship": {"float": .16}}.get(k, {})}
+    out["anglerfish"]["glow"] = ["#95dfe7"]
     return out

@@ -358,7 +358,7 @@ def compile_film(film, pl, cuts, total):
     if errs:
         return None, errs, new
     own = saved()
-    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat", "draft", "real", "model", "mid", "go") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
+    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat", "draft", "real", "model", "mid", "go", "glow") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
     return {"fps": FPS, "samples": SAMPLES, "total": total, "shots": shots, "things": things}, [], {k: v for k, v in new.items() if k in used}
 
 

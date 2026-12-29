@@ -231,10 +231,12 @@ def expand(sh, info, i=0):
             B.s *= 1.3
         za = level(A, place)
         zb = level(B, place) if place not in ("deep", "space") else B.mid() + 2
-        y = 4 + B.ext(1) / 2
+        y = max(4, (B.ext(2) - 1) / .3 - 6) + B.ext(1) / 2   # vysoká vec stojí ďalej, aby bola v obraze celá
         xb = 3.4 - B.hi[0] * B.s if B.w[0] > 1.3 * B.w[1] and B.max == B.w[0] else 1   # nad hrdinom je hlava, nie chvost
         ga = [lin([.7, -1, za])] if A.flex or A.go or a in PEOPLE else []
         do = [A.item("a", [-.7 if ga else 0, -1, za], mv=life(A, place), go=ga, rot=None if ga else -20), B.item("b", [xb, y, zb], mv=life(B, place) if B.flex or B.go else None, go=[lin([xb + (.8 if B.flex else -.8), y, zb])] if B.flex or place in WATER else None)]
+        if place == "studio":   # v štúdiu je hneď za hrdinom stena
+            out["place"] = "land"
         cam = {"on": "a", "fill": [.8, .62] if slim(A) and A.flex else [.46, .36], "yaw": [6, -4], "pitch": [1, -3], "free": 1}
 
     elif kind == "dive":
@@ -268,7 +270,7 @@ def expand(sh, info, i=0):
         t0 = max(0, (K or .45) - .45)
         up = max(1.3, 1.1 * A.ext(2))
         x = A.ext(0) * .55
-        f = min(1.9, max(1., T - t0 - .3))
+        f = min(3., max(1., T - t0 - .2))   # skok spomalene vyplní celý záber
         low = -A.max * A.s * .4
         do = [A.item("a", [-x, 0, low], rot=[0, -60, 0], mv="swim", go=[lin([0, 0, up], f * .5, t0, rot=[0, 0, 0], ease="out"), lin([x, 0, low], f * .5, t0 + f * .5, rot=[0, 60, 0], ease="fall")]),
               {"fx": "splash", "at": [-x * .8, 0, 0], "t": round(t0 + .08, 3), "size": 1.4}, {"fx": "splash", "at": [x * .8, 0, 0], "t": round(t0 + f * .85, 3), "size": 1.7}, {"fx": "foam", "at": [0, 0, .05], "t": 0, "loop": 1, "size": 1.6}]
