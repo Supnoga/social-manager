@@ -202,8 +202,8 @@ const TESTS = {
     const base = st.slice(), ns = SFX.length; let gate = 0;
     for (let go = 0; go < 6 && gate < 3; go++) { SFX.length = ns; EV = []; const st = base.slice(); gy.forEach((y, i) => { for (const s of [-1, 1]) st.push(seg(540 + s * 390, y - 60, 540 + s * (gap[i] / 2 + go * (6 + i * 5) + 14), y + 60, 14)); }); OB = st;
     BD = [body(540, 430, R, 0, S.shape, S.cols[0], 40)]; const b = BD[0]; b.kind = 'jelly'; b.lab = ''; let wait = 0, sv = 0; gate = 0; S.soft = []; S.need = [];
-    sim(28 * FPS, { g: 2, sub: 12, obs: () => OB, tail: 70, after: f => { while (gate < 3 && low(b) > gy[gate] + 66) { S.need.push(Math.round(sv * 100)); ev(f, 'gate', { k: gate, n: Math.round(sv * 100) }); sfx(f / FPS, gate === 2 ? 'win' : 'pass', { i: gate }); gate++; wait = 0; }
-      const spd = Math.abs(b.v.reduce((q, v) => q + v[1], 0) / b.v.length); if (gate < 3 && f > 25 && ++wait > 14 && spd < 260 && sv < 1.25) { sv += .0065; setSoft(b, sv); if (Math.round(sv * 100) % 6 === 0 && f % 3 === 0) sfx(f / FPS, 'tick', { k: sv }); } S.soft.push(Math.min(100, Math.round(sv * 100))); return gate >= 3; } }); }
+    sim(28 * FPS, { g: 2, sub: 12, obs: () => OB, tail: 70, after: f => { while (gate < 3 && low(b) > gy[gate] + 66) { S.need.push(Math.round(sv * 80)); ev(f, 'gate', { k: gate, n: Math.min(100, Math.round(sv * 80)) }); sfx(f / FPS, gate === 2 ? 'win' : 'pass', { i: gate }); gate++; wait = 0; }
+      const spd = Math.abs(b.v.reduce((q, v) => q + v[1], 0) / b.v.length); if (gate < 3 && f > 25 && ++wait > 14 && spd < 260 && sv < 1.25) { sv += .0065; setSoft(b, sv); if (Math.round(sv * 100) % 6 === 0 && f % 3 === 0) sfx(f / FPS, 'tick', { k: sv }); } S.soft.push(Math.min(100, Math.round(sv * 80))); return gate >= 3; } }); }
     if (gate < 3) throw new Error('nezmestil sa'); S.need = S.need.map(n => Math.min(100, n));
     return { top: ['HOW SOFT TO FIT?', '3 holes, each one smaller'], title: `How Soft Must a ${S.N} Be to Fit?`, q: 'Guess the last number' };
   },
@@ -314,7 +314,7 @@ function badge(s, x, y, col, k = 1, size = 40) { X.save(); X.translate(x, y); X.
 function frame(f) {
   const rn = RND.slice().reverse().find(q => f >= q.a) || RND[0]; ({ S, BD, OB, REC, CAM, EV } = rn); f = Math.min(f - rn.a, rn.T - 1);
   if (!ST.R) ST.init(); if (!G3 || G3.S !== S) G3 = build3(); drawRound(f);
-  if (RND.length > 1 && !S.hole && !S.pist && !S.hs && f >= 100 || RND.length > 1 && RND.indexOf(rn) && f < 45) label(`ROUND ${RND.indexOf(rn) + 1}/${RND.length}`, W / 2, S.pist || S.hs ? 330 : 1790, 50 * (f < 45 ? back(f / 9) : 1), '#fff');
+  const top = S.pist || S.hs || S.hole || S.soft; if (RND.length > 1 && !top && f >= 100 || RND.length > 1 && RND.indexOf(rn) && f < 45) label(`ROUND ${RND.indexOf(rn) + 1}/${RND.length}`, W / 2, top ? 330 : 1790, 50 * (f < 45 ? back(f / 9) : 1), '#fff');
 }
 function drawRound(f) {
   const t = f / FPS, cam = CAM.length ? CAM[Math.min(f, CAM.length - 1)] : 0, RR = REC[f];
@@ -346,7 +346,7 @@ function drawRound(f) {
   if (S.jar && !S.merge) { const n = S.cnt[f], b = clamp(1 - (f % 13) / 8); label(String(n), W / 2, 420, 190 + (EV.length && f > EV[0].f ? 0 : b * 26)); if (EV.length && f >= EV[0].f) badge(`${EV[0].n} FIT!`, W / 2, 1040, '#17B35B', back((f - EV[0].f) / 10), 120); }
   if (S.pist) { const c = Math.min(S.lv.length - 1, Math.floor(f / S.cyc)); label(f < S.cyc * S.lv.length ? `SQUISHED TO ${Math.round(S.lv[c] * 100)}%` : 'POPPED BACK!', W / 2, 1815, 58, f < S.cyc * S.lv.length ? '#fff' : '#5CF29A'); }
   else if (S.hs) { const c = Math.min(2, Math.floor(f / S.cyc)); label('FROM: ' + S.hs[c], W / 2, 1810, 68 * back((f - c * S.cyc) / 9)); }
-  else if (S.fin && S.rank.length && f >= BD[S.rank[0]].done + 8) badge(`${BD[S.rank[0]].lab} ${S.ceil ? 'SURVIVES!' : 'SOFT WINS!'}`, W / 2, 330, '#17B35B', back((f - BD[S.rank[0]].done - 8) / 9), 66);
+  else if (S.fin && S.rank.length && f >= BD[S.rank[0]].done + 8) badge(`${BD[S.rank[0]].lab} ${S.ceil ? 'ESCAPED!' : 'SOFT WINS!'}`, W / 2, 330, '#17B35B', back((f - BD[S.rank[0]].done - 8) / 9), 66);
   else if (f < 100 && !S.soft && !S.hole && !S.ceil && !S.size && (RND[0].S === S || f >= 45)) label(S.q, W / 2, 1810, 54, '#fff', { maxw: 980, alpha: 1 - ease((f - 80) / 20) });
 }
 function y1ok(y, cam) { return y > cam - 220 && y < cam + H + 220; }
