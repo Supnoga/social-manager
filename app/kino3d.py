@@ -469,7 +469,7 @@ def _look(s, pl, first, sheet, ask, seen=None):
 
 
 def film_for(s, pl, words, total, channel=""):
-    """Skontrolovaný film k scenáru: uložený, alebo nový od AI (2 až 5 volaní). None = nepodarilo sa."""
+    """Skontrolovaný film k scenáru: uložený, alebo nový od AI (3 až 6 volaní). None = nepodarilo sa."""
     from . import ai, kino
     key = json.dumps([[a, b] for a, b, _ in pl]) + "3d"
     try:
@@ -495,7 +495,7 @@ def film_for(s, pl, words, total, channel=""):
             return None
     ugly, best, seen, fine = set(), None, ("", ""), set()
     f3 = fill(s["id"], f3)
-    for round_ in range(3):   # náhľady -> oprava -> náhľady -> oprava -> posledná kontrola rozhodne
+    for round_ in range(2):   # náhľady -> jedna oprava -> posledná kontrola rozhodne (druhá oprava 29.12. výsledok zhoršila a stála ďalších 33 tisíc tokenov)
         d = _folder(s["id"], f3)
         why = geometry(d)
         first, sheet, br = stills(d, f3)
@@ -513,7 +513,7 @@ def film_for(s, pl, words, total, channel=""):
         rank = (1 in hard, len(hard), len(why))
         if best is None or rank < best[0]:   # oprava môže záber aj zhoršiť: platí najlepšia verzia
             best = (rank, f3, new, why)
-        if not hard or round_ == 2 or round_ and 1 not in hard and len(hard) == 1:   # drobnosti ďalšiu opravu nestoja
+        if not hard or round_ == 1:   # drobnosti ďalšiu opravu nestoja
             break
         why = {k: w for k, w in why.items() if k in hard}   # opravujú sa len vážne zlé zábery, dobré sa opravou zbytočne kazili
         print(f"kino3d: scenár {s['id']}, meniam zábery", why)
