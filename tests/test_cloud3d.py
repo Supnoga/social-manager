@@ -97,3 +97,14 @@ def test_google_helps_only_when_mac_is_busy(tmp_path, monkeypatch, mac_busy):
         lock.acquire()
     k3.frames(tmp_path, 3)
     assert (asked, done) == (([3], ["1:3"]) if mac_busy else ([], ["0:3"]))
+
+
+def test_python_of_blender_is_enough(tmp_path, monkeypatch):
+    """29.12.2026: na Macu nebol systémový Python 3.13, len ten s Blenderom, a stránka hlásila chybu."""
+    which = c.shutil.which
+    monkeypatch.setattr(c.shutil, "which", lambda e: which(e) if e == sys.executable else None)
+    monkeypatch.setattr(c.db, "get_setting", lambda k, d=None: {"python": sys.executable})
+    monkeypatch.setattr(c.db, "DATA_DIR", tmp_path)
+    assert Path(c._python()).exists()
+    monkeypatch.setattr(c.db, "get_setting", lambda k, d=None: {})
+    assert c._python() is None
