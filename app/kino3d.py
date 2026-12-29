@@ -76,6 +76,7 @@ WHAT MAKES IT GOOD
 - Swimming animals and divers point their nose where they go: rot [0,60,0] = head first down, [0,-60,0] = up. A standing animal (penguin) is only for ice and land.
 - DEPTH: place deep, the hero falls 8-14 units with its nose down and a depth_line 1.4 beside it (x), cam.on = the hero alone: the bands and specks rush past and it gets darker. Two depths compared (a human 200 m, a whale 500 m): one depth_line at x 0, the two heroes at x -1 and 1 sink to z -2 and z -5 (the true ratio), both in cam.on, the first stops, the second goes on. Not with cubes, not in the studio.
 - "As tall / as deep as 2 towers" = one item with n 2 and gap [0,0,its height], everything beside it in the same frame. Never a second copy hanging in the air.
+- A thing named by the voice is in the picture at the moment its word is said, not only before it.
 - A small hero against a huge thing (penguin and tower): the hero stands in the foreground (y -3 or nearer) and fills the picture (cam.on = the hero, fill 0.6), the huge thing is whole behind it (y 6-10, smaller size). Never frame the huge thing with the hero as a dot.
 - Heart, breath, muscle, brain: show it ALONE and huge as the hero of its own shot (heart with mv beat), or beside the animal, never over its body or face.
 - When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
@@ -501,6 +502,8 @@ def _cap_color(acc):
     if not m:
         return "#FFD60A"
     v = [int(m[1][k:k + 2], 16) / 255 for k in (0, 2, 4)]
+    if v[2] >= max(v[:2]):   # modré slovo sa na vode a oblohe stratí
+        return "#FFD60A"
     v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
     return "#" + m[1] if (.2126 * v[0] + .7152 * v[1] + .0722 * v[2] + .05) / .05 >= 4.5 else "#FFD60A"
 
