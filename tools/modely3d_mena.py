@@ -121,6 +121,131 @@ coal_wagon||train wagon full of coal|14|rail
 tank_wagon||red tank wagon|14|rail
 container_wagon||train wagon with a red container|14|rail
 railroad_track||piece of railway track|10|-
+man_casual|man|man in a T-shirt|1.8|walk
+man_farmer|farmer|farmer|1.8|walk
+man_king|king|king in armour|1.85|walk
+man_suit|businessman|man in a black suit|1.8|walk
+man_spacesuit|space_explorer|man in a spacesuit|1.85|walk
+woman_adventurer|explorer|woman explorer with a backpack|1.75|walk
+woman_suit|businesswoman|woman in a suit|1.75|walk
+woman_witch|witch|witch|1.8|walk
+toy_astronaut|astronaut|astronaut, blocky toy|1.8|walk
+toy_alien|alien|green alien, blocky toy|1.6|walk
+planet_earthlike|earth|planet Earth, stylised|12742000|-
+planet_moon|moon|the Moon with craters|3474000|-
+planet_gas_giant|jupiter|striped gas giant (Jupiter)|139820000|-
+planet_ringed|saturn|planet with rings (Saturn)|250000000|-
+planet_ice||ice planet|50000000|-
+planet_lava||black planet with glowing cracks|12000000|-
+geodesic_dome||glass dome|20|-
+radar_dish||radar dish|10|-
+solar_panel||solar panel|2|-
+space_rover||space rover|4|drive
+spaceship_round||round yellow spaceship|10|-
+spaceship_fighter||orange space fighter|15|-
+satellite_dish||big satellite dish|15|-
+meteor||rocky meteor|10|-
+apple||red apple|.08|-
+avocado||avocado|.12|-
+banana||banana|.2|-
+wooden_barrel||wooden barrel with a tap|1|-
+ketchup||ketchup bottle|.2|-
+soup_bowl||bowl of soup|.2|-
+bread_slice||slice of bread|.12|-
+broccoli||broccoli|.2|-
+burger||hamburger|.12|-
+birthday_cake||birthday cake with candles|.3|-
+food_can||red food can|.11|-
+carrot||carrot|.25|-
+milk_carton||milk carton|.24|-
+cheese||slice of cheese|.12|-
+cherries||cherries|.05|-
+chocolate||chocolate bar|.15|-
+coconut||coconut|.15|-
+corn||corn cob|.25|-
+croissant||croissant|.15|-
+donut||pink donut|.1|-
+egg||egg|.06|-
+fried_egg||fried egg|.12|-
+fries||french fries|.15|-
+grapes||purple grapes|.15|-
+honey_jar||jar of honey|.12|-
+hot_dog||hot dog|.18|-
+ice_cream||ice cream cone|.18|-
+lemon||lemon|.09|-
+baguette||baguette|.6|-
+mushroom||brown mushroom|.08|-
+mussel||open mussel|.07|-
+onion||onion|.08|-
+orange||orange|.08|-
+pineapple||pineapple|.35|-
+pizza||pizza|.32|-
+stew_pot||pot of stew|.3|-
+soda_can||soda can|.12|-
+strawberry||strawberry|.04|-
+sushi||salmon sushi|.06|-
+tomato||tomato|.07|-
+roast_turkey||roast turkey|.4|-
+watermelon||watermelon|.3|-
+wine_bottle||wine bottle|.3|-
+frying_pan||frying pan|.45|-
+fork||fork|.2|-
+kitchen_knife||kitchen knife|.3|-
+bathtub||bathtub|1.7|-
+bed_double|bed|double bed|2|-
+books||books|.25|-
+cardboard_box_open|open_box|open cardboard box|.5|-
+chair||wooden chair|1|-
+office_chair||office chair|1.1|-
+desk||desk|1.5|-
+fridge||fridge|1.9|-
+microwave||microwave|.5|-
+stove||stove|.9|-
+table_lamp||table lamp|.5|-
+laptop||laptop|.35|-
+sofa||red sofa|2.1|-
+radio||old radio|.3|-
+table||wooden table|1.6|-
+tv_modern|tv|flat TV|1.2|-
+tv_vintage|old_tv|old TV|.6|-
+toilet||toilet|.75|-
+trash_can||trash can|.7|-
+washing_machine||washing machine|.85|-
+house_family||family house with a green roof|14|-
+apartment_block||apartment block|40|-
+skyscraper_tall||very tall skyscraper|300|-
+office_building||office building|40|-
+factory||factory with tanks|60|-
+power_plant||power plant with chimneys|80|-
+factory_chimney||factory chimney|100|-
+water_tower||water tower|40|-
+wind_turbine||wind turbine|120|-
+storage_tank||huge storage tank|40|-
+cactus||cactus|3|-
+log_stack||stack of logs|2|-
+mushrooms_red||red mushrooms|.1|-
+tree_oak|tree|round tree|12|-
+palm_tree||palm tree|10|-
+pine_tree||pine tree|20|-
+stone_column||stone column|8|-
+obelisk||obelisk|20|-
+canoe||canoe|5|-
+tent_red|tent|red tent|2.5|-
+oil_barrel||red oil barrel|.9|-
+glass_bottle||green bottle with a cork|.3|-
+bucket||metal bucket|.35|-
+campfire||campfire logs|.6|-
+axe||axe|.7|-
+hammer||hammer|.3|-
+pickaxe||pickaxe|.9|-
+shovel||shovel|1.2|-
+anvil||anvil on a stand|.8|-
+glasses||glasses|.15|-
+defibrillator||defibrillator with a heart|.3|-
+suitcase||blue suitcase|.6|-
+wheelchair||wheelchair|1|-
+sword||sword|1|-
+shield||round shield|.8|-
 """
 
 
@@ -131,4 +256,6 @@ def things():
         out[n or f] = {"d": d, "model": f, "real": float(m), **{"swim": {"flex": .8, "mid": 1}, "swimv": {"flex": -.7, "mid": 1}, "walk": {"go": "walk"}, "drive": {"go": "drive"},
                                                               "rail": {"go": "drive"}, "ship": {"float": .16}}.get(k, {})}
     out["anglerfish"]["glow"] = ["#95dfe7"]
+    for n in ("planet_lava",):
+        out[n]["glow"] = ["#d13e2e"]
     return out

@@ -62,7 +62,7 @@ WHAT MAKES IT GOOD
 - Neighbouring shots differ in kind, and in place or thing. No kind more than twice in a video, hero at most twice. 2-4 places, bright ones for most shots.
 - Things live where they belong: fish and divers in water, cars and houses on land, ships on water, a standing penguin on ice. Comparisons and amounts look best in the studio or deep.
 - Numbers are only spoken. No text, icons or charts in the picture; show a number with stack, amounts or compare.
-- People only from THINGS (person, woman, old_man, sailor, scientist, worker, baby), never in detail.
+- People only from THINGS, never in detail and never as the hero of more than two shots.
 
 NEW THINGS: only when the hero of the video is missing in THINGS (at most 2; look twice, a similar thing from the list is better than a new one). "things":{"lower_name":{"d":"what it is","parts":[PART,...],"real":its longest side in metres,"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x (x = length, y = width, z = up):
 box size,[taper],[bevel] | ball size | cyl r,[r2 top],h | lathe prof [[r,z],..] | ring R,r | tube pts,r,[r2] | loft secs [[x,half_width,half_height,z_centre],..],[sq 2-9 = squarer] (bodies, hulls, fuselages) | plate pts [[x,z],..],thick (flat outline: fins, sails, wings) | lump size,seed,rough (rocks, ice)

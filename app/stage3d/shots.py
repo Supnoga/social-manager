@@ -7,7 +7,7 @@ info(meno) vráti {"lo": [x,y,z], "hi": [x,y,z], "flex": číslo, "real": metre,
 import math
 
 UNDER, WATER, DRY = ("deep", "abyss", "seabed", "reef"), ("surface", "sunset", "storm"), ("land", "beach", "ice", "studio")
-TWIN = {"penguin": "penguin_swim", "person": "freediver", "woman": "freediver", "sailor": "diver"}   # čo sa pod vodou vymení za plávajúcu podobu
+TWIN = {"penguin": "penguin_swim", "person": "freediver", "woman": "freediver", "sailor": "diver", "man": "freediver", "explorer": "diver"}   # čo sa pod vodou vymení za plávajúcu podobu
 PEOPLE = ("person", "woman", "old_man", "sailor", "scientist", "worker", "baby")
 # druh: (povinné veci, dovolené miesta - prvé je náhradné, opis pre AI)
 KINDS = {

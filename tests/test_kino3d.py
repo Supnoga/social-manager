@@ -179,4 +179,4 @@ def test_true_size_compare_and_eye():
 
 def test_guide_is_short():
     g = k3.guide()
-    assert len(g) < 22000 and all(f"- {k} (" in g for k in ready.KINDS)
+    assert len(g) < 24000 and all(f"- {k} (" in g for k in ready.KINDS)

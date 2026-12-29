@@ -1,0 +1,1962 @@
+[
+{
+"nazov": "dolphin",
+"balik": "animatedfish",
+"adresa": "https://quaternius.com/packs/animatedfish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fish_salmon",
+"balik": "animatedfish",
+"adresa": "https://quaternius.com/packs/animatedfish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fish_blue_tang",
+"balik": "animatedfish",
+"adresa": "https://quaternius.com/packs/animatedfish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fish_clown",
+"balik": "animatedfish",
+"adresa": "https://quaternius.com/packs/animatedfish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "manta_ray",
+"balik": "animatedfish",
+"adresa": "https://quaternius.com/packs/animatedfish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "shark",
+"balik": "animatedfish",
+"adresa": "https://quaternius.com/packs/animatedfish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_anglerfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_betta",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_blobfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_butterflyfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_goblin_shark",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_goldfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_koi",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_lionfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_moorish_idol",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_parrotfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_piranha",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_pufferfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_sunfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_swordfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_tuna",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_flatfish",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fishing_rod",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fishing_lure",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "dock",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "worm",
+"balik": "cutefish",
+"adresa": "https://quaternius.com/packs/cutefish.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "alpaca",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bull",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cow_brown",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "deer",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "donkey",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fox",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "horse",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "horse_white",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "dog_husky",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "dog_shiba",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "stag",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "wolf",
+"balik": "ultimateanimatedanimals",
+"adresa": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cow",
+"balik": "farmanimal",
+"adresa": "https://quaternius.com/packs/farmanimal.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "llama",
+"balik": "farmanimal",
+"adresa": "https://quaternius.com/packs/farmanimal.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "pig",
+"balik": "farmanimal",
+"adresa": "https://quaternius.com/packs/farmanimal.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "dog_pug",
+"balik": "farmanimal",
+"adresa": "https://quaternius.com/packs/farmanimal.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "sheep",
+"balik": "farmanimal",
+"adresa": "https://quaternius.com/packs/farmanimal.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "zebra",
+"balik": "farmanimal",
+"adresa": "https://quaternius.com/packs/farmanimal.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "apatosaurus",
+"balik": "animateddinosaurs",
+"adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "parasaurolophus",
+"balik": "animateddinosaurs",
+"adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "stegosaurus",
+"balik": "animateddinosaurs",
+"adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "trex",
+"balik": "animateddinosaurs",
+"adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "triceratops",
+"balik": "animateddinosaurs",
+"adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "velociraptor",
+"balik": "animateddinosaurs",
+"adresa": "https://quaternius.com/packs/animateddinosaurs.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "police_car",
+"balik": "cars",
+"adresa": "https://quaternius.com/packs/cars.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "car_sedan",
+"balik": "cars",
+"adresa": "https://quaternius.com/packs/cars.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "car_suv",
+"balik": "cars",
+"adresa": "https://quaternius.com/packs/cars.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "car_sport",
+"balik": "cars",
+"adresa": "https://quaternius.com/packs/cars.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "taxi",
+"balik": "cars",
+"adresa": "https://quaternius.com/packs/cars.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "wooden_boat",
+"balik": "ships",
+"adresa": "https://quaternius.com/packs/ships.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "small_sailboat",
+"balik": "ships",
+"adresa": "https://quaternius.com/packs/ships.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cruise_ship",
+"balik": "ships",
+"adresa": "https://quaternius.com/packs/ships.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "lifeboat",
+"balik": "ships",
+"adresa": "https://quaternius.com/packs/ships.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "sailing_ship",
+"balik": "ships",
+"adresa": "https://quaternius.com/packs/ships.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "viking_ship",
+"balik": "ships",
+"adresa": "https://quaternius.com/packs/ships.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bus",
+"balik": "publictransport",
+"adresa": "https://quaternius.com/packs/publictransport.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "school_bus",
+"balik": "publictransport",
+"adresa": "https://quaternius.com/packs/publictransport.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bicycle",
+"balik": "publictransport",
+"adresa": "https://quaternius.com/packs/publictransport.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "traffic_light",
+"balik": "publictransport",
+"adresa": "https://quaternius.com/packs/publictransport.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "stop_sign",
+"balik": "publictransport",
+"adresa": "https://quaternius.com/packs/publictransport.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_beaver",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_bee",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_beetle",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_bunny",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_cat",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_caterpillar",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_chick",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_eagle",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_elephant",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_giraffe",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_goat",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_hamster",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_hog",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_koala",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_lion",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_duck",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_monkey",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_mouse",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_panda",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_parrot",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_polar_bear",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_raccoon",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_skunk",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_squirrel",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_tiger",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_axolotl",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_dragon",
+"balik": "cube-pets",
+"adresa": "https://kenney.nl/assets/cube-pets",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "ambulance",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fire_truck",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "garbage_truck",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "delivery_truck",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "race_car",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tractor",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bulldozer",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "pickup_truck",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "van",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "traffic_cone",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cardboard_box",
+"balik": "car-kit",
+"adresa": "https://kenney.nl/assets/car-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "airboat",
+"balik": "watercraft-kit",
+"adresa": "https://kenney.nl/assets/watercraft-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "houseboat",
+"balik": "watercraft-kit",
+"adresa": "https://kenney.nl/assets/watercraft-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "speedboat",
+"balik": "watercraft-kit",
+"adresa": "https://kenney.nl/assets/watercraft-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tugboat",
+"balik": "watercraft-kit",
+"adresa": "https://kenney.nl/assets/watercraft-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cargo_ship",
+"balik": "watercraft-kit",
+"adresa": "https://kenney.nl/assets/watercraft-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "ocean_liner",
+"balik": "watercraft-kit",
+"adresa": "https://kenney.nl/assets/watercraft-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "steam_locomotive",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "passenger_carriage",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "diesel_locomotive",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bullet_train",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "subway_train",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tram",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "coal_wagon",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tank_wagon",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "container_wagon",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "railroad_track",
+"balik": "train-kit",
+"adresa": "https://kenney.nl/assets/train-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "man_casual",
+"balik": "ultimatemodularcharacters",
+"adresa": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "man_farmer",
+"balik": "ultimatemodularcharacters",
+"adresa": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "man_king",
+"balik": "ultimatemodularcharacters",
+"adresa": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "man_spacesuit",
+"balik": "ultimatemodularcharacters",
+"adresa": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "man_suit",
+"balik": "ultimatemodularcharacters",
+"adresa": "https://quaternius.com/packs/ultimatemodularcharacters.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "woman_adventurer",
+"balik": "ultimatemodularwomen",
+"adresa": "https://quaternius.com/packs/ultimatemodularwomen.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "woman_suit",
+"balik": "ultimatemodularwomen",
+"adresa": "https://quaternius.com/packs/ultimatemodularwomen.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "woman_witch",
+"balik": "ultimatemodularwomen",
+"adresa": "https://quaternius.com/packs/ultimatemodularwomen.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "planet_earthlike",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "planet_moon",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "planet_gas_giant",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "planet_ringed",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "planet_ice",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "planet_lava",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "geodesic_dome",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "radar_dish",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "solar_panel",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "space_rover",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "spaceship_round",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "spaceship_fighter",
+"balik": "ultimatespacekit",
+"adresa": "https://quaternius.com/packs/ultimatespacekit.html",
+"autor": "Quaternius",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_astronaut",
+"balik": "space-kit",
+"adresa": "https://kenney.nl/assets/space-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toy_alien",
+"balik": "space-kit",
+"adresa": "https://kenney.nl/assets/space-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "meteor",
+"balik": "space-kit",
+"adresa": "https://kenney.nl/assets/space-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "satellite_dish",
+"balik": "space-kit",
+"adresa": "https://kenney.nl/assets/space-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "apple",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "avocado",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "banana",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "wooden_barrel",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "ketchup",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "soup_bowl",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bread_slice",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "broccoli",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "burger",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "birthday_cake",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "food_can",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "carrot",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "milk_carton",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cheese",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cherries",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "chocolate",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "coconut",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "corn",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "croissant",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "donut",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "egg",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fried_egg",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fries",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "grapes",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "honey_jar",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "hot_dog",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "ice_cream",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "lemon",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "baguette",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "mushroom",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "mussel",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "onion",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "orange",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "pineapple",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "pizza",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "stew_pot",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "soda_can",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "strawberry",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "sushi",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tomato",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "roast_turkey",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "watermelon",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "wine_bottle",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "frying_pan",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fork",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "kitchen_knife",
+"balik": "food-kit",
+"adresa": "https://kenney.nl/assets/food-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bathtub",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bed_double",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "books",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cardboard_box_open",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "chair",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "office_chair",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "desk",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "fridge",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "microwave",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "stove",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "table_lamp",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "laptop",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "sofa",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "radio",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "table",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tv_modern",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tv_vintage",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "toilet",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "trash_can",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "washing_machine",
+"balik": "furniture-kit",
+"adresa": "https://kenney.nl/assets/furniture-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "house_family",
+"balik": "city-kit-suburban",
+"adresa": "https://kenney.nl/assets/city-kit-suburban",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "apartment_block",
+"balik": "city-kit-commercial",
+"adresa": "https://kenney.nl/assets/city-kit-commercial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "skyscraper_tall",
+"balik": "city-kit-commercial",
+"adresa": "https://kenney.nl/assets/city-kit-commercial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "office_building",
+"balik": "city-kit-commercial",
+"adresa": "https://kenney.nl/assets/city-kit-commercial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "factory",
+"balik": "city-kit-industrial",
+"adresa": "https://kenney.nl/assets/city-kit-industrial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "power_plant",
+"balik": "city-kit-industrial",
+"adresa": "https://kenney.nl/assets/city-kit-industrial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "factory_chimney",
+"balik": "city-kit-industrial",
+"adresa": "https://kenney.nl/assets/city-kit-industrial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "water_tower",
+"balik": "city-kit-industrial",
+"adresa": "https://kenney.nl/assets/city-kit-industrial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "wind_turbine",
+"balik": "city-kit-industrial",
+"adresa": "https://kenney.nl/assets/city-kit-industrial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "storage_tank",
+"balik": "city-kit-industrial",
+"adresa": "https://kenney.nl/assets/city-kit-industrial",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "cactus",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "log_stack",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "mushrooms_red",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tree_oak",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "palm_tree",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "pine_tree",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "stone_column",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "obelisk",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "canoe",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "tent_red",
+"balik": "nature-kit",
+"adresa": "https://kenney.nl/assets/nature-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "oil_barrel",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "glass_bottle",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "bucket",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "campfire",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "axe",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "hammer",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "pickaxe",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "shovel",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "anvil",
+"balik": "survival-kit",
+"adresa": "https://kenney.nl/assets/survival-kit",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "glasses",
+"balik": "mini-characters",
+"adresa": "https://kenney.nl/assets/mini-characters",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "defibrillator",
+"balik": "mini-characters",
+"adresa": "https://kenney.nl/assets/mini-characters",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "suitcase",
+"balik": "mini-characters",
+"adresa": "https://kenney.nl/assets/mini-characters",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "wheelchair",
+"balik": "mini-characters",
+"adresa": "https://kenney.nl/assets/mini-characters",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "sword",
+"balik": "mini-characters",
+"adresa": "https://kenney.nl/assets/mini-characters",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+},
+{
+"nazov": "shield",
+"balik": "mini-characters",
+"adresa": "https://kenney.nl/assets/mini-characters",
+"autor": "Kenney",
+"licencia": "CC0 1.0",
+"licencia_adresa": "https://creativecommons.org/publicdomain/zero/1.0/"
+}
+]
