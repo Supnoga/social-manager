@@ -33,7 +33,7 @@ TEST = {"running": False, "step": "", "error": "", "file": "", "script": 0}
 PLACES = {"surface": "sunny sea, waterline z=0", "sunset": "orange evening sea, z=0", "storm": "grey sea with high waves, z=0", "seabed": "sandy sea floor at z=0 with light rays",
           "reef": "bright shallow reef, floor z=0", "deep": "open blue water, no floor", "abyss": "dark deep sea floor z=0 (dim: at most one shot)", "ice": "snow and ice field, z=0",
           "beach": "sand z=0, the sea starts at y=6 behind", "land": "green meadow, z=0", "studio": "plain bright colour backdrop, floor z=0; give col", "space": "black space with stars"}
-MVS = ("bob", "swim", "sway", "spin", "roll", "shake", "drift", "none")
+MVS = ("bob", "swim", "sway", "spin", "roll", "shake", "drift", "beat", "none")
 FX = ("dust", "splash", "bubbles", "smoke", "steam", "sparks", "debris", "ice_chips", "foam", "ink")
 EASES = ("smooth", "linear", "fall", "out", "snap")
 SHAPES = ("box", "ball", "cyl", "lathe", "ring", "tube", "loft", "plate", "lump")
@@ -55,7 +55,7 @@ TIME: seconds inside the shot, or "@word" = the moment the voice says that word 
 
 ITEMS
 {"t":"THING","id":"a","at":[x,y,z],"rot":degrees or [rx,ry,rz],"size":1,"mv":"...","go":[{"at":TIME,"to":[x,y,z],"rot":..,"size":..,"d":seconds,"ease":"smooth|linear|fall|out|snap"}],"in":TIME,"out":TIME,"bury":0.5,"n":count,"gap":[x,y,z],"swarm":radius}
-  go = moves one after another (fall = drops with gravity, snap = sudden). in/out = appears / disappears. bury = share of its height that is sunk in the sand or snow (half buried = 0.5). n + gap = a row (gap [0,0,1] = a tower), n + swarm = a school or loose cloud (spilling cargo: a swarm with go ease fall from above the ship down to z=0, beside the ship, never through it). Something that floats is at z=0 from its first frame unless it is falling in. mv = endless motion: """ + " ".join(MVS) + """ (ships on water: bob; animals: swim; things that sink or float: sway).
+  go = moves one after another (fall = drops with gravity, snap = sudden). in/out = appears / disappears. bury = share of its height that is sunk in the sand or snow (half buried = 0.5). n + gap = a row (gap [0,0,1] = a tower), n + swarm = a school or loose cloud (spilling cargo: a swarm with go ease fall from above the ship down to z=0, beside the ship, never through it). Something that floats is at z=0 from its first frame unless it is falling in. mv = endless motion: """ + " ".join(MVS) + """ (ships on water: bob; animals: swim; things that sink or float: sway; a heart: beat, with "rate":[beats per second at the start, at the end], it can slow down).
 {"rope":[[x,y,z],["id",dx,dy,dz],...],"r":0.06,"mat":"black|chain|steel|orange","go":[{"at":TIME,"pts":[...],"d":..}]}  cable, rope or chain through points ("pulse":1 = light pulses run along it); ["id",dx,dy,dz] = a point fixed on a thing (it follows the thing).
 {"fx":"NAME","at":[x,y,z] or "id","t":TIME,"size":1,"d":seconds,"loop":1}  """ + " ".join(FX) + """; "at":"id" = trail behind a moving thing.
 cam: {"on":"id" or ["id1","id2"],"fill":0.9,"yaw":[from,to],"pitch":[from,to],"part":[dx,dy,dz],"shake":TIME}
@@ -72,7 +72,11 @@ WHAT MAKES IT GOOD
 - Something moves at 0.0 s and something new happens on the key word (hits, breaks, appears, lights up). The hero has go or mv in every shot.
 - SHOT 1 is the hook: the thing the first sentence names, huge, already in the middle of its extreme moment at 0.0 (nothing fades in or arrives later). The last shot shows the same thing again; when it is longer than 3.5 s something new happens in its second half.
 - Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (part). 2-4 places, bright ones for most shots.
-- Do not let things pass through each other: keep their sizes in mind and leave a gap. Two things that are compared stand side by side, close together, and fill the frame. A named time or place looks like it (1886 = old_sailing_ship, not a yacht). Water effects only on water. Nothing stands between the camera (negative y) and the hero.
+- Do not let things pass through each other (measured): keep their sizes in mind and leave a gap, a rope stands beside the hero, not behind it. Two things that are compared stand side by side, close together, and fill the frame. A named time or place looks like it (1886 = old_sailing_ship, not a yacht). Water effects only on water. Nothing stands between the camera (negative y) and the hero.
+- Swimming animals and divers point their nose where they go: rot [0,60,0] = head first down, [0,-60,0] = up. A standing animal (penguin) is only for ice and land.
+- DEPTH: place deep, the hero falls 8-14 units with its nose down and a depth_line 1.4 beside it (x), cam.on = the hero alone: the bands and specks rush past and it gets darker. Two depths compared (a human 200 m, a whale 500 m): one depth_line at x 0, the two heroes at x -1 and 1 sink to z -2 and z -5 (the true ratio), both in cam.on, the first stops, the second goes on. Not with cubes, not in the studio.
+- "As tall / as deep as 2 towers" = one item with n 2 and gap [0,0,its height], everything beside it in the same frame. Never a second copy hanging in the air.
+- Heart, breath, muscle, brain: show it ALONE and huge as the hero of its own shot (heart with mv beat), or beside the animal, never over its body or face.
 - When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
 - People ONLY as the toy figures from THINGS (person, woman, old_man, sailor, scientist, worker, baby), never a new thing, small in the scene, never the hero in close-up. Next to a person every thing has its real size (a person is 1.75 m = 2 units; a bottle that is "really 0.3 m" and 1.3 units long gets size 0.28); held in the hand = 0.45 in front of the person at z 0.9, it never rises above the chest. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins). Two amounts or times (132 years against a human life) = two towers of cubes side by side, blue_cube and orange_cube with n and gap [0,0,1], one clearly taller, growing with go or in, both in cam.on, the thing itself on top.
 """
@@ -289,6 +293,8 @@ def compile_film(film, pl, cuts, total):
                     say("at must be [x,y,z]")
                 if it.get("rot") is not None and not (_num(it["rot"]) or _num(it["rot"], 3)):
                     say("rot must be a number or 3 numbers")
+                if it.get("rate") is not None and not (_num(it["rate"]) or _num(it["rate"], 2)):
+                    it.pop("rate")
                 for k in ("size", "n", "swarm", "bury"):
                     if it.get(k) is not None and not _num(it[k]):
                         say(f"{k} must be a number")
@@ -380,6 +386,7 @@ The words the voice says during each shot:
 {WORDS}
 
 {SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; a thing has an absurd size beside a person (a bottle as big as a man) or sits on a head; a person has no face or a strange skin colour; something hangs above the water it should float on; the thing the words name (a note, a tool) cannot be made out; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
+The pictures cannot hold text, numbers, gauges, icons or counters: never ask for them, a number is only spoken. In the fix name things, their place, size and motion. A fast dive or flight is shown by the background rushing past, so the hero itself may stay in the middle in a and b.
 Simple shapes and toy-like materials are the style, that is fine. Only real problems a viewer would notice.
 serious = true when a viewer would not understand the shot or would laugh at it (hero missing, empty picture, wrong thing, broken object); false for something that could just be nicer.
 Reply JSON: {"bad":[{"shot":n,"serious":true,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""

@@ -735,6 +735,12 @@ class Actor:
             c = Vector([float(x) for x in (self.lo + self.hi) / 2]) * z   # valí sa okolo svojho stredu, nie cez zem
             a, b = (Euler([math.radians(x) for x in q]).to_matrix() @ c for q in (r - [140 * t, 0, 0], r))
             p = p + np.array(a - b)
+        elif mv == "beat":   # tlkot srdca; rate = [údery za sekundu na začiatku, na konci], fáza je spojitá aj pri spomaľovaní
+            q = self.it.get("rate") or 1.1
+            a, b = (float(q[0]), float(q[-1])) if isinstance(q, (list, tuple)) else (float(q), float(q))
+            T = max(.5, float(self.it.get("_d", 3)))
+            u = (a * t + (b - a) * t * t / (2 * T)) % 1
+            z = z * (1 + .2 * math.exp(-((u - .12) / .06) ** 2) + .11 * math.exp(-((u - .34) / .07) ** 2))
         elif mv == "shake":
             p = p + np.array([math.sin(t * 61), math.sin(t * 73 + 1), math.sin(t * 67 + 2)]) * .012 * h
         elif mv == "drift":
@@ -920,7 +926,7 @@ class Fx:
 class Shot:
     def __init__(self, sh, k):
         self.sh, self.place, self.a, self.b = sh, sh["place"], sh["a"], sh["b"]
-        self.actors, self.ropes, self.fx = {}, {}, []
+        self.actors, self.ropes, self.fx, self.wide = {}, {}, [], None
         for i, it in enumerate(sh["do"]):
             if "rope" in it:
                 r = Rope(it, i); self.ropes[r.id] = r
@@ -932,7 +938,7 @@ class Shot:
                     it = dict(it, fx="dust", size=.4 * float(it.get("size", 1)))
                 self.fx.append(Fx(it, i))
             else:
-                a = Actor(it, i)
+                a = Actor(dict(it, _d=self.b - self.a), i)
                 while a.id in self.actors:
                     a.id += "_"
                 self.actors[a.id] = a
@@ -953,6 +959,40 @@ class Shot:
     def close(self):
         for o in list(self.objs()):
             bpy.data.objects.remove(o)
+
+    def pierced(self, t):
+        """Dvojice vecí, ktoré idú cez seba (dotyk nevadí: prvá vec sa pri skúške o štvrtinu zmenší)."""
+        T, out = {}, []
+        for i, a in self.actors.items():
+            if a.seen(t) and not a.it.get("swarm") and len(a.obs) <= 6:
+                p, r, z = a.at(t, self.place)
+                M = Matrix.LocRotScale(Vector(p), Euler([math.radians(x) for x in r]), Vector((z,) * 3))
+                V, F = [], []
+                for o, _, _ in a.obs:
+                    V0 = (np.c_[a.d["V"], np.ones(len(a.d["V"]))] @ np.array(M @ Matrix.Translation(o.location)).T)[:, :3]
+                    F += [tuple(j + sum(map(len, V)) for j in q.vertices) for q in a.d["me"].polygons]
+                    V.append(V0)
+                V = np.vstack(V)
+                T[i] = V, F, BVHTree.FromPolygons(V.tolist(), F), V.min(0), V.max(0)
+        K = list(T)
+        for i in K:
+            V, F, _, lo, hi = T[i]
+            c = (lo + hi) / 2
+            small = None
+            for j in K:
+                if j == i or (np.ptp(T[j][0], axis=0).max(), j) < (np.ptp(V, axis=0).max(), i) or (T[j][3] > hi).any() or (T[j][4] < lo).any():
+                    continue
+                small = small or BVHTree.FromPolygons((c + (V - c) * .75).tolist(), F)
+                if small.overlap(T[j][2]):
+                    out.append((i, j))
+            for n, q in self.ropes.items():
+                if any(isinstance(x[0], str) for x in q.it["rope"]):   # lano priviazané k veci
+                    continue
+                small = small or BVHTree.FromPolygons((c + (V - c) * .75).tolist(), F)
+                C = curve(q.points(t, self), 60)
+                if any(small.ray_cast(Vector(a), Vector(b - a).normalized(), float(np.linalg.norm(b - a)))[0] for a, b in zip(C, C[1:])):
+                    out.append((n, i))
+        return out
 
     def target(self, t):
         on = self.sh["cam"].get("on")
@@ -1043,10 +1083,15 @@ class Shot:
             me, v, X, Y = ANIM["sea"]
             v[:, 2] = wave(X, Y, gt - (self.a if False else 0), 2.6 if self.place == "storm" else 1.).ravel()
             me.vertices.foreach_set("co", v.ravel()); me.update()
+        if self.wide is None:
+            self.wide = cl(dist * .9, 2, 14)
+        if self.place == "deep":   # hlbšie = tmavšie
+            WORLD["power"].default_value = SKY["deep"][3] * cl(1 + min(0., cen.z) / 22, .45, 1)
         for o in SETS.get("motes", []):
             q = o["p"]
-            w = cl(dist * .9, 2, 14)
-            o.location = cen + Vector((q[0] * w + .1 * math.sin(gt * .6 + q[1] * 9), q[1] * w, q[2] * w + .08 * math.sin(gt * .8 + q[0] * 9)))
+            w = self.wide
+            f = Vector([(q[i] * w - cen[i] + w) % (2 * w) - w for i in range(3)])   # častice stoja vo vode a okolo hrdinu ubiehajú, inak klesanie nevidno
+            o.location = cen + f + Vector((.1 * math.sin(gt * .6 + q[1] * 9), 0, .08 * math.sin(gt * .8 + q[0] * 9)))
             o.scale = (cl(w / 5, .6, 2.4),) * 3
         for i, o in enumerate(SETS.get("shafts", [])):
             o.location.x = o["x"] + cen.x + .4 * math.sin(gt * .5 + i)
@@ -1096,7 +1141,7 @@ class Film:
             d, why, prev, moved = s["b"] - s["a"], set(), None, 0
             small = off = hid = 0
             cut = tiny = 0
-            shown = {}
+            shown, through = {}, {}
             for u in (.03, .35, .65, .95):
                 sc = self.set(s["a"] + d * u)
                 cam = WORLD["cam"]
@@ -1112,11 +1157,13 @@ class Film:
                     small += 1
                 near = s["cam"].get("part") is None
                 for i, a in sc.actors.items():   # aká časť veci je v obraze
-                    if a.seen(d * u) and "n" not in a.it:
+                    if a.seen(d * u) and "n" not in a.it and not THINGS[a.it["t"]].get("line"):
                         Q = [world_to_camera_view(S, cam, v) for v in a.box(d * u, sc.place)]
                         w0, w1, h0, h1 = min(q.x for q in Q), max(q.x for q in Q), min(q.y for q in Q), max(q.y for q in Q)
                         ar = max(1e-6, (w1 - w0) * (h1 - h0))
                         shown[i] = max(shown.get(i, 0), 0 if any(q.z <= 0 for q in Q) else max(0, min(1, w1) - max(0, w0)) * max(0, min(1, h1) - max(0, h0)) / min(ar, .8))
+                for a, b in sc.pierced(d * u):
+                    through[a, b] = through.get((a, b), 0) + 1
                 area = max(1e-6, (x1 - x0) * (y1 - y0))
                 cut += bool(near and vis >= .02 and vis / area < (.72 if max(np.atleast_1d(s["cam"].get("fill") or 1)) < 1.25 else .55))
                 on = s["cam"].get("on")
@@ -1154,6 +1201,9 @@ class Film:
             lost = [sc.actors[i].it["t"] for i, v in shown.items() if v < .5] if s["cam"].get("part") is None else []
             if lost:
                 why.add(f"{', '.join(lost)}: never properly in the picture (cut off or outside): move it close to the hero, make it smaller, put it in cam.on, or leave it out")
+            for (a, b), q in through.items():
+                if q >= 2 and s["cam"].get("shake") is None:   # pri zrážke sa veci prenikať smú
+                    why.add(f"'{a}' goes through '{b}': move them at least their own width apart")
             if cut >= 2:
                 why.add("the edge of the picture cuts the hero off: fill 0.8-1.0, a smaller go, or a different yaw")
             if tiny >= 2 and small < 3:
