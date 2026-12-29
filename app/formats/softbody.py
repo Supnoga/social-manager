@@ -30,7 +30,7 @@ def make(idea, out, ctx=None):
     data = {"seed": zlib.crc32(f"{n}|{title}".encode()), "test": TESTS[n % 8], "shape": SHAPES[(n * 5 + n // 8) % 12],
             "world": (n * 3 + n // 8) % 8, "cols": n % 5}
     try:
-        info = _canvas.render("softbody", data, out)
+        info = _canvas.render("softbody", data, out, stage=True)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
     return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],

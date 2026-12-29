@@ -219,68 +219,78 @@ function setup(D) {
     description: `${i.title} ${i.q}. Soft body physics simulation.`, tags: ['soft body', 'simulation', 'physics', 'satisfying'] };
 }
 
-// ---------- kreslenie ----------
-function background(f, cy) {
-  const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, S.w.bg[0]); g.addColorStop(1, S.w.bg[1]); X.fillStyle = g; X.fillRect(0, 0, W, H);
-  const d = S.w.dark, c = d ? '255,255,255' : '255,255,255', py = cy * .35;
-  if (S.w.pat === 'grid') { X.strokeStyle = d ? 'rgba(140,110,255,.16)' : 'rgba(40,70,120,.09)'; X.lineWidth = 3; X.beginPath(); for (let x = 0; x <= W; x += 108) { X.moveTo(x, 0); X.lineTo(x, H); } for (let y = -(py % 108); y <= H; y += 108) { X.moveTo(0, y); X.lineTo(W, y); } X.stroke(); }
-  else if (S.w.pat === 'sun') { X.fillStyle = 'rgba(255,255,255,.35)'; circle(830, 520 - py * .3, 210); X.fill(); X.fillStyle = 'rgba(200,90,30,.22)'; X.beginPath(); X.moveTo(0, 1500); X.quadraticCurveTo(300, 1330, 620, 1480); X.quadraticCurveTo(880, 1590, W, 1420); X.lineTo(W, H); X.lineTo(0, H); X.fill(); }
-  else for (const [x, y, s, a] of S.deco) { const yy = ((y - py + (S.w.pat === 'bubbles' ? -f * (.6 + a) : 0)) % H + H) % H; X.fillStyle = `rgba(${c},${(S.w.pat === 'stars' ? .25 + .6 * a : .1 + .18 * a) * (d ? .8 : 1)})`; circle(x, yy, S.w.pat === 'stars' ? 1.5 + s / 9 : s * 1.5); X.fill(); }
+// ---------- kreslenie: 3D štúdio (js/_stage3d.js) ----------
+const LOOK = {
+  candy: { w: ['#ffc4dd', '#e8709f'], ob: ['candy', '#fff3f7'], hi: ['gold'], sun: '#fff0e6' },
+  ocean: { w: ['#a9dcf0', '#3f8fb5'], ob: ['marble', '#ffffff'], hi: ['chrome', '#dfe9f2'], sun: '#fff6e6' },
+  neon: { w: ['#9a7bff', '#3d1f9e'], ob: ['candy', '#f3efff'], hi: ['candy', '#ffcf3a'], sun: '#e3d8ff' },
+  desert: { w: ['#f6d29a', '#c97f45'], ob: ['wood', '#c98a55'], hi: ['gold'], sun: '#ffe2b0' },
+  lab: { w: ['#d9f0ff', '#58a6e6'], ob: ['candy', '#34405e'], hi: ['candy', '#ffb020'], sun: '#fff8ee' },
+  forest: { w: ['#c9dfb4', '#6b9a63'], ob: ['wood', '#a9713f'], hi: ['candy', '#f4efe2'], sun: '#fff3d2' },
+  space: { w: ['#3c4a78', '#0d1226'], ob: ['chrome', '#c4cbdc'], hi: ['gold'], sun: '#dfe8ff' },
+  lava: { w: ['#ff9a5a', '#a3261c'], ob: ['candy', '#3a2430'], hi: ['candy', '#ff7a2a'], sun: '#ffd0a0' },
+};
+let G3 = null;
+function face3(b) {   // oči a ústa sedia na povrchu telesa
+  const g = new T3.Group(), wh = ST.mat('candy', '#ffffff'), bl = ST.mat('candy', '#0c0d12'), R = b.R / U; g.eyes = [];
+  for (const s of [-1, 1]) { const e = new T3.Mesh(new T3.SphereGeometry(R * .19, 24, 18), wh), p = new T3.Mesh(new T3.SphereGeometry(R * .115, 20, 14), bl); e.scale.z = .55; p.position.z = R * .1; e.add(p); g.add(e); g.eyes.push([s, e, p]); }
+  const arc = (r, a0, a1, up) => new T3.TubeGeometry(new T3.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const a = a0 + (a1 - a0) * i / 8; return new T3.Vector3(r * Math.cos(a), up + r * Math.sin(a), 0); })), 20, R * .035, 8);
+  g.smile = new T3.Mesh(arc(R * .17, Math.PI * 1.12, Math.PI * 1.88, R * .06), bl); g.sad = new T3.Mesh(arc(R * .17, Math.PI * .15, Math.PI * .85, -R * .1), bl); g.oh = new T3.Mesh(new T3.SphereGeometry(R * .13, 20, 14), ST.mat('candy', '#5a1020')); g.oh.scale.z = .35; g.add(g.smile, g.sad, g.oh); ST.S.add(g); return g;
 }
-function bar(o) { X.beginPath(); X.moveTo(o.x1, o.y1); X.lineTo(o.x2, o.y2); }
-function solid(list) { X.lineCap = 'round'; X.lineJoin = 'round'; for (const [col, k, dx, dy] of [['rgba(0,0,0,.18)', 1, 7, 9], [S.w.ob, 1, 0, 0], [S.w.hi, .34, -2, -3]]) { X.strokeStyle = col; for (const o of list) { X.lineWidth = o.r * 2 * k; X.save(); X.translate(dx, dy); bar(o); X.stroke(); X.restore(); } } }
-function disc(x, y, r) { X.fillStyle = 'rgba(0,0,0,.18)'; circle(x + 6, y + 8, r); X.fill(); X.fillStyle = S.w.ob; circle(x, y, r); X.fill(); X.fillStyle = S.w.hi; circle(x - r * .28, y - r * .3, r * .36); X.fill(); }
-function smooth(p) { const n = p.length; X.beginPath(); X.moveTo((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2); for (let j = 0; j < n; j++) { const a = p[(j + 1) % n], b = p[(j + 2) % n]; X.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } X.closePath(); }
-function drawBody(b, r, f, i) {
-  const c = hex(b.shape === 'melon' ? '#2FA84F' : b.col), [cx, cy] = r.c, R = b.R; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of r.p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-  X.save(); X.translate(7, 10); X.fillStyle = 'rgba(0,0,0,.2)'; smooth(r.p); X.fill(); X.restore();
-  const g = X.createRadialGradient(cx - R * .35, cy - R * .45, R * .1, cx, cy, R * 1.35), lt = c.map(v => Math.min(1, v + .33)), dk = c.map(v => v * .66); g.addColorStop(0, rgba(lt)); g.addColorStop(.55, rgba(c)); g.addColorStop(1, rgba(dk));
-  X.save(); smooth(r.p); X.fillStyle = g; X.fill(); X.clip();
-  const sx = (x1 - x0) / 2 / R, sy = (y1 - y0) / 2 / R;
-  X.save(); X.translate((x0 + x1) / 2, (y0 + y1) / 2);
-  if (b.shape === 'melon') { X.strokeStyle = '#176B31'; X.lineWidth = R * .13; for (let k = -2; k <= 2; k++) { X.beginPath(); X.ellipse(0, 0, Math.abs(k) * R * .42 * sx + 1, R * 1.05 * sy, 0, k < 0 ? Math.PI / 2 : -Math.PI / 2, k < 0 ? Math.PI * 1.5 : Math.PI / 2); X.stroke(); } }
-  if (b.shape === 'pumpkin') { X.strokeStyle = rgba(dk, .6); X.lineWidth = R * .07; for (const k of [.3, .65]) { X.beginPath(); X.ellipse(0, R * .08, R * k * sx, R * .95 * sy, 0, 0, 7); X.stroke(); } }
-  X.fillStyle = 'rgba(255,255,255,.55)'; X.beginPath(); X.ellipse(-R * .42 * sx, -R * .5 * sy, R * .24 * sx, R * .12 * sy, -.5, 0, 7); X.fill(); X.restore();
-  X.strokeStyle = 'rgba(255,255,255,.35)'; X.lineWidth = R * .1; smooth(r.p); X.stroke(); X.restore();
-  X.strokeStyle = rgba(dk); X.lineWidth = Math.max(4, R * .055); smooth(r.p); X.stroke();
-  // tvár: oči podľa stlačenia, ústa podľa nálady
-  const flat = clamp(sy, .25, 1.4), wide = clamp(sx, .4, 1.5), pf = REC[Math.max(0, f - 2)][i], vy = pf ? (cy - pf.c[1]) / 2 : 0, happy = b.done !== null && f >= b.done, sad = b.st !== undefined && f >= b.st;
-  X.save(); X.translate((x0 + x1) / 2, (y0 + y1) / 2 + R * .06); if (b.soft <= 0) X.rotate(r.a); const e = R * .3 * wide, er = R * .135;
-  for (const s of [-1, 1]) { X.fillStyle = '#fff'; X.beginPath(); X.ellipse(s * e, -R * .12 * flat, er * 1.15, er * 1.35 * Math.max(.5, flat), 0, 0, 7); X.fill(); X.fillStyle = '#14161F'; circle(s * e, -R * .12 * flat + clamp(vy / 14, -.5, .5) * er, er * .68); X.fill(); X.fillStyle = '#fff'; circle(s * e - er * .22, -R * .12 * flat - er * .25, er * .22); X.fill(); }
-  X.strokeStyle = '#14161F'; X.fillStyle = '#5A1020'; X.lineWidth = R * .06; X.lineCap = 'round'; X.beginPath();
-  if (Math.abs(vy) > 16 || flat < .7) { X.ellipse(0, R * .24 * flat, R * .13, R * .16 * flat, 0, 0, 7); X.fill(); } else if (sad) { X.arc(0, R * .4 * flat, R * .15, Math.PI * 1.15, Math.PI * 1.85); X.stroke(); } else { X.arc(0, R * .14 * flat, R * (happy ? .22 : .16), .15 * Math.PI, .85 * Math.PI); X.stroke(); }
-  X.restore();
+function build3() {
+  const L = LOOK[S.w.n], race = CAM.length > 0; ST.reset({ sun: L.sun, envk: .85 }); ST.wall(L.w[0], L.w[1], -1.95);
+  const ob = ST.mat(...L.ob), hi = ST.mat(...L.hi), gl = ST.mat('glass', '#ffffff'), g = { S, bodies: [], spin: [], gears: [], pist: [] };
+  for (const o of OB) { const vert = o.x1 === o.x2, floor = o.y1 === o.y2; if (S.jar) continue;
+    if (vert) ST.bar(o.x1, Math.max(o.y1, race ? -400 : 300), o.x2, o.y2, Math.max(o.r, 9), -1.95, race || S.pist ? .1 : .35, S.draw === 'gears' || S.pist || S.spin && !race || S.hs ? gl : ob);
+    else if (floor) ST.bar(o.x1 - 300, o.y1 + 21, o.x2 + 300, o.y2 + 21, 30, -1.95, 2.2, ob);
+    else ST.bar(o.x1, o.y1, o.x2, o.y2, o.r, -1.95, race ? .95 : 1.15, ob); }
+  if (S.jar) { const jm = ST.mat('glass', '#eaf6ff'); jm.opacity = .42; for (let i = 0; i + 1 < S.jar.length; i++) ST.bar(...S.jar[i], ...S.jar[i + 1], 13, -1.15, 1.15, jm); const y = Math.max(...S.jar.map(p => p[1])); ST.bar(-300, y + 45, 1400, y + 45, 30, -1.95, 2.4, ob); }
+  for (const [x, y, r] of S.pegs || []) { ST.cyl(x, y, r, -1.95, 1, ob); ST.cyl(x, y, r * .55, .98, 1.06, hi); }
+  if (S.fin) { const c = document.createElement('canvas'); c.width = 22; c.height = 2; const q = c.getContext('2d'); for (let i = 0; i < 44; i++) { q.fillStyle = (i % 22 + (i / 22 | 0)) % 2 ? '#fff' : '#14161F'; q.fillRect(i % 22, i / 22 | 0, 1, 1); } const t = new T3.CanvasTexture(c); t.magFilter = T3.NearestFilter; t.colorSpace = T3.SRGBColorSpace; const m = ST.add(new T3.Mesh(new T3.PlaneGeometry(10.4, .9), new T3.MeshStandardMaterial({ map: t, roughness: .5 })), false); m.position.set(0, py(S.fin + 34), -1.9); }
+  const rot = (list, x, y) => { const q = new T3.Group(); q.position.set(px(x), py(y), 0); for (const m of list) { m.position.x -= px(x); m.position.y -= py(y); q.add(m); } ST.S.add(q); return q; };
+  for (const w of S.spin || []) { const l = []; for (let k = 0; k < w.arms; k++) { const a = k * 2 * Math.PI / w.arms; l.push(ST.bar(w.x + 6 * Math.cos(a), w.y + 6 * Math.sin(a), w.x + w.len * Math.cos(a), w.y + w.len * Math.sin(a), 13, -.7, .7, hi)); } l.push(ST.cyl(w.x, w.y, 27, -1.95, .9, ob)); g.spin.push([rot(l, w.x, w.y), w]); }
+  for (const w of S.gears || []) { const l = [ST.cyl(w.x, w.y, w.hub, -.75, .75, hi), ST.cyl(w.x, w.y, w.hub * .35, -1.95, .95, ob)]; for (let k = 0; k < w.teeth; k++) { const a = k * 2 * Math.PI / w.teeth; l.push(ST.bar(w.x + 46 * Math.cos(a), w.y + 46 * Math.sin(a), w.x + (w.tip - 13) * Math.cos(a), w.y + (w.tip - 13) * Math.sin(a), 13, -.72, .72, hi)); } g.gears.push([rot(l, w.x, w.y), w]); }
+  if (S.pist) for (const x of LX) { const q = new T3.Group(), head = ST.rbox(2.95, 1, 2.9, .08, ST.mat('steel', '#c9ced8')), rod = ST.cyl(540, 960, 42, -.42, .42, ST.mat('chrome', '#eef1f6')); rod.geometry.dispose(); rod.geometry = new T3.CylinderGeometry(.42, .42, 12, 40); rod.position.set(0, 6.4, 0); const strip = ST.rbox(2.98, .26, 2.95, .05, hi); head.position.y = .5; strip.position.y = .16; q.add(head, rod, strip); q.position.x = px(x); ST.S.add(q); g.pist.push(q); }
+  for (const b of BD) { const kind = b.soft <= 0 ? 'chrome' : b.soft < .7 ? 'rubber' : 'jelly', plain = b.shape === 'melon' || b.shape === 'pumpkin', m = ST.mat(S.jar ? 'jelly' : kind, b.shape === 'melon' ? '#2fa84f' : b.shape === 'pumpkin' ? '#ff8a1f' : b.col);
+    const me = ST.blob(b.q.length, m); if (plain) { const n = me.geometry.attributes.position.count, c = new Float32Array(n * 3).fill(1), N = b.q.length * 3, st = b.shape === 'melon' ? 9 : 8; for (let i = 0; i < n; i++) { const k = i === 0 ? 0 : (i - 1) % N, v = .5 + .5 * Math.cos(k / N * 2 * Math.PI * st), d = b.shape === 'melon' ? (v > .55 ? .38 : 1) : .62 + .38 * Math.sqrt(1 - v); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = d; } me.geometry.setAttribute('color', new T3.BufferAttribute(c, 3)); m.vertexColors = true; }
+    g.bodies.push([me, face3(b)]); }
+  return g;
 }
-function badge(s, x, y, col, k = 1, size = 40) { X.save(); X.translate(x, y); X.scale(k, k); X.font = `900 ${size}px ${FONT}`; const w = X.measureText(s).width + size * .9, h = size * 1.45; X.fillStyle = 'rgba(0,0,0,.22)'; rrect(-w / 2 + 4, -h / 2 + 6, w, h, h / 2); X.fill(); X.fillStyle = col; rrect(-w / 2, -h / 2, w, h, h / 2); X.fill(); text(s, 0, size * .05, size, '#fff'); X.restore(); }
+function place3(b, r, f, i, [me, fc]) {
+  const on = !!r; me.visible = fc.visible = on; if (!on) return; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of r.p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const R = b.R / U, sx = (x1 - x0) / 2 / b.R, sy = (y1 - y0) / 2 / b.R, T = R * clamp(.92 / Math.sqrt(clamp(sx * sy, .45, 1.3)), .8, 1.25); me.set(r.p, r.c[0], r.c[1], T);
+  const flat = clamp(sy, .3, 1.25), wide = clamp(sx, .4, 1.4), z = u => T * Math.pow(Math.max(.05, 1 - Math.pow(Math.min(.97, u), 2.5)), .5), pf = REC[Math.max(0, f - 2)][i], vy = pf ? (r.c[1] - pf.c[1]) / 2 : 0;
+  fc.position.set(px((x0 + x1) / 2), py((y0 + y1) / 2), 0); fc.rotation.z = b.soft <= 0 ? -r.a : 0;
+  for (const [s, e, p] of fc.eyes) { e.position.set(s * R * .3 * wide, R * .1 * flat, z(.33) - R * .03); e.scale.set(1, clamp(flat * 1.15, .5, 1.25), .55); p.position.y = clamp(-vy / 14, -.5, .5) * R * .1; }
+  const sad = b.st !== undefined && f >= b.st, oh = Math.abs(vy) > 16 || flat < .7; fc.oh.visible = oh; fc.sad.visible = !oh && sad; fc.smile.visible = !oh && !sad; for (const m of [fc.oh, fc.sad, fc.smile]) m.position.set(0, -R * .26 * flat, z(.27) + R * .02); fc.oh.scale.y = clamp(flat, .3, 1.2);
+}
+function label(s, x, y, size, col = '#fff', o = {}) { text(s, x, y, size, col, { ...o, stroke: Math.max(8, size * .2) }); }
+function badge(s, x, y, col, k = 1, size = 40) { X.save(); X.translate(x, y); X.scale(k, k); X.font = `900 ${size}px ${FONT}`; const w = X.measureText(s).width + size * .9, h = size * 1.45; X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 22; X.shadowOffsetY = 8; X.fillStyle = col; rrect(-w / 2, -h / 2, w, h, h / 2); X.fill(); X.shadowColor = 'transparent'; text(s, 0, size * .05, size, '#fff'); X.restore(); }
 function frame(f) {
-  const rn = RND.slice().reverse().find(q => f >= q.a) || RND[0]; ({ S, BD, OB, REC, CAM, EV } = rn); f = Math.min(f - rn.a, rn.T - 1); drawRound(f);
-  if (RND.length > 1 && !S.pist && !S.hs && f >= 100 || RND.length > 1 && RND.indexOf(rn) && f < 45) badge(`ROUND ${RND.indexOf(rn) + 1}/${RND.length}`, W / 2, S.pist || S.hs ? 330 : 1810, '#14161F', f < 45 ? back(f / 9) : 1, 52);
+  const rn = RND.slice().reverse().find(q => f >= q.a) || RND[0]; ({ S, BD, OB, REC, CAM, EV } = rn); f = Math.min(f - rn.a, rn.T - 1);
+  if (!ST.R) ST.init(); if (!G3 || G3.S !== S) G3 = build3(); drawRound(f);
+  if (RND.length > 1 && !S.pist && !S.hs && f >= 100 || RND.length > 1 && RND.indexOf(rn) && f < 45) label(`ROUND ${RND.indexOf(rn) + 1}/${RND.length}`, W / 2, S.pist || S.hs ? 330 : 1790, 50 * (f < 45 ? back(f / 9) : 1), '#fff');
 }
 function drawRound(f) {
   const t = f / FPS, cam = CAM.length ? CAM[Math.min(f, CAM.length - 1)] : 0, RR = REC[f];
   let shake = 0; for (const e of EV) if ((e.kind === 'press' || e.kind === 'full') && f >= e.f && f < e.f + 10) shake = (10 - f + e.f) * 1.3;
-  background(f, cam); X.save(); X.translate(Math.sin(f * 2.1) * shake, -cam + Math.cos(f * 2.7) * shake);
-  if (S.jar) { X.fillStyle = 'rgba(255,255,255,.28)'; X.beginPath(); S.jar.forEach((p, i) => i ? X.lineTo(p[0], p[1]) : X.moveTo(p[0], p[1])); X.fill(); X.setLineDash([26, 20]); X.strokeStyle = '#FF2D55'; X.lineWidth = 7; X.beginPath(); X.moveTo(S.jar[0][0] - 60, S.jar[0][1] + 70); X.lineTo(S.jar[S.jar.length - 1][0] + 60, S.jar[0][1] + 70); X.stroke(); X.setLineDash([]); }
-  if (S.fin) { for (let i = 0; i < 22; i++) for (let k = 0; k < 2; k++) { X.fillStyle = (i + k) % 2 ? '#fff' : '#14161F'; X.fillRect(20 + i * 47.3, S.fin + k * 34, 48, 34); } }
-  solid(OB.filter(o => Math.max(o.y1, o.y2) > cam - 60 && Math.min(o.y1, o.y2) < cam + H + 60).map(o => o.y1 === o.y2 || o.x1 !== o.x2 ? o : { ...o, y1: Math.max(o.y1, cam + (CAM.length ? 250 : 290)), y2: Math.min(o.y2, cam + H + 40) }));
-  for (const [x, y, r] of S.pegs || []) if (y > cam - 60 && y < cam + H + 60) disc(x, y, r);
-  for (const g of S.spin || []) if (y1ok(g.y, cam)) { const l = []; for (let k = 0; k < g.arms; k++) { const a = g.w * t + k * 2 * Math.PI / g.arms; l.push(seg(g.x, g.y, g.x + g.len * Math.cos(a), g.y + g.len * Math.sin(a), 13)); } solid(l); disc(g.x, g.y, 25); }
-  RR.forEach((r, i) => r && r.c[1] > cam - 300 && r.c[1] < cam + H + 300 && drawBody(BD[i], r, f, i));
-  for (const g of S.gears || []) { X.save(); X.translate(g.x, g.y); X.rotate(g.ph + g.w * t); X.fillStyle = S.w.ob; X.strokeStyle = S.w.ob; X.lineWidth = 26; X.lineCap = 'round'; for (let k = 0; k < g.teeth; k++) { X.rotate(2 * Math.PI / g.teeth); X.beginPath(); X.moveTo(50, 0); X.lineTo(g.tip - 13, 0); X.stroke(); } circle(0, 0, g.hub); X.fill(); X.fillStyle = S.w.hi; circle(0, 0, g.hub * .62); X.fill(); X.fillStyle = S.w.ob; circle(0, 0, g.hub * .26); X.fill(); X.restore(); }
-  if (S.pist) S.pist.forEach((p, i) => { const y = p[f], x = LX[i]; X.fillStyle = S.w.hi; X.fillRect(x - 38, 250, 76, y - 90 - 250); X.fillStyle = 'rgba(0,0,0,.2)'; X.fillRect(x + 10, 250, 28, y - 340); X.fillStyle = S.w.ob; rrect(x - 150, y - 100, 300, 100, 18); X.fill(); X.save(); rrect(x - 150, y - 34, 300, 34, 12); X.clip(); for (let k = -8; k < 14; k++) { X.fillStyle = k % 2 ? '#FFC400' : '#14161F'; X.beginPath(); X.moveTo(x + k * 32 - 60, y); X.lineTo(x + k * 32 - 28, y); X.lineTo(x + k * 32 + 6, y - 36); X.lineTo(x + k * 32 - 26, y - 36); X.fill(); } X.restore(); });
-  if (!S.jar) RR.forEach((r, i) => { const b = BD[i]; if (!r) return; const y = Math.min(...r.p.map(p => p[1])) - (S.pist ? 0 : 40); if (S.pist) badge(b.lab, LX[i], FLOOR + 62, b.col); else if (y > cam + 290) badge(b.lab, clamp(r.c[0], 80, 1000), y, b.col, 1, S.fin ? 34 : 40); });
+  const sx = Math.sin(f * 2.1) * shake, sy = Math.cos(f * 2.7) * shake; ST.view(cam, sx, sy);
+  RR.forEach((r, i) => place3(BD[i], r && r.c[1] > cam - 300 && r.c[1] < cam + H + 300 ? r : null, f, i, G3.bodies[i]));
+  for (const [o, w] of G3.spin) o.rotation.z = -w.w * t; for (const [o, w] of G3.gears) o.rotation.z = -(w.ph + w.w * t); G3.pist.forEach((o, i) => { o.position.y = py(S.pist[i][f]); });
+  ST.draw(); X.save(); X.translate(-sx, -cam + sy);
+  if (S.jar) { X.setLineDash([26, 20]); X.strokeStyle = '#FF2D55'; X.lineWidth = 7; X.beginPath(); X.moveTo(S.jar[0][0] - 60, S.jar[0][1] + 70); X.lineTo(S.jar[S.jar.length - 1][0] + 60, S.jar[0][1] + 70); X.stroke(); X.setLineDash([]); }
+  if (!S.jar) RR.forEach((r, i) => { const b = BD[i]; if (!r) return; const y = Math.min(...r.p.map(p => p[1])) - 42; if (S.pist) label(b.lab, LX[i], FLOOR + 72, 58); else if (y > cam + 300) label(b.lab, clamp(r.c[0], 80, 1000), y, S.fin ? 44 : 54); });
   for (const e of EV) { const k = back((f - e.f) / 9); if (f < e.f) continue;
-    if (e.kind === 'pass') badge('MADE IT!', LX[e.i], 330, '#17B35B', k, 46); if (e.kind === 'stuck') badge('STUCK!', LX[e.i], 330, '#E3263B', k, 46);
+    if (e.kind === 'pass') badge('MADE IT!', LX[e.i], 345, '#17B35B', k, 44); if (e.kind === 'stuck') badge('STUCK!', LX[e.i], 345, '#E3263B', k, 44);
     if (e.kind === 'spark' && f < e.f + 16) { for (let q = 0; q < 14; q++) { const a = q * .45, d = (f - e.f) * 13; X.fillStyle = q % 2 ? '#FFD400' : '#fff'; circle(LX[0] + Math.cos(a) * d, FLOOR - 236 - Math.abs(Math.sin(a)) * d * .8, 8 - (f - e.f) * .45); X.fill(); } badge('NOPE!', LX[0], 460, '#E3263B', 1, 46); }
-    if (e.kind === 'place' && S.fin) { const r = RR[e.i]; if (r) badge(['1st', '2nd', '3rd', '4th', '5th'][e.k - 1], clamp(r.c[0], 80, 1000), r.c[1] + BD[e.i].R + 45, e.k === 1 ? '#FFB800' : '#5B6B88', k, 40); } }
+    if (e.kind === 'place' && S.fin) { const r = RR[e.i]; if (r) badge(['1st', '2nd', '3rd', '4th', '5th'][e.k - 1], clamp(r.c[0], 80, 1000), r.c[1] + BD[e.i].R + 45, e.k === 1 ? '#F5A800' : '#5B6B88', k, 40); } }
   X.restore();
-  const ink = S.w.ink, sc = S.w.dark ? '#0A0612' : '#fff';
-  text(S.top[0], W / 2, 125, 88, ink, { stroke: 16, scol: sc, maxw: 1000 }); text(S.top[1], W / 2, 222, 60, '#FF5A00', { stroke: 13, scol: sc, maxw: 1000 });
-  if (S.jar) { const n = S.cnt[f], b = clamp(1 - (f % 13) / 8); text(String(n), W / 2, 420, 190 + (EV.length && f > EV[0].f ? 0 : b * 26), '#fff', { stroke: 24, scol: '#14161F' }); if (EV.length && f >= EV[0].f) badge(`${EV[0].n} FIT!`, W / 2, 1040, '#17B35B', back((f - EV[0].f) / 10), 120); }
-  if (S.pist) { const c = Math.min(S.lv.length - 1, Math.floor(f / S.cyc)); badge(f < S.cyc * S.lv.length ? `SQUISHED TO ${Math.round(S.lv[c] * 100)}%` : 'POPPED BACK!', W / 2, 1810, f < S.cyc * S.lv.length ? '#14161F' : '#17B35B', 1, 52); }
-  else if (S.hs) { const c = Math.min(2, Math.floor(f / S.cyc)); badge('FROM: ' + S.hs[c], W / 2, 1810, ['#2F7BFF', '#FF7A1A', '#E3263B'][c], back((f - c * S.cyc) / 9), 60); }
+  label(S.top[0], W / 2, 140, 84, '#fff', { maxw: 960 }); label(S.top[1], W / 2, 226, 50, '#FFD84A', { maxw: 960 });
+  if (S.jar) { const n = S.cnt[f], b = clamp(1 - (f % 13) / 8); label(String(n), W / 2, 420, 190 + (EV.length && f > EV[0].f ? 0 : b * 26)); if (EV.length && f >= EV[0].f) badge(`${EV[0].n} FIT!`, W / 2, 1040, '#17B35B', back((f - EV[0].f) / 10), 120); }
+  if (S.pist) { const c = Math.min(S.lv.length - 1, Math.floor(f / S.cyc)); label(f < S.cyc * S.lv.length ? `SQUISHED TO ${Math.round(S.lv[c] * 100)}%` : 'POPPED BACK!', W / 2, 1815, 58, f < S.cyc * S.lv.length ? '#fff' : '#5CF29A'); }
+  else if (S.hs) { const c = Math.min(2, Math.floor(f / S.cyc)); label('FROM: ' + S.hs[c], W / 2, 1810, 68 * back((f - c * S.cyc) / 9)); }
   else if (S.fin && S.rank.length && f >= BD[S.rank[0]].done + 8) badge(`${BD[S.rank[0]].lab} SOFT WINS!`, W / 2, 330, '#17B35B', back((f - BD[S.rank[0]].done - 8) / 9), 66);
-  else if (f < 100 && (RND[0].S === S || f >= 45)) text(S.q, W / 2, 1810, 54, ink, { stroke: 11, scol: sc, maxw: 980, alpha: 1 - ease((f - 80) / 20) });
+  else if (f < 100 && (RND[0].S === S || f >= 45)) label(S.q, W / 2, 1810, 54, '#fff', { maxw: 980, alpha: 1 - ease((f - 80) / 20) });
 }
 function y1ok(y, cam) { return y > cam - 220 && y < cam + H + 220; }
 function sound() {

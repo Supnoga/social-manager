@@ -32,7 +32,7 @@ def make(idea, out, ctx=None):
     n = int(idea.get("id") or zlib.crc32(title.encode()))
     seed = zlib.crc32(f"{idea.get('id', '')}|{title}".encode())
     try:
-        info = _canvas.render("press", {"seed": seed, "title": title, "mode": MODES[n % 4], "world": (n + n // 4) % 7}, out)
+        info = _canvas.render("press", {"seed": seed, "title": title, "mode": MODES[n % 4], "world": (n + n // 4) % 7}, out, stage=True)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
     return {"ok": True, "why": [], "title": info["title"][:95], "description": info["description"],

@@ -10,7 +10,9 @@ Na Macu netreba nič doinštalovať: žiadny numpy, cairo ani fyzikálna knižni
 import base64
 import json
 import os
+import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -34,16 +36,30 @@ def _venc():
         return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "19"]
 
 
-def page_html(name, data):
+THREE_JS = Path(__file__).parent / "lullaloop_page" / "three.module.min.js"
+
+
+def _three():
+    """three.js (už je v appke) ako obyčajný skript: export {a as B} sa zmení na window.THREE={B:a}."""
+    src = THREE_JS.read_text(encoding="utf-8")
+    i = src.rindex("export{")
+    names = [n.strip().split(" as ") for n in src[i + 7:src.rindex("}")].split(",") if n.strip()]
+    return "(()=>{" + src[:i] + "window.THREE={" + ",".join(f"{n[-1]}:{n[0]}" for n in names) + "};})();"
+
+
+def page_html(name, data, stage=False):
     lib = (HERE / "_lib.js").read_text(encoding="utf-8")
+    if stage:
+        lib = "</script><script>" + _three() + "</script><script>\n" + lib + (HERE / "_stage3d.js").read_text(encoding="utf-8")
     js = (HERE / f"{name}.js").read_text(encoding="utf-8")
     return ("<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;background:#000}</style></head><body>"
             "<canvas id='cv' width='1080' height='1920'></canvas><script>const DATA=" + json.dumps(data, ensure_ascii=False) + ";\n"
             + lib + "\n" + js + "\nsetTimeout(async()=>{try{window.INFO=await setup(DATA);window.READY=true}catch(e){window.FAIL=String(e&&e.message||e)}},0);</script></body></html>")
 
 
-def render(name, data, out, stills=None, log=print):
+def render(name, data, out, stills=None, log=print, stage=False, frames=None):
     """Vyrobí video formátu `name` do `out` (.mp4). stills=[sekundy] -> namiesto videa uloží len JPG náhľady (na kontrolu).
+    stage=True pridá 3D štúdio (js/_stage3d.js); frames=(od, do) natočí len časť bez zvuku (na skúšky).
     Vráti INFO zo setup() (názov, popis, dĺžka...)."""
     from playwright.sync_api import sync_playwright
     out = Path(out)
@@ -52,13 +68,17 @@ def render(name, data, out, stills=None, log=print):
     with _render_lock, tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         exe = os.environ.get("SM_CHROMIUM")
         args = ["--disable-accelerated-2d-canvas", "--autoplay-policy=no-user-gesture-required"]
+        if stage:
+            args.append("--ignore-gpu-blocklist")
+            if sys.platform.startswith("linux"):   # v cloude bez grafickej karty
+                args += ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
         b = pw.chromium.launch(executable_path=exe, args=args) if exe else pw.chromium.launch(args=args)
         try:
             pg = b.new_page(viewport={"width": 540, "height": 960})
             errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)))
             html = Path(tmp) / "p.html"
-            html.write_text(page_html(name, data), encoding="utf-8")
+            html.write_text(page_html(name, data, stage), encoding="utf-8")
             pg.goto(html.as_uri())
             pg.wait_for_function("window.READY===true || !!window.FAIL", timeout=600000)
             fail = pg.evaluate("window.FAIL || ''")
@@ -79,7 +99,7 @@ def render(name, data, out, stills=None, log=print):
             ff = subprocess.Popen([_ffmpeg(), "-v", "error", "-y", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-"]
                                   + _venc() + ["-pix_fmt", "yuv420p", str(vid)], stdin=subprocess.PIPE, start_new_session=True)
             try:
-                for i in range(n):
+                for i in range(*(frames or (0, n))):
                     d = pg.evaluate(grab, i)
                     ff.stdin.write(base64.b64decode(d.split(",", 1)[1]))
                     if log and i % 300 == 0:
@@ -89,6 +109,9 @@ def render(name, data, out, stills=None, log=print):
                 ff.wait()
             if ff.returncode:
                 raise RuntimeError("ffmpeg nezložil video")
+            if frames:
+                shutil.copy(vid, out)
+                return info
             wav = Path(tmp) / "a.wav"
             wav.write_bytes(base64.b64decode(pg.evaluate("sound()")))
         finally:
