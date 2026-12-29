@@ -180,3 +180,12 @@ def test_true_size_compare_and_eye():
 def test_guide_is_short():
     g = k3.guide()
     assert len(g) < 24000 and all(f"- {k} (" in g for k in ready.KINDS)
+
+
+def test_taper_as_one_number_and_night():
+    p = {"s": "box", "size": [1, 1, 1], "taper": .6, "bevel": "x"}
+    assert not k3.bad_part(p) and p["taper"] == [.6, .6] and "bevel" not in p
+    f3, errs, _ = k3.compile_film({"shots": [{"shot": "dive", "a": "squid", "place": "midnight"}, {"shot": "dark", "a": "squid", "place": "midnight"}]}, PL, [[], []], 4)
+    assert not errs and f3["shots"][0]["place"] == "midnight"
+    s = ready.expand({"shot": "dive", "a": "squid", "place": "midnight", "a_": 0, "b_": 3}, info)
+    assert s["place"] == "deep" and s["dark"] and any(x.get("t") == "glow_specks" for x in s["do"])

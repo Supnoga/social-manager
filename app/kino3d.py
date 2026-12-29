@@ -32,7 +32,7 @@ _lock = threading.Lock()
 TEST = {"running": False, "step": "", "error": "", "file": "", "script": 0}
 
 PLACES = {"surface": "sunny sea, waterline z=0", "sunset": "orange evening sea, z=0", "storm": "grey sea with high waves, z=0", "seabed": "sandy sea floor at z=0 with light rays",
-          "reef": "bright shallow reef, floor z=0", "deep": "open blue water, no floor", "abyss": "dark deep sea floor z=0 (dim: at most one shot)", "ice": "snow and ice field, z=0",
+          "reef": "bright shallow reef, floor z=0", "deep": "open blue water, no floor", "midnight": "BLACK deep sea with tiny glowing specks: use it for every shot of an animal of the deep sea and whenever the voice speaks of darkness or depth below 200 m", "abyss": "dark deep sea floor z=0 (dim: at most one shot)", "ice": "snow and ice field, z=0",
           "beach": "sand z=0, the sea starts at y=6 behind", "land": "green meadow, z=0", "studio": "plain bright colour backdrop, floor z=0; give col", "space": "black space with stars"}
 MVS = ("bob", "swim", "sway", "spin", "roll", "shake", "drift", "beat", "none")
 FX = ("dust", "splash", "bubbles", "smoke", "steam", "sparks", "debris", "ice_chips", "foam", "ink")
@@ -64,7 +64,7 @@ WHAT MAKES IT GOOD
 - Numbers are only spoken. No text, icons or charts in the picture; show a number with stack, amounts or compare.
 - People only from THINGS, never in detail and never as the hero of more than two shots.
 
-NEW THINGS: only when the hero of the video is missing in THINGS (at most 2; look twice, a similar thing from the list is better than a new one). "things":{"lower_name":{"d":"what it is","parts":[PART,...],"real":its longest side in metres,"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x (x = length, y = width, z = up):
+NEW THINGS: only when the hero of the video is missing in THINGS (at most 2; look twice, a similar thing from the list is better than a new one; never build a pose, a scene or a pair of existing things, every kind moves and combines them by itself). "things":{"lower_name":{"d":"what it is","parts":[PART,...],"real":its longest side in metres,"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x (x = length, y = width, z = up):
 box size,[taper],[bevel] | ball size | cyl r,[r2 top],h | lathe prof [[r,z],..] | ring R,r | tube pts,r,[r2] | loft secs [[x,half_width,half_height,z_centre],..],[sq 2-9 = squarer] (bodies, hulls, fuselages) | plate pts [[x,z],..],thick (flat outline: fins, sails, wings) | lump size,seed,rough (rocks, ice)
 Every part must overlap the part it is attached to (eyes half sunk into the head, a neck between body and head); this is measured. Every part: "s" shape, "at":[x,y,z] centre, "rot":[rx,ry,rz], "mat", optional "n"+"step":[x,y,z] repeat, "around":1 with n = around the z axis, "mirror":"y", "spin":["x|y|z",turns per second]. A cylinder stands upright; rot [0,90,0] lays it along x. Eyes get mat eye.
 mat: one of """ + " ".join(MATS) + """ or "#hex" or {"base":"rock","c":"#hex","rough":0.5,"metal":0,"glow":0}.
@@ -180,6 +180,13 @@ def bad_part(p):
     if not isinstance(p, dict) or p.get("s", "box") not in SHAPES:
         return f"unknown shape {str(p)[:60]}"
     s = p.get("s", "box")
+    if _num(p.get("taper")):   # jedno číslo platí pre obe strany
+        p["taper"] = [p["taper"]] * 2
+    if p.get("taper") is not None and not _num(p["taper"], 2):
+        p.pop("taper")
+    for k in ("bevel", "sq", "seed", "rough", "r2", "thick"):   # nepovinné miery: čo nie je číslo, sa vynechá
+        if p.get(k) is not None and not _num(p[k]):
+            p.pop(k)
     pts = lambda k, n, lo: isinstance(p.get(k), list) and len(p[k]) >= lo and len(p[k]) <= 80 and all(_num(q, n) for q in p[k])
     need = {"box": _num(p.get("size"), 3), "ball": _num(p.get("size"), 3), "lump": _num(p.get("size"), 3), "cyl": _num(p.get("r")) and _num(p.get("h")), "lathe": pts("prof", 2, 2),
             "ring": _num(p.get("R")) and _num(p.get("r")), "tube": pts("pts", 3, 2) and _num(p.get("r")), "loft": pts("secs", 4, 2), "plate": pts("pts", 2, 3)}[s]
@@ -205,7 +212,7 @@ def ready_shot(sh, known, a, ws, say):
         say(f"unknown shot kind '{kind}'")
         return k
     need, places, _ = ready.KINDS[kind]
-    k["shot"], k["place"] = kind, sh.get("place") if sh.get("place") in PLACES and (not places or sh["place"] in places) else places[0] if places else None
+    k["shot"], k["place"] = kind, sh.get("place") if sh.get("place") in PLACES and (not places or sh["place"] in places or sh["place"] == "midnight" and "deep" in places) else places[0] if places else None
     if not k["place"]:
         say(f"unknown place '{sh.get('place')}'")
     for x in ("a", "b"):
@@ -358,7 +365,7 @@ def compile_film(film, pl, cuts, total):
     if errs:
         return None, errs, new
     own = saved()
-    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat", "draft", "real", "model", "mid", "go", "glow") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
+    things = dict({k: {x: v[x] for x in ("parts", "flex", "flat", "draft", "real", "model", "mid", "go", "glow", "glowall") if x in v} for k, v in own.items() if k in used}, **{k: v for k, v in new.items() if k in used})
     return {"fps": FPS, "samples": SAMPLES, "total": total, "shots": shots, "things": things}, [], {k: v for k, v in new.items() if k in used}
 
 
@@ -441,7 +448,7 @@ def _look(s, pl, first, sheet, ask):
     r = ask(txt, "kino3d-review", kino.REVIEW_SYSTEM, str(sheet))
     if not isinstance(r, dict):   # bez kontroly obrazu sa 3D video nevydá
         raise RuntimeError("3D: kontrola obrazu nedala výsledok")
-    return {int(b["shot"]): (str(b.get("why", ""))[:300], b.get("serious") is not False) for b in (r.get("bad") or [])[:5] if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(pl)}
+    return {int(b["shot"]): (str(b.get("why", ""))[:300], b.get("serious") is not False) for b in (r.get("bad") or []) if isinstance(b, dict) and str(b.get("shot", "")).isdigit() and 1 <= int(b["shot"]) <= len(pl)}
 
 
 def film_for(s, pl, words, total, channel=""):

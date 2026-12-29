@@ -194,6 +194,7 @@ def part_mesh(q):
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1)
         tp = q.get("taper") or [1, 1]
+        tp = [tp, tp] if isinstance(tp, (int, float)) else tp
         for v in bm.verts:
             f = (tp[0], tp[1]) if v.co.z > 0 else (1, 1)
             v.co = Vector((v.co.x * sx * f[0], v.co.y * sy * f[1], v.co.z * sz))
@@ -362,6 +363,8 @@ def thing_data(name):
             mats = [{"c": str(c), "rough": .55} for c in z["p"]]
             if sp.get("glow"):   # farby, ktoré svietia (lampa čerta morského)
                 mats = [dict(m, glow=7) if m["c"] in sp["glow"] else m for m in mats]
+            if sp.get("glowall"):
+                mats = [{"c": "#6dffb0", "glow": float(sp["glowall"]), "rough": .4} for _ in mats]
             if sp.get("mid"):
                 V = V - [0, 0, (V[:, 2].min() + V[:, 2].max()) / 2]
         else:

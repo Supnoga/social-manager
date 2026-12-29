@@ -129,10 +129,15 @@ SAIL={"c":"#f1e7cd","rough":.9}
 def mast(x,h): return [C(.13,h,[x,0,1.3+h/2],"wood",r2=.07)]+[p for z,w,k in((.30,3.6,.24),(.56,3.0,.22),(.80,2.2,.17)) for p in (C(.06,w,[x+.12,0,1.3+h*(z+k/2)],"wood",rot=[90,0,0]),L([[0,w*.36,.03,0],[h*k*.5,w*.44,.05,.34],[h*k,w*.47,.03,0]],SAIL,at=[x+.16,0,1.3+h*(z-k/2)],rot=[0,-90,0],sq=5))]
 thing("old_sailing_ship","wooden three-masted sailing ship of the 1700s-1800s with square sails, 15 long, 11 tall, waterline z=0",hull(13,3.0,1.5,-1.1,{"c":"#4a2f1e","rough":.8},{"c":"#2c211a","rough":.8})+[B([2.6,2.3,1.0],[-5.0,0,1.9],"wood",bevel=.06),B([.05,1.7,.4],[-6.32,0,1.9],"lamp",bevel=.01),U([[6.0,0,1.5],[8.4,0,2.7]],.1,"wood",r2=.05)]+mast(-3.6,7.6)+mast(.2,9.4)+mast(3.7,8.2)+[P([[4.0,2.6],[8.2,2.7],[4.0,7.6]],SAIL,thick=.05,round=0),U([[3.7,0,9.2],[8.4,0,2.7]],.03,"black"),U([[-3.6,0,8.7],[.2,0,10.4],[3.7,0,9.2]],.03,"black")])
 T["sailboat"]["d"]="modern sailing yacht, 7 long, 9 tall, waterline z=0 (for old times use old_sailing_ship)"
+JG=json.loads(json.dumps(T["jellyfish"]["parts"]))
+for q in JG: q["mat"]={"c":"#5ff0ff","glow":2.2,"rough":.3}
+T["glow_jellyfish"]=dict(d="jellyfish that glows blue in the dark",parts=JG,real=.6)
 GL=[{"c":"#7ff6ff","glow":7},{"c":"#8effb0","glow":6},{"c":"#ff8ad8","glow":6}]
 import random as _r
 _q=_r.Random(5)
 thing("glow_specks","cloud of tiny glowing deep-sea creatures, 9 wide (for the dark deep sea)",[O([k,k,k],[_q.uniform(-4.5,4.5),_q.uniform(-1.5,2.5),_q.uniform(-5,5)],GL[i%3]) for i in range(56) for k in [_q.choice((.05,.07,.1,.15))]],line=1)
+thing("light_dot","glowing dot",[O([1,1,1],[0,0,0],{"c":"#ffe9a0","glow":8})],line=1)
+thing("football_pitch","football pitch seen from above, lies flat, 10 long",[B([10,6.6,.12],[0,0,.06],"leaf",bevel=0)]+[B([.09,6,.02],[x,0,.125],"white",bevel=0) for x in(-4.6,0,4.6)]+[B([9.2,.09,.02],[0,y,.125],"white",bevel=0) for y in(-3,3)]+[R(.9,.045,[0,0,.12],"white")]+[U([[x,-.5,.1],[x,-.5,.55],[x,.5,.55],[x,.5,.1]],.05,"white") for x in(-4.6,4.6)]+[B([.08,2.6,.02],[x,0,.125],"white",bevel=0) for x in(-3.4,3.4)]+[B([1.2,.08,.02],[x,y,.125],"white",bevel=0) for x in(-4,4) for y in(-1.3,1.3)],real=105)
 thing("plate","white dinner plate standing upright, 1 wide, faces the camera (size comparison)",[C(.5,.05,[0,0,.5],"white",rot=[90,0,0],seg=60),R(.44,.04,[0,-.03,.5],"white",rot=[90,0,0]),R(.3,.012,[0,-.035,.5],"blue",rot=[90,0,0])])
 thing("lungs","pair of pink lungs with windpipe, 1.8 tall, faces the camera; use with beat",[O([.85,.6,1.35],[-.5,0,.75],"pink",rot=[0,10,0]),O([.85,.6,1.35],[.5,0,.75],"pink",rot=[0,-10,0]),C(.11,.75,[0,0,1.55],"white"),U([[-.35,0,.95],[0,0,1.3],[.35,0,.95]],.09,"white")])
 thing("brain","pink brain, 1.4 long, looks to +x",[O([1.3,.62,.95],[0,-.27,.6],"pink"),O([1.3,.62,.95],[0,.27,.6],"pink"),O([.55,.7,.4],[-.45,0,.25],"pink")]+[U([[x-.15,-.5,.35+z],[x,-.6,.6+z],[x+.18,-.52,.75+z]],.05,{"c":"#d9788c"}) for x,z in((-.4,.05),(-.1,-.1),(.15,.1),(.4,-.05),(-.2,.2))])
@@ -143,6 +148,7 @@ for n,m in dict(bottle=.3,plastic_bottle=.25,rubber_duck=.09,faded_duck=.09,gold
     old_man=1.7,sailor=1.75,scientist=1.75,worker=1.8,baby=.7,giant_wave=30,magnifying_glass=.25,clock=.4).items(): T[n]["real"]=m
 from modely3d_mena import things as _mod
 for n,v in _mod().items(): T[n]=v   # voľné modely (CC0); čo malo rovnaké meno, nahradí krajší model
+T["glow_fish"]=dict(d="small deep-sea fish that glows green",model="fish_salmon",flex=.8,mid=1,real=.1,glowall=2)
 T["old_sailing_ship"]=dict(T.pop("tall_ship"),d="wooden three-masted sailing ship of the 1700s-1800s"); T["cruise_ship"]["d"]="big white cruise ship"
 OUT=__import__('pathlib').Path(__file__).resolve().parent.parent/'app'/'stage3d'
 json.dump(T,open(OUT/'things.json','w'),separators=(',',':'))

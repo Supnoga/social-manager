@@ -28,7 +28,8 @@ KINDS = {
     "swarm": ("a n", None, "a cloud or school of n copies of a. b optional = the hero in the middle of it"),
     "reveal": ("a b", None, "b hides a, on at b moves away and a is there"),
     "swap": ("a b", None, "a turns into b on at (before and after, whole and broken)"),
-    "dark": ("a", ("deep", "abyss"), "black deep sea, only glowing specks, a drifts out of the dark into a beam of light"),
+    "distance": ("a b", None, "a in front, b far away and tiny behind it, a chain of lights runs between them from at (seen from 100 metres away, a long journey, a signal)"),
+    "dark": ("a", ("deep",), "black deep sea, only glowing specks, a drifts out of the dark into a beam of light"),
     "beat": ("a", ("studio", "deep"), "a (heart, lungs, brain) alone and huge, pulsing. rate = [beats per second at the start, at the end]"),
     "meet": ("a b", None, "a (often a person) stands next to b at true size and turns to it"),
 }
@@ -68,8 +69,8 @@ def level(t, place, up=0.):
         return t.mid() + up
     if place in WATER:
         return (-t.lo[2] * t.s - .55 * t.ext(2) if t.flex else 0) + up
-    if t.flex and place in UNDER:
-        return t.low() + .35 * t.ext(2) + .5 + up
+    if t.flex:   # stage.py plávajúce zviera na zemi vždy zdvihne aspoň o štvrtinu jeho výšky, tu preto o trochu viac
+        return t.low() + .35 * max(.3, t.ext(2)) + (.5 if place in UNDER else .05) + up
     return t.low() + up
 
 
@@ -85,7 +86,10 @@ def expand(sh, info, i=0):
     """Záber od AI (časy sú už v sekundách) -> {"do": [...], "cam": {...}, "place": ...} pre stage.py."""
     kind, T = sh["shot"], max(.6, sh["b_"] - sh["a_"])
     need, places, _ = KINDS[kind]
-    place = sh.get("place") if not places or sh.get("place") in places else places[0]
+    place = sh.get("place")
+    night = place == "midnight"   # čierna hĺbka: všetko ako v deep, len po tme a so svietiacimi bodkami
+    place = "deep" if night else place
+    place = place if not places or place in places else places[0]
     K = sh.get("at")
     K = min(max(.05, float(K)), T - .25) if K is not None else None
     yaw, n = list(YAW[i % 4]), int(min(30, max(1, sh.get("n") or 5)))
@@ -133,8 +137,9 @@ def expand(sh, info, i=0):
         do = [A.item("a", [0, 0, z], mv="sway" if A.flex else life(A, place), go=go)] + bub("a", .5)
         end = A.flex and sh.get("of") in ("eye", "head")
         y = [38, 24] if end else [-40, -26] if sh.get("of") == "tail" else [yaw[0], yaw[1]]
+        do += [{"fx": "bubbles", "at": r2([c[0] * A.s, -A.ext(1), z - A.ext(2)]), "t": 0, "loop": 1, "size": .4}] if place in UNDER else []
         cam = {"on": "a", "spot": [*c, r], "fill": [.8, 1.0], "yaw": y, "pitch": [58, 40] if sh.get("of") == "top" and not A.flex else [6, 3]}
-        if K is not None and K > .5:
+        if K is not None and K > .5 and i:   # prvý záber videa začína rovno pri detaile
             cam["zoom_at"] = round(K, 3)
 
     elif kind in ("compare", "meet") and sh.get("of"):   # časť veci oproti inej veci
@@ -382,11 +387,28 @@ def expand(sh, info, i=0):
         cam = {"on": "a", "fill": [.8, .95], "yaw": yaw, "pitch": [5, 2]}
         out["dark"] = .5
 
+    elif kind == "distance":
+        A, B = mk(a, 3.4), mk(b, 7)
+        za, zb = level(A, place), level(B, place)
+        P, Q, n = [-.4, 0, za + (A.lo[2] + A.hi[2]) / 2 * A.s], [3.2, 30, zb + (B.lo[2] + B.hi[2]) / 2 * B.s + (4 if place in ("deep", "space") else 0)], 8
+        if place in ("deep", "space"):
+            zb += 4
+        t0 = K if K is not None else .3
+        do = [A.item("a", [-.7, 0, za], mv=life(A, place), go=[lin([-.2, 0, za])], rot=35 if A.w[0] > A.w[1] else None), B.item("b", [3.6, 30, zb], mv=life(B, place), go=[lin([2.8, 30, zb])])]
+        for j in range(n):
+            u = ((j + 1) / (n + 1)) ** 1.6
+            do.append({"t": "light_dot", "id": f"d{j}", "at": r2([P[k] + (Q[k] - P[k]) * u for k in range(3)]), "size": round(.12 + .34 * u, 3), "in": round(t0 + j * min(.12, (T - t0) / 18), 3)})
+        cam = {"on": "a", "fill": [.8, .7], "yaw": [-9, -4], "pitch": [7, 5], "free": 1}
+
     elif kind == "beat":
         A = mk(a, 4)
         do = [A.item("a", [0, 0, level(A, place)], mv="beat", rate=sh.get("rate") or 1.2)]
         cam = {"on": "a", "fill": [.72, .84], "yaw": [-20, 14], "pitch": [6, 4]}
 
+    if night and "dark" not in out and place in UNDER:
+        out["dark"] = .5
+        o = do[0].get("at", [0, 0, 0])
+        do.append({"t": "glow_specks", "id": "g", "at": r2([0, 3, o[2]]), "size": 1.2, "mv": "drift", **({"go": [lin([0, 3, do[0]["go"][-1]["to"][2]])]} if kind == "dive" else {})})
     if sh.get("col"):
         out["col"] = sh["col"]
     for it in do:   # nič prázdne
