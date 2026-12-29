@@ -52,11 +52,11 @@ Source (Wikipedia, use ONLY these facts; if a number is disputed, say a range or
 >>>
 
 Write a Short script about this case. Rules:
-- 7 to 9 sentences, 80 to 95 words total. Spoken, simple, calm and eerie. No questions except the theories line.
+- 7 to 9 sentences, 80 to 95 words total. Spoken, simple, calm and eerie. At most one question.
 - Sentence 1 (9-14 words): place + year + the strange thing happening (e.g. "In July 1518, a woman stepped into a street in Strasbourg and started dancing.").
-- Then escalate in 3-5 short steps, each stranger than the last. One sentence may be the twist ("It only made things worse.").
-- One sentence lists 2-3 theories as short noun phrases with question marks ("Poisoned bread? Mass panic? A curse?").
-- Last sentence ends with "nobody knows" or "nobody can explain" + the case name. Never invent a solution. If the case was later explained or is likely a hoax, say so honestly as the twist.
+- Then follow ONE person through it (a captain, a guard, a neighbour from the source): what they see, what they do about it, and why that makes it stranger. Every sentence follows from the one before (but, so, then, until).
+- When somebody offers an explanation, the next sentence is the fact that breaks it. Name at most 2 theories, inside a normal sentence, not as a list of questions.
+- Keep the strangest TRUE detail of the source for the last sentence and stop there. Never end with "nobody knows", "remains a mystery" or a question. Never invent a solution. If the case was later explained or is likely a hoax, that honest answer is the last sentence.
 - NO graphic injuries, no blood detail, no children as victims, no names of living suspects. If the case cannot be told without that, set "safe": false.
 - Write years as digits (1518). Keep proper names exactly as in the source.
 
@@ -82,8 +82,8 @@ Use at least 5 different scene types. First scene must show the main thing of se
 
 Answer JSON:
 {{"case": "short case name for the title card, 2-4 words", "safe": true,
- "title": "YouTube title, 40-70 chars, like 'The Dancing Plague Of 1518: Nobody Can Explain It'",
- "description": "1-2 factual sentences + 'What do you think happened?'",
+ "title": "YouTube title, 30-60 chars, the strangest fact of the case as a headline, e.g. 'A Town Danced for Weeks and Could Not Stop' or 'Three Lighthouse Keepers Left One Coat Behind'; never 'nobody knows', 'mystery' or 'explained'",
+ "description": "2 factual sentences with the case name, place and year people search for, plus one detail that is not in the script. No question",
  "music": "medieval|sea|space|eerie",
  "hot": ["key words to highlight in captions, e.g. 1518, thirty, hundreds"],
  "sentences": [{{"text": "...", "scene": {{"type": "...", ...}}}}]}}"""
@@ -152,12 +152,12 @@ def _sentence_times(sents, words):
 
 
 def _script(case):
-    from .. import ai
+    from .. import ai, story
     title, facts = _facts(case)
     if not facts:
         raise RuntimeError("Wikipédia nepozná prípad " + case)
     s = ai.ask(PROMPT.format(case=title, facts=facts, shapes="|".join(SHAPES), icons="|".join(ICONS), sets="|".join(SETS)),
-               "zahady", kind="creative", system=SYSTEM)
+               "zahady", kind="creative", system=SYSTEM, model=story.brainrot_model())
     s["source"] = "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
     return s
 
@@ -189,7 +189,7 @@ def make(idea, out, ctx=None, script=None):
         render(HERE, spec, out, T, audio=tmp / "final.wav", page="index.html")
     if not 20 <= T <= 48:
         why.append(f"video is {T:.0f} s long")
-    tags = "#mystery #unsolved #history #shorts"
+    tags = "#mystery #unsolved #history"
     return {"ok": not why, "why": why, "title": (s.get("title") or case)[:100],
             "description": "\n\n".join(x for x in ((s.get("description") or "").strip(), ("Source: " + s["source"]) if s.get("source") else "", tags) if x),
             "hashtags": tags, "voiceover": text}

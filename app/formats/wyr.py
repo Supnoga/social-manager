@@ -57,6 +57,15 @@ def ideas(project, n):
     return [random.choice(SEED) for _ in range(n)]
 
 
+def _title(a, b, n):
+    """„Have a clone or Have a time pause button“ -> „a Clone or a Time Pause Button“, tri tvary názvu dokola."""
+    wa, wb = a.split(), b.split()
+    if len(wa) > 1 and len(wb) > 1 and wa[0].lower() == wb[0].lower() and wa[0].lower() in ("have", "be", "never", "infinite", "super", "win", "own", "live", "eat"):
+        b = " ".join(wb[1:])
+    b = b[:1].lower() + b[1:] if not b[:2].isupper() else b
+    return [f"Would You Rather: {a} or {b}? (There's a Catch)", f"{a} or {b}? Both Have a Catch", f"Would You Rather {a[:1].lower() + a[1:]} or {b}?"][n % 3]
+
+
 def _pick(seed, names, idea_id=0):
     from app import db
     made = db.get_setting("wyr_made", {}) or {}   # prerobenie toho istého nápadu = tie isté otázky, aby sedel názov
@@ -103,11 +112,10 @@ def make(idea, out, ctx=None):
     _kit.synth(spec, tmp / "a.wav")
     _kit.mux(tmp / "v.mp4", tmp / "a.wav", out, -11)
     q = qs[0]
-    title = f"Would You Rather: {q['a']} or {q['b']}? (There's a Catch)"
+    title = _title(q["a"], q["b"], int(idea.get("id") or 0))
     if len(title) > 95:
         title = (idea.get("title") or SEED[0]).split(" #")[0].strip()
     tags = "#wouldyourather #thisorthat #quiz"
-    desc = ("Would you rather... but every choice has a catch! Pick red or blue before the timer ends, then see the twist.\n\n"
-            + "\n".join(f"{x['a']} or {x['b']}?" for x in qs) + "\n\nComment your picks!\n" + tags)
+    desc = "Pick red or blue before the timer ends. " + " ".join(f"{x['a']} or {x['b']}?" for x in qs) + "\n" + tags
     return {"ok": True, "why": [], "title": title, "description": desc, "hashtags": tags,
             "voiceover": " ".join(l["text"] for l in lines)}

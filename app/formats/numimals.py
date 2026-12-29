@@ -10,6 +10,7 @@ Názov nápadu určuje zviera (číslo + meno) aj obmenu (šablóna názvu = pap
 import base64
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -30,6 +31,11 @@ def _name(a):
     return a["name"].title()
 
 
+def _an(text):
+    """„a Owl“ -> „an Owl“."""
+    return re.sub(r"\ba (?=[aeiou])", "an ", text, flags=re.I)
+
+
 def title(a, v=0):
     return TITLES[v % len(TITLES)].format(n=a["num"], a=_name(a), A=_name(a))
 
@@ -48,8 +54,8 @@ def ideas(project=None, n=20):
 
 
 def texts(a, seed=1):
-    return {"title": title(a, seed - 1),
-            "description": f"Number {a['num']} turns into a {a['name'].lower()}. Which number should be next?\n\n{TAGS}",
+    return {"title": _an(title(a, seed - 1)),
+            "description": _an(f"How to draw a {a['name'].lower()} from the number {a['num']}, step by step.\n\n{TAGS}"),
             "hashtags": TAGS, "caption": f"{a['num']} = {_name(a)} {TAGS}"}
 
 

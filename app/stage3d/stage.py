@@ -600,6 +600,8 @@ def world():
     e[0].position, e[1].position = .03, .95
     e.new(.4)
     WORLD.update(ramp=e, power=bg.inputs[1], sun=sun_light("SUN", (0, 0, 9), 4, "#ffffff"), key=sun_light("AREA", (-6, -7, 8), 0, "#fff1dc", 5), rim=sun_light("AREA", (6, 7, 6), 0, "#9fe0ff", 4))
+    for k in ("key", "rim"):   # tiene pomocných svetiel nevidno, no stoja tretinu času vykresľovania
+        WORLD[k].data.use_shadow = False
     c = bpy.data.cameras.new("c")
     c.sensor_fit, c.clip_end, c.clip_start = "VERTICAL", 400, .02
     WORLD["cam"] = link(bpy.data.objects.new("c", c))
@@ -703,11 +705,19 @@ class Actor:
     def at(self, t, place):
         p, r, z = self.base(t)
         mv, h = self.it.get("mv"), max(.3, float(self.hi[2] - self.lo[2]) * z)
-        if place in WATER and self.d["draft"] and abs(p[2]) < .6 * h:   # ponor plávajúcej veci
-            p = p - [0, 0, self.d["draft"] * z]
-        if place in WATER and mv in ("bob", None) and self.it.get("float", mv == "bob"):
+        lies = 0.
+        if self.it.get("bury") and place not in WATER:   # zasypaná časť výšky (aj pri naklonenej veci)
+            m = Euler([math.radians(x) for x in r]).to_matrix()
+            zs = [(m @ Vector((x, y, q)))[2] * z for x in (self.lo[0], self.hi[0]) for y in (self.lo[1], self.hi[1]) for q in (self.lo[2], self.hi[2])]
+            p = np.array([p[0], p[1], -min(zs) - cl(float(self.it["bury"]), 0, .8) * (max(zs) - min(zs))])
+        if place in WATER and not self.flex and (self.d["draft"] or self.d["lo"][2] > -.06):   # plávajúca vec je kúsok ponorená a drží sa vlny, nevisí nad hladinou
+            lies = ss((.6 * h - abs(p[2])) / (.35 * h))
+            p = p - [0, 0, (self.d["draft"] * z or .28 * float(self.d["hi"][2] - self.d["lo"][2]) * z) * lies]
+        if lies and mv != "bob":
+            p = p + [0, 0, cl(1.1 - .12 * h, .75, 1.) * lies * float(wave(p[0], p[1], t, 2.6 if place == "storm" else 1.))]
+        elif place in WATER and mv in ("bob", None) and self.it.get("float", mv == "bob"):
             big = 2.6 if place == "storm" else 1.
-            p = p + [0, 0, .75 * float(wave(p[0], p[1], t, big))]
+            p = p + [0, 0, cl(1.1 - .12 * h, .75, 1.) * float(wave(p[0], p[1], t, big))]   # malá vec kopíruje vlnu, inak ju more zakryje
             r = r + [2.2 * big * math.sin(t * 1.1), 2.4 * big * math.sin(t * 1.3 + 1), 0]
         elif mv == "bob":
             p = p + [0, 0, .05 * h * math.sin(t * 1.9)]
@@ -725,6 +735,12 @@ class Actor:
             c = Vector([float(x) for x in (self.lo + self.hi) / 2]) * z   # valí sa okolo svojho stredu, nie cez zem
             a, b = (Euler([math.radians(x) for x in q]).to_matrix() @ c for q in (r - [140 * t, 0, 0], r))
             p = p + np.array(a - b)
+        elif mv == "beat":   # tlkot srdca; rate = [údery za sekundu na začiatku, na konci], fáza je spojitá aj pri spomaľovaní
+            q = self.it.get("rate") or 1.1
+            a, b = (float(q[0]), float(q[-1])) if isinstance(q, (list, tuple)) else (float(q), float(q))
+            T = max(.5, float(self.it.get("_d", 3)))
+            u = (a * t + (b - a) * t * t / (2 * T)) % 1
+            z = z * (1 + .2 * math.exp(-((u - .12) / .06) ** 2) + .11 * math.exp(-((u - .34) / .07) ** 2))
         elif mv == "shake":
             p = p + np.array([math.sin(t * 61), math.sin(t * 73 + 1), math.sin(t * 67 + 2)]) * .012 * h
         elif mv == "drift":
@@ -841,6 +857,10 @@ class Rope:
         return [Vector((a, b, c)) for a in (P[:, 0].min(), P[:, 0].max()) for b in (P[:, 1].min(), P[:, 1].max()) for c in (P[:, 2].min(), P[:, 2].max())]
 
 
+PEOPLE = ("person", "woman", "old_man", "sailor", "scientist", "worker", "baby")
+WET = ("splash", "foam", "bubbles")
+
+
 FXS = {   # počet, farba, smer (hore, do strán), pád, veľkosť, trvanie
     "dust": (22, "#cdb888", .5, 1.2, 0, .55, 2.6), "splash": (90, "#eafaff", 4.6, 1.7, 6., .032, 1.2), "bubbles": (40, "#e6fbff", 1.6, .4, 0, .09, 3.), "smoke": (20, "#5d646b", 1.3, .5, 0, .6, 3.2),
     "steam": (20, "#f6fbff", 1.4, .5, 0, .6, 3.), "sparks": (40, "#ffc24a", 2.6, 2.6, 5., .05, .9), "debris": (26, "#8b8378", 2.8, 2.2, 6., .16, 1.6), "ice_chips": (30, "#e6f7ff", 2.8, 2.4, 6., .2, 1.8), "foam": (24, "#ffffff", .06, 1.3, 0, .26, 2.), "ink": (18, "#0b0907", .5, .8, 0, .6, 4.)}
@@ -906,14 +926,19 @@ class Fx:
 class Shot:
     def __init__(self, sh, k):
         self.sh, self.place, self.a, self.b = sh, sh["place"], sh["a"], sh["b"]
-        self.actors, self.ropes, self.fx = {}, {}, []
+        self.actors, self.ropes, self.fx, self.wide = {}, {}, [], None
         for i, it in enumerate(sh["do"]):
             if "rope" in it:
                 r = Rope(it, i); self.ropes[r.id] = r
             elif "fx" in it:
+                p = it.get("at")
+                if it["fx"] in WET and (sh["place"] in ("land", "ice", "studio") or sh["place"] == "beach" and not (isinstance(p, list) and p[1] > 4)):   # na suchu nestrieka voda
+                    if it["fx"] != "splash":
+                        continue
+                    it = dict(it, fx="dust", size=.4 * float(it.get("size", 1)))
                 self.fx.append(Fx(it, i))
             else:
-                a = Actor(it, i)
+                a = Actor(dict(it, _d=self.b - self.a), i)
                 while a.id in self.actors:
                     a.id += "_"
                 self.actors[a.id] = a
@@ -934,6 +959,40 @@ class Shot:
     def close(self):
         for o in list(self.objs()):
             bpy.data.objects.remove(o)
+
+    def pierced(self, t):
+        """Dvojice vecí, ktoré idú cez seba (dotyk nevadí: prvá vec sa pri skúške o štvrtinu zmenší)."""
+        T, out = {}, []
+        for i, a in self.actors.items():
+            if a.seen(t) and not a.it.get("swarm") and len(a.obs) <= 6:
+                p, r, z = a.at(t, self.place)
+                M = Matrix.LocRotScale(Vector(p), Euler([math.radians(x) for x in r]), Vector((z,) * 3))
+                V, F = [], []
+                for o, _, _ in a.obs:
+                    V0 = (np.c_[a.d["V"], np.ones(len(a.d["V"]))] @ np.array(M @ Matrix.Translation(o.location)).T)[:, :3]
+                    F += [tuple(j + sum(map(len, V)) for j in q.vertices) for q in a.d["me"].polygons]
+                    V.append(V0)
+                V = np.vstack(V)
+                T[i] = V, F, BVHTree.FromPolygons(V.tolist(), F), V.min(0), V.max(0)
+        K = list(T)
+        for i in K:
+            V, F, _, lo, hi = T[i]
+            c = (lo + hi) / 2
+            small = None
+            for j in K:
+                if j == i or (np.ptp(T[j][0], axis=0).max(), j) < (np.ptp(V, axis=0).max(), i) or (T[j][3] > hi).any() or (T[j][4] < lo).any():
+                    continue
+                small = small or BVHTree.FromPolygons((c + (V - c) * .75).tolist(), F)
+                if small.overlap(T[j][2]):
+                    out.append((i, j))
+            for n, q in self.ropes.items():
+                if any(isinstance(x[0], str) for x in q.it["rope"]):   # lano priviazané k veci
+                    continue
+                small = small or BVHTree.FromPolygons((c + (V - c) * .75).tolist(), F)
+                C = curve(q.points(t, self), 60)
+                if any(small.ray_cast(Vector(a), Vector(b - a).normalized(), float(np.linalg.norm(b - a)))[0] for a, b in zip(C, C[1:])):
+                    out.append((n, i))
+        return out
 
     def target(self, t):
         on = self.sh["cam"].get("on")
@@ -957,8 +1016,10 @@ class Shot:
         yaw, pitch, fill = two(c.get("yaw"), [-25, -5]), two(c.get("pitch"), [10, 7]), two(c.get("fill"), [.8, .95])
         k = sum(1 for x in self.sh.get("cuts") or [] if t >= x - self.a)   # strih na iný uhol v tom istom zábere
         y, p, f = (a + (b - a) * u for a, b in (yaw, pitch, fill))
+        if c.get("part") is None:   # celá vec v obraze; detail sa robí cez part
+            f = min(f, 1.06)
         if k:
-            y, p, f = y + (38 if k % 2 else -20), p + (5 if k % 2 else 0), f * ((1.15 if isinstance(c.get("on"), list) else 1.4) if k % 2 else 1.1)
+            y, p, f = y + (38 if k % 2 else -20), p + (5 if k % 2 else 0), min(max(f, 1.02), f * ((1.15 if isinstance(c.get("on"), list) else 1.4) if k % 2 else 1.1))   # strih na detail nesmie vec odrezať
         fov = math.radians(cl(float(c.get("fov", 42)), 18, 75))
         tv, th = math.tan(fov / 2), math.tan(fov / 2) * 720 / 1280
         ya, pa = math.radians(y), math.radians(cl(p, -60, 85))
@@ -1022,10 +1083,15 @@ class Shot:
             me, v, X, Y = ANIM["sea"]
             v[:, 2] = wave(X, Y, gt - (self.a if False else 0), 2.6 if self.place == "storm" else 1.).ravel()
             me.vertices.foreach_set("co", v.ravel()); me.update()
+        if self.wide is None:
+            self.wide = cl(dist * .9, 2, 14)
+        if self.place == "deep":   # hlbšie = tmavšie
+            WORLD["power"].default_value = SKY["deep"][3] * cl(1 + min(0., cen.z) / 22, .45, 1)
         for o in SETS.get("motes", []):
             q = o["p"]
-            w = cl(dist * .9, 2, 14)
-            o.location = cen + Vector((q[0] * w + .1 * math.sin(gt * .6 + q[1] * 9), q[1] * w, q[2] * w + .08 * math.sin(gt * .8 + q[0] * 9)))
+            w = self.wide
+            f = Vector([(q[i] * w - cen[i] + w) % (2 * w) - w for i in range(3)])   # častice stoja vo vode a okolo hrdinu ubiehajú, inak klesanie nevidno
+            o.location = cen + f + Vector((.1 * math.sin(gt * .6 + q[1] * 9), 0, .08 * math.sin(gt * .8 + q[0] * 9)))
             o.scale = (cl(w / 5, .6, 2.4),) * 3
         for i, o in enumerate(SETS.get("shafts", [])):
             o.location.x = o["x"] + cen.x + .4 * math.sin(gt * .5 + i)
@@ -1070,10 +1136,12 @@ class Film:
             bad = loose(v["parts"])
             if bad:
                 k = next(i for i, s in enumerate(self.f["shots"], 1) if any(it.get("t") == n for it in s["do"]))
-                out.append({"shot": k, "why": f"new thing '{n}': parts number {', '.join(map(str, bad[:12]))} do not touch the rest, they hang in the air: return the corrected thing in things"})
+                out.append({"shot": k, "why": f"new thing '{n}': parts number {', '.join(map(str, bad[:12]))} do not touch the rest, they hang in the air: return the corrected thing in things", "soft": 1})
         for k, s in enumerate(self.f["shots"]):
             d, why, prev, moved = s["b"] - s["a"], set(), None, 0
             small = off = hid = 0
+            cut = tiny = 0
+            shown, through = {}, {}
             for u in (.03, .35, .65, .95):
                 sc = self.set(s["a"] + d * u)
                 cam = WORLD["cam"]
@@ -1087,6 +1155,17 @@ class Film:
                     off += 1
                 elif w < .3:
                     small += 1
+                near = s["cam"].get("part") is None
+                for i, a in sc.actors.items():   # aká časť veci je v obraze
+                    if a.seen(d * u) and "n" not in a.it and not THINGS[a.it["t"]].get("line"):
+                        Q = [world_to_camera_view(S, cam, v) for v in a.box(d * u, sc.place)]
+                        w0, w1, h0, h1 = min(q.x for q in Q), max(q.x for q in Q), min(q.y for q in Q), max(q.y for q in Q)
+                        ar = max(1e-6, (w1 - w0) * (h1 - h0))
+                        shown[i] = max(shown.get(i, 0), 0 if any(q.z <= 0 for q in Q) else max(0, min(1, w1) - max(0, w0)) * max(0, min(1, h1) - max(0, h0)) / min(ar, .8))
+                for a, b in sc.pierced(d * u):
+                    through[a, b] = through.get((a, b), 0) + 1
+                area = max(1e-6, (x1 - x0) * (y1 - y0))
+                cut += bool(near and vis >= .02 and vis / area < (.72 if max(np.atleast_1d(s["cam"].get("fill") or 1)) < 1.25 else .55))
                 on = s["cam"].get("on")
                 hero = [i for i in (on if isinstance(on, list) else [on]) if i in sc.actors]
                 if hero:
@@ -1094,6 +1173,12 @@ class Film:
                     a = sc.actors[hero[0]]
                     if not a.seen(d * u):
                         off += 1
+                    big = flat = 0
+                    for h in hero:   # aspoň jedna z hlavných vecí musí byť naozaj veľká
+                        Q = [world_to_camera_view(S, cam, v) for v in sc.actors[h].box(d * u, sc.place)]
+                        qw, qh = (max(0, min(1, max(v)) - max(0, min(v))) for v in ([q.x for q in Q], [q.y for q in Q]))
+                        big, flat = max(big, qw, .8 * qh), max(flat, qw * qh)
+                    tiny += big < .24 or flat < .05
                     dg = bpy.context.evaluated_depsgraph_get()
                     own = {o.name for h in hero for o, *_ in sc.actors[h].obs} | {q.name for h in hero for q, _ in sc.actors[h].solo}
                     bx = a.box(d * u, sc.place)
@@ -1113,12 +1198,43 @@ class Film:
                 why.add("the hero (cam.on) is out of the frame or not visible for a large part of the shot")
             if small >= 3:
                 why.add("the hero is too small: raise fill or aim the camera at the one main thing")
+            soft = set()   # vedľajšie veci: posúdi ich kontrola obrazu, samy video nezamietnu
+            low = [i for i, v in shown.items() if v < .5] if s["cam"].get("part") is None else []
+            on = s["cam"].get("on")
+            on = on if isinstance(on, list) else [on]
+            lost = [sc.actors[i].it["t"] for i in low]
+            if lost:
+                (why if any(i in on for i in low) else soft).add(f"{', '.join(lost)}: never properly in the picture (cut off or outside): move it close to the hero, make it smaller, put it in cam.on, or leave it out")
+            for (a, b), q in through.items():
+                if q >= 2 and s["cam"].get("shake") is None and "heart" not in (sc.actors[x].it["t"] for x in (a, b) if x in sc.actors):   # pri zrážke sa veci prenikať smú, srdce patrí do tela
+                    soft.add(f"'{a}' goes through '{b}': move them at least their own width apart")
+            if cut >= 2:
+                why.add("the edge of the picture cuts the hero off: fill 0.8-1.0, a smaller go, or a different yaw")
+            if tiny >= 2 and small < 3:
+                why.add("the main thing is tiny or a thin strip in an empty picture: show something bigger or bulkier, move them closer together (compare them side by side, at most 1.5 widths apart) or aim cam.on at one")
+            men = [a for a in sc.actors.values() if a.it["t"] in PEOPLE]
+            if men:   # skutočná veľkosť vecí vedľa človeka
+                m = max(men, key=lambda a: a.base(d)[2])
+                tall = float(m.d["hi"][2] - m.d["lo"][2]) * m.base(d)[2] / (.7 if m.it["t"] == "baby" else 1.75)   # jednotiek na meter
+                for a in sc.actors.values():
+                    real = float(THINGS[a.it["t"]].get("real") or 0)
+                    if real:
+                        L = float((a.d["hi"] - a.d["lo"]).max())
+                        z = max(a.base(x * d)[2] for x in (.05, .5, .95))
+                        if L * z > 2.2 * real * tall and L * z > .5 * tall:
+                            why.add(f"'{a.it['t']}' is {L * z / (real * tall):.0f} times too big beside the {m.it['t']}: size {real * tall / L * 1.3:.2f}, held in the hand at about {.45 * tall * 1.75:.1f} high, or show it alone")
+            if k == len(self.f["shots"]) - 1 and d > 3:   # posledné sekundy videa nesmú stáť
+                ends = [g["at"] + float(g.get("d", .8)) for it in s["do"] for g in it.get("go") or []] + [(it.get("in") or 0) + .3 for it in s["do"]] + [it.get("t", 0) + 1 for it in s["do"] if "fx" in it and not it.get("loop")]
+                if max(ends) < d - 1.4:
+                    why.add(f"nothing happens in the last {d - max(ends):.1f} seconds of the video: the hero gets one more visible go (sinks, opens, rolls away, is lifted) that lasts until about {d - .4:.1f} s")
             if hid >= 2:
                 why.add("something else stands between the camera and the hero: move it or change yaw")
             if not moved and not sc.fx and len(s["do"]) and not any(a.flex for a in sc.actors.values()):
                 why.add("nothing moves in the shot: give the hero go or mv")
             if why:
                 out.append({"shot": k + 1, "why": "; ".join(sorted(why))})
+            if soft:
+                out.append({"shot": k + 1, "why": "; ".join(sorted(soft)), "soft": 1})
         return out
 
 

@@ -9,6 +9,7 @@ import shutil
 import threading
 import time
 import webbrowser
+from html import escape as _esc
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai, anim, brainrot, brand, content, db, explainer, footage, gdrive, idealoop, kino, kino3d, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
+from . import ai, anim, brainrot, brand, cloud3d, content, db, explainer, footage, gdrive, idealoop, kino, kino3d, languages, media, scheduler, nightly, story, tunnel, pronounce, updater, voices
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import PORT, PlatformError
 
@@ -1697,18 +1698,23 @@ def _produce_once():
         errs = []
 
         def run_group(_):
-            try:
-                while True:
-                    with qlock:
-                        if not queue or PROD.get("drain"):
-                            return
-                        pid_s, c = queue.pop(0)
+            while True:
+                with qlock:
+                    if not queue or PROD.get("drain"):
+                        return
+                    pid_s, c = queue.pop(0)
+                try:
                     if cap and _long_today() >= cap:
                         PROD["step"] = f"Dnešný strop {cap} dlhých videí splnený"
                         return
                     _prod_project(pid_s, c)
-            except Exception as e:
-                errs.append(e)
+                except Exception as e:   # chyba jedného kanála nezastaví ostatné; bez AI (limit, prihlásenie) nemá zmysel pokračovať
+                    errs.append(e)
+                    PROD["log"].append(f"{dt_now()} projekt {pid_s}: {str(e)[:200]}")
+                    if isinstance(e, ai.NeedManual) or str(e).startswith(("Dosiahnutý limit", "Claude Code nie je prihlásený")):
+                        with qlock:
+                            queue.clear()
+                        return
         groups = list(range(workers))
         ths = [threading.Thread(target=run_group, args=(g,), daemon=True) for g in groups]
         for t in ths:
@@ -1716,7 +1722,7 @@ def _produce_once():
         for t in ths:
             t.join()
         if errs:
-            raise errs[0]
+            raise next((e for e in errs if isinstance(e, ai.NeedManual)), errs[0])
         PROD["step"] = ""
     except ai.NeedManual:
         PROD["step"] = "Denná výroba potrebuje Claude Code"
@@ -2837,7 +2843,40 @@ def kino3d_test(data: dict = Body(default={})):
 
 @app.get("/api/kino3d")
 def kino3d_status():
-    return {"cfg": kino3d.cfg(), "blender": bool(kino3d.python()), "test": kino3d.TEST, "things": len(kino3d.library()), "own": len(kino3d.saved())}
+    return {"cfg": kino3d.cfg(), "blender": bool(kino3d.python()), "test": kino3d.TEST, "things": len(kino3d.library()), "own": len(kino3d.saved()), "google": cloud3d.status()}
+
+
+def _google_page(body):
+    return HTMLResponse('<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Grafika od Googlu</title><style>'
+                        'body{background:#000;color:#fff;font:18px/1.5 system-ui;max-width:560px;margin:12vh auto;padding:0 20px}a.b,button{display:inline-block;background:#FF6B00;color:#000;'
+                        'font:600 18px system-ui;border:0;border-radius:10px;padding:12px 20px;text-decoration:none;cursor:pointer}input{width:100%;box-sizing:border-box;font:16px system-ui;'
+                        'padding:12px;border-radius:10px;border:1px solid #555;background:#111;color:#fff;margin:8px 0 14px}</style><h1>Grafika od Googlu</h1>' + body)
+
+
+@app.get("/api/kino3d/google")
+def kino3d_google():
+    """Stránka, kde Oliver raz povolí bezplatnú grafiku Google Colab."""
+    if cloud3d.on():
+        return _google_page("<p>Hotovo, grafika od Googlu je pripojená. Stránku môžeš zavrieť.</p>")
+    try:
+        url = cloud3d.login_start()
+    except Exception as e:
+        return _google_page(f"<p>Nepodarilo sa: {_esc(str(e)[:200])}</p>")
+    if not url:
+        return _google_page("<p>Hotovo, grafika od Googlu je pripojená. Stránku môžeš zavrieť.</p>")
+    return _google_page(f'<p>1. Vyber Google účet, na ktorom <b>nie sú žiadne naše YouTube kanály</b> (teda nie firemný N2N ani ten s Brainrot kanálmi), a povoľ prístup. Google ti potom ukáže kód.</p><p>Google automatické vykresľovanie zadarmo výslovne nepovoľuje ani nezakazuje, preto radšej účet bez kanálov. Vždy použi len tento jeden.</p><p><a class="b" target="_blank" rel="noopener noreferrer" href="{_esc(url)}">Povoliť v Googli</a></p>'
+                        '<form method="post"><p>2. Kód vlož sem:</p><input name="code" type="password" autocomplete="off" required><button>Pripojiť</button></form>')
+
+
+@app.post("/api/kino3d/google")
+def kino3d_google_code(request: Request, code: str = Form("")):
+    if (request.headers.get("origin") or "").rstrip("/") != str(request.base_url).rstrip("/"):   # len zo stránky appky
+        raise HTTPException(403, "Otvor stránku priamo v appke")
+    try:
+        cloud3d.login_finish(code)
+    except Exception as e:
+        return _google_page(f'<p>{_esc(str(e)[:200])}</p><p><a class="b" href="/api/kino3d/google">Skúsiť znova</a></p>')
+    return _google_page("<p>Hotovo, grafika od Googlu je pripojená. Stránku môžeš zavrieť.</p>")
 
 
 @app.get("/api/kino3d/file/{sid}")
@@ -3609,6 +3648,7 @@ from . import events  # noqa: E402
 app.include_router(events.router)
 from . import recipe as recipe_api  # noqa: E402
 app.include_router(recipe_api.router)
+app.include_router(story.router)
 from . import dashboard as dash_page  # noqa: E402
 app.include_router(dash_page.router)
 from . import inspire  # noqa: E402
