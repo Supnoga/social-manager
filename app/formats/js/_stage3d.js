@@ -7,7 +7,7 @@ const ST = {
   init(o = {}) {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const R = this.R = new T3.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(W, H, false);
-    R.shadowMap.enabled = true; R.shadowMap.type = T3.VSMShadowMap; R.toneMapping = T3.ACESFilmicToneMapping; R.toneMappingExposure = o.exposure || 1.05;
+    R.shadowMap.enabled = true; R.shadowMap.type = T3.VSMShadowMap; R.toneMapping = T3.NeutralToneMapping; R.toneMappingExposure = o.exposure || .92;
     this.env = this.softboxes(o.dark); this.reset(o); return this;
   },
   // štúdiové svetlá, ktoré sa odrážajú v lesklých veciach (namiesto HDRI fotky)
@@ -92,5 +92,28 @@ const ST = {
       for (let k = 1; k <= K; k++) for (let i = 0; i < N; i++) { const x = X0 + (q[i][0] - X0) * us[k], y = Y0 + (q[i][1] - Y0) * us[k], z = T * zs[k]; put(front(k, i), x, y, z); if (k < K) put(back(k, i), x, y, -z); }
       g.attributes.position.needsUpdate = true; g.computeVertexNormals(); };
     return me;
+  },
+  // ---------- okamžitý režim: formát každú snímku povie, čo kde je; veci sa postavia raz a potom len presúvajú ----------
+  // begin() vyčistí plátno, texty sa kreslia do X ako doteraz a end() podloží celú 3D scénu POD ne
+  begin() { X.clearRect(0, 0, W, H); this.I = this.I || {}; if (this.IS !== this.S) { this.I = {}; this.IS = this.S; } for (const k in this.I) this.I[k].visible = false; },
+  use(key, build) { let o = this.I[key]; if (!o) { const n = this.S.children.length, r = build(), g = new T3.Group(); for (const c of this.S.children.slice(n)) g.add(c); if (r && r.isObject3D && !r.parent) g.add(r); g.data = r; this.S.add(g); o = this.I[key] = g; } o.visible = true; return o; },
+  at(o, x, y, z = 0, rot = 0, sx = 1, sy = 1, sz = 1) { o.position.set(px(x), py(y), z); o.rotation.z = -rot; o.scale.set(sx, sy, sz); return o; },
+  end(sx = 0, sy = 0) { this.view(0, sx, sy); this.R.render(this.S, this.C); X.save(); X.globalCompositeOperation = 'destination-over'; X.globalAlpha = 1; X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(this.R.domElement, 0, 0); X.restore(); },
+  ball(r, m, seg = 40) { return this.add(new T3.Mesh(new T3.SphereGeometry(r, seg, seg * .7 | 0), m)); },
+  tube(r1, r2, h, m, seg = 48) { return this.add(new T3.Mesh(new T3.CylinderGeometry(r1, r2, h, seg), m)); },
+  // rotačné teleso z obrysu [[polomer, výška], …] zdola nahor
+  lathe(p, m, seg = 56) { return this.add(new T3.Mesh(new T3.LatheGeometry(p.map(q => new T3.Vector2(q[0], q[1])), seg), m)); },
+  plate(p, d, bv, m) { const s = new T3.Shape(p.map(q => new T3.Vector2(q[0], q[1]))), g = new T3.ExtrudeGeometry(s, { depth: d - 2 * bv, bevelThickness: bv, bevelSize: bv, bevelSegments: 3 }); g.translate(0, 0, -d / 2 + bv); return this.add(new T3.Mesh(g, m)); },
+  pic(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4; return t; },
+  inst(geo, m, n) { const q = new T3.InstancedMesh(geo, m, n); q.frustumCulled = false; for (let i = 0; i < n; i++) q.setColorAt(i, new T3.Color('#fff')); return this.add(q); },
+  put(q, i, x, y, z, s, rx = 0, ry = 0, rz = 0, sy = s, sz = s) { const D = this.D = this.D || new T3.Object3D(); D.position.set(px(x), py(y), z); D.rotation.set(rx, ry, rz); D.scale.set(s, sy, sz); D.updateMatrix(); q.setMatrixAt(i, D.matrix); q.instanceMatrix.needsUpdate = true; },
+  tint(q, i, c) { this.K = this.K || {}; q.setColorAt(i, this.K[c] = this.K[c] || new T3.Color(c)); q.instanceColor.needsUpdate = true; },
+  // guľatá postavička s očami; mood < 0 smutná
+  buddy(key, x, y, r, col, mood = 0, z = 0) {
+    const g = this.use('b' + key, () => { const m = this.mat('candy', col), wh = this.mat('candy', '#fff'), bl = this.mat('candy', '#0c0d12'), o = { m, wh }; this.ball(1, m, 48);
+      for (const s of [-1, 1]) { const e = this.ball(.25, wh, 24); e.position.set(s * .34, .16, .84); e.scale.z = .55; const q = this.ball(.125, bl, 18); q.position.set(s * .34, .15, .96); q.scale.z = .55; }
+      const arc = (a, b, y) => { const t = this.add(new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const w = a + (b - a) * i / 8; const X1 = Math.cos(w) * .26, Y1 = y + Math.sin(w) * .22; return new T3.Vector3(X1, Y1, Math.sqrt(Math.max(.1, 1 - X1 * X1 - Y1 * Y1)) + .01); })), 16, .042, 8), bl)); return t; };
+      o.h = arc(Math.PI * 1.1, Math.PI * 1.9, -.2); o.s = arc(Math.PI * .1, Math.PI * .9, -.42); return o; });
+    g.data.h.visible = mood >= 0; g.data.s.visible = mood < 0; g.data.m.color.set(col); const k = r / U; this.at(g, x, y, z, 0, k, k, k); return g;
   },
 };

@@ -62,25 +62,20 @@ function setupMap(D) {
 function frameMap(f) {
   const t = f / FPS, fi = Math.min(f, NF - 1), [g, balls, pw] = REC[fi], h = HIST[fi];
   world(f);
-  X.save(); X.translate(BX, BY);
-  for (let k = 0; k < 4; k++) { X.fillStyle = COLS[k]; X.beginPath(); for (let i = 0; i < N * N; i++) if (g[i] === k) X.rect((i % N) * CS, Math.floor(i / N) * CS, CS + .6, CS + .6); X.fill(); }
-  if (!MASK) { X.strokeStyle = 'rgba(0,0,0,.1)'; X.lineWidth = 1; X.beginPath(); for (let i = 0; i <= N; i++) { X.moveTo(i * CS, 0); X.lineTo(i * CS, BS); X.moveTo(0, i * CS); X.lineTo(BS, i * CS); } X.stroke(); }
-  for (const p of pw) { X.fillStyle = '#fff'; circle(p[0], p[1], CS * .62 * (1 + .12 * Math.sin((t - p[2]) * 10))); X.fill(); text('x2', p[0], p[1] - 2, CS * .62, '#1a1a1a'); }
-  for (const [x, y, k] of balls) { X.fillStyle = 'rgba(0,0,0,.35)'; circle(x + 3, y + 4, CS * .4); X.fill(); X.fillStyle = '#fff'; circle(x, y, CS * .4); X.fill(); X.fillStyle = rgba(hex(COLS[k]).map(v => v * .45)); circle(x, y, CS * .33); X.fill(); }
-  X.restore();
-  if (!MASK) X.strokeStyle = 'rgba(255,255,255,.9)', X.lineWidth = 6, rrect(BX - 3, BY - 3, BS + 6, BS + 6, 8), X.stroke();
-  text(MASK ? 'WHO TAKES THE ' + MASKN + '?' : 'WHICH COLOR WINS?', W / 2, 250, 92, '#fff', { stroke: 14, maxw: 1000 });
-  text('First to 80% takes the board', W / 2, 360, 46, 'rgba(255,255,255,.8)', { weight: 700 });
+  if (!MASK) board(BX, BY, BS, BS); tiles(N, BX, BY, CS, g, [1, 2, 3, 4, 5, 6, 7].map(j => REC[Math.max(0, fi - j)][0]));
+  pw.forEach((p, i) => { const o = ST.use('pw' + i, () => ST.ball(CS * .8 / U, ST.mat('gold'))), s = 1 + .12 * Math.sin((t - p[2]) * 10); ST.at(o, BX + p[0], BY + p[1], .35, 0, s, s, s); text('x2', BX + p[0], BY + p[1], CS * .78, '#3a2300'); });
+  const bq = ST.use('balls', () => ({ q: ST.inst(new T3.SphereGeometry(1, 28, 20), ST.mat('candy', '#fff'), 400), e: ST.inst(new T3.SphereGeometry(1, 28, 20), ST.mat('candy', '#fff'), 400) })).data;
+  for (let i = 0; i < 400; i++) { const b = balls[i]; if (!b) { ST.put(bq.q, i, 540, 960, -9, .0001); ST.put(bq.e, i, 540, 960, -9, .0001); continue; } const r = CS * .5 / U; ST.put(bq.q, i, BX + b[0], BY + b[1], .2, r); ST.tint(bq.q, i, '#ffffff'); ST.put(bq.e, i, BX + b[0], BY + b[1], .2 + r * .42, r * .72); ST.tint(bq.e, i, COLS[b[2]]); }
+  heads(MASK ? 'WHO TAKES THE ' + MASKN + '?' : 'WHICH COLOR WINS?', 'First to 80% wins');
   for (let k = 0; k < 4; k++) {
     const y = 1510 + k * 64, w = 760 * h[k];
-    X.fillStyle = 'rgba(255,255,255,.12)'; rrect(230, y, 760, 46, 23); X.fill();
+    X.fillStyle = 'rgba(15,18,40,.35)'; rrect(230, y, 760, 46, 23); X.fill();
     if (w > 2) { X.fillStyle = COLS[k]; rrect(230, y, Math.max(46, w), 46, 23); X.fill(); }
-    text(NAMES[k], 210, y + 23, 38, COLS[k], { align: 'right' }); text(Math.round(h[k] * 100) + '%', 230 + Math.max(46, w) + 14, y + 23, 34, '#fff', { align: 'left', weight: 700 });
+    text(NAMES[k], 210, y + 23, 38, '#fff', { align: 'right', stroke: 9 }); text(Math.round(h[k] * 100) + '%', 230 + Math.max(46, w) + 14, y + 23, 34, '#fff', { align: 'left', stroke: 8 });
   }
   if (f >= NF) {
-    const a = ease((t - NF / FPS) / .4); X.fillStyle = `rgba(0,0,0,${.55 * a})`; X.fillRect(0, 0, W, H);
-    const s = .6 + .4 * back((t - NF / FPS) / .5); X.save(); X.translate(W / 2, 940); X.scale(s, s);
-    X.globalAlpha = a; text(NAMES[WIN], 0, -80, 190, COLS[WIN], { stroke: 18, scol: '#fff' }); text('WINS!', 0, 120, 150, '#fff', { stroke: 16 }); X.globalAlpha = 1; X.restore();
+    const s = .6 + .4 * back((t - NF / FPS) / .5); ST.buddy('win', W / 2, 700, 190 * s, COLS[WIN], 0, 2.4); X.save(); X.translate(W / 2, 1100); X.scale(s, s);
+    text(NAMES[WIN], 0, -80, 190, COLS[WIN], { stroke: 18, scol: '#fff' }); text('WINS!', 0, 120, 150, '#fff', { stroke: 16 }); X.globalAlpha = 1; X.restore();
   }
 }
 function soundMap() {
@@ -98,9 +93,14 @@ function soundMap() {
 // map = územie (aj v tvare srdca, hviezdy…), ring = padajú cez medzeru v kruhu, brawl = súboj so životmi, virus = rozrastanie, tug = kto dotiahne loptu
 let MASKN = '', G2, OUT = [], END;
 const THEMES = [['#0f0f17', '#1d1a33'], ['#062a3f', '#0b6f8f'], ['#3a0d2e', '#8f1f5c'], ['#0f2b17', '#2f7d3b'], ['#2b1606', '#a34d12'], ['#efe9ff', '#b9a6ff'], ['#fff3d6', '#ffc56b'], ['#dff6ff', '#8fd0f5']];
-function world(f) {
-  const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, TH.c[0]); g.addColorStop(1, TH.c[1]); X.fillStyle = g; X.fillRect(0, 0, W, H);
-  X.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 26; i++) { const y = ((i * 211 - f * (.4 + i % 5 * .25)) % 2000 + 2000) % 2000 - 40; circle((i * 397) % 1080, y, 14 + i % 6 * 13); X.fill(); }
+// svet = svetlé štúdio; tabuľa a guľky sú skutočné 3D veci (štúdio js/_stage3d.js), texty ostávajú navrchu
+const ROOM = [['#8fa7ff', '#3b4bc9'], ['#7fe3f5', '#1c8fb5'], ['#ffb3d9', '#d14a93'], ['#b9f0b4', '#3d9e55'], ['#ffd59a', '#e8822f'], ['#efe9ff', '#a996ff'], ['#fff3d6', '#ffbd57'], ['#e6f7ff', '#7cc4f0']];
+function world(f) { if (!ST.R) ST.init(); if (!ST.built) { ST.built = 1; const c = ROOM[THEMES.indexOf(TH.c)]; ST.reset({ sunk: 2.3, eye: [1.2, 4.5] }); ST.wall(c[0], c[1], -1.6); } ST.begin(); }
+const board = (x, y, w, h) => ST.use('board', () => { const b = ST.rbox((w + 56) / U, (h + 56) / U, .7, .16, ST.mat('candy', '#fdfdff')); b.position.set(px(x + w / 2), py(y + h / 2), -.75); const q = ST.rbox(w / U, h / U, .2, .04, ST.mat('rubber', '#23253a')); q.position.set(px(x + w / 2), py(y + h / 2), -.44); });
+// farebné kocky, ktoré pri prefarbení vyskočia
+function tiles(M, x0, y0, cs, grid, prev, first, show) {
+  const g = ST.use('tiles', () => ({ q: ST.inst(new T3.BoxGeometry(1, 1, 1), ST.mat('candy', '#fff'), M * M) })).data, k = cs / U; g.q.castShadow = M < 60;
+  for (let i = 0; i < M * M; i++) { const v = grid[i]; if (v < 0) { ST.put(g.q, i, 540, 960, -9, .0001); continue; } let a = 9; for (let j = 0; j < prev.length; j++) if (prev[j][i] !== v) { a = j; break; } const up = a < 7 ? Math.sin((a + 1) / 8 * Math.PI) : 0; ST.put(g.q, i, x0 + (i % M + .5) * cs, y0 + ((i / M | 0) + .5) * cs, -.3 + up * .35, k * (.94 + up * .12), 0, 0, 0, k * (.94 + up * .12), .34); ST.tint(g.q, i, COLS[v]); }
 }
 const MASKS = {
   HEART: (x, y) => { x *= 1.18; y = -y * 1.18 + .12; return (x * x + y * y - .82) ** 3 - x * x * y * y * y * 1.25 < 0; },
@@ -116,8 +116,8 @@ function face(x, y, r, col, mood = 0) {
   for (const s of [-1, 1]) { X.fillStyle = '#fff'; circle(x + s * r * .34, y - r * .14, r * .22); X.fill(); X.fillStyle = '#15151f'; circle(x + s * r * .34, y - r * .12, r * .11); X.fill(); }
   X.strokeStyle = '#15151f'; X.lineWidth = r * .09; X.lineCap = 'round'; X.beginPath(); if (mood < 0) X.arc(x, y + r * .55, r * .25, Math.PI * 1.15, Math.PI * 1.85); else X.arc(x, y + r * .16, r * .3, .15 * Math.PI, .85 * Math.PI); X.stroke();
 }
-function winner(f, at) { if (f < at) return; const t = (f - at) / FPS, a = ease(t / .4), s = .6 + .4 * back(t / .5); X.fillStyle = `rgba(0,0,0,${.55 * a})`; X.fillRect(0, 0, W, H); X.save(); X.translate(W / 2, 900); X.scale(s, s); face(0, -260, 150, COLS[WIN]); text(NAMES[WIN], 0, 10, 190, COLS[WIN], { stroke: 18, scol: '#fff', maxw: 940 }); text('WINS!', 0, 200, 150, '#fff', { stroke: 16 }); X.restore(); }
-const heads = (a, b) => { text(a, W / 2, 210, 92, '#fff', { stroke: 16, maxw: 1000 }); text(b, W / 2, 315, 50, '#FFE36B', { stroke: 10, maxw: 960 }); };
+function winner(f, at) { if (f < at) return;  const t = (f - at) / FPS, a = ease(t / .4), s = .6 + .4 * back(t / .5); ST.buddy('win', W / 2, 700, 190 * s, COLS[WIN], 0, 2.4); X.save(); X.translate(W / 2, 1100); X.scale(s, s); text(NAMES[WIN], 0, -80, 190, COLS[WIN], { stroke: 18, scol: '#fff', maxw: 940 }); text('WINS!', 0, 110, 150, '#fff', { stroke: 16 }); X.restore(); }
+const heads = (a, b) => { text(a, W / 2, 215, 92, '#fff', { stroke: 16, maxw: 900 }); text(b, W / 2, 318, 50, '#fff', { stroke: 11, maxw: 860 }); };
 // --- ring: všetky farby v kruhu s medzerou, kto vypadne, končí; medzera rastie ---
 function simRing(sd) {
   const r = RNG(sd), n = NAMES.length, R = 440, br = n > 8 ? 34 : 46, rec = [], ev = []; let bs = COLS.map((c, k) => { const a = k / n * 6.283; return { k, x: Math.cos(a) * 200, y: Math.sin(a) * 200, vx: r.range(-300, 300), vy: r.range(-300, 300), on: 1 }; });
@@ -131,9 +131,10 @@ function simRing(sd) {
   const alive = bs.findIndex(b => b.on === 1); return { rec, ev, ok: out.length === n - 1 && alive >= 0, L: f / FPS, win: alive, br, R, out };
 }
 function frameRing(f) { const q = REC[Math.min(f, NF - 1)], { br, R } = G2; world(f); heads(`${NAMES.length} COLORS, 1 SURVIVOR`, 'Fall through the gap = you are out');
-  X.save(); X.translate(W / 2, 900); X.fillStyle = 'rgba(0,0,0,.25)'; circle(0, 0, R); X.fill(); X.lineCap = 'round'; X.lineWidth = 26; X.strokeStyle = '#fff'; X.beginPath(); X.arc(0, 0, R + 13, q.ga + q.gap, q.ga - q.gap + 6.283); X.stroke();
-  q.b.forEach((b, k) => { if (b[2] && b[1] < 1300) face(b[0], b[1], br, COLS[k], b[2] === 2 ? -1 : 0); }); X.restore();
-  text(`${NAMES.length - q.o} LEFT`, W / 2, 1500, 100, '#fff', { stroke: 16 }); const outN = G2.out.slice(0, q.o); COLS.forEach((c, k) => { const x = W / 2 + (k - (COLS.length - 1) / 2) * Math.min(108, 940 / COLS.length), o = outN.includes(k); X.globalAlpha = o ? .3 : 1; face(x, 1640, 36, c, o ? -1 : 0); X.globalAlpha = 1; if (o) text('✕', x, 1642, 74, '#FF2D45', { stroke: 8, scol: '#fff' }); }); winner(f, NF); }
+  const rg = ST.use('ring', () => { const d = ST.cyl(W / 2, 900, R + 4, -1.5, -.85, ST.mat('rubber', '#2b2e4a'), 90); return { q: ST.inst(new T3.CapsuleGeometry(.17, .22, 6, 14), ST.mat('chrome', '#f3f6ff'), 120) }; }).data.q;
+  for (let i = 0; i < 120; i++) { const a = i / 120 * 6.283, da = Math.atan2(Math.sin(a - q.ga), Math.cos(a - q.ga)); if (Math.abs(da) < q.gap) ST.put(rg, i, 540, 900, -9, .0001); else ST.put(rg, i, W / 2 + Math.cos(a) * (R + 18), 900 + Math.sin(a) * (R + 18), 0, 1, 0, 0, -a); }
+  q.b.forEach((b, k) => { if (b[2] && b[1] < 1300) ST.buddy(k, W / 2 + b[0], 900 + b[1], br, COLS[k], b[2] === 2 ? -1 : 0); });
+  text(`${NAMES.length - q.o} LEFT`, W / 2, 1500, 100, '#fff', { stroke: 16 }); const outN = G2.out.slice(0, q.o); COLS.forEach((c, k) => { const x = W / 2 + (k - (COLS.length - 1) / 2) * Math.min(108, 940 / COLS.length), o = outN.includes(k); ST.buddy('l' + k, x, 1640, 38, o ? '#8a8fa3' : c, o ? -1 : 0, .4); if (o) text('✕', x, 1642, 74, '#FF2D45', { stroke: 8, scol: '#fff' }); }); winner(f, NF); }
 // --- brawl: guľky so životmi, každý náraz berie, zbraň krúži ---
 function simBrawl(sd) {
   const r = RNG(sd), n = NAMES.length, A = 450, br = 62, rec = [], ev = []; const HPM = 100, bs = COLS.map((c, k) => { const a = k / n * 6.283 + .5; return { k, x: Math.cos(a) * 280, y: Math.sin(a) * 280, vx: r.range(-1, 1), vy: r.range(-1, 1), hp: HPM, w: r() * 6.28, hit: -9, cd: 0, len: 95, sp: r.range(3.4, 4.6) * (k % 2 ? 1 : -1) }; }); let f = 0;
@@ -144,9 +145,11 @@ function simBrawl(sd) {
     rec.push(bs.map(b => [b.x, b.y, b.hp, b.w, b.len, f - b.hit])); if (bs.filter(b => b.hp > 0).length <= 1) break; }
   return { rec, ev, ok: bs.filter(b => b.hp > 0).length === 1, L: f / FPS, win: bs.findIndex(b => b.hp > 0), A, br };
 }
-function frameBrawl(f) { const q = REC[Math.min(f, NF - 1)], { A, br } = G2; world(f); heads(NAMES.length > 2 ? 'SWORD FIGHT ROYALE' : `${NAMES[0]} vs ${NAMES[1]}`, 'Every hit makes your sword longer'); X.save(); X.translate(W / 2, 880); X.fillStyle = 'rgba(0,0,0,.28)'; rrect(-A - 10, -A - 10, 2 * A + 20, 2 * A + 20, 40); X.fill(); X.strokeStyle = '#fff'; X.lineWidth = 10; X.stroke();
-  q.forEach((b, k) => { if (b[2] <= 0) return; X.save(); X.translate(b[0], b[1]); X.rotate(b[3]); X.fillStyle = '#6B4423'; rrect(br - 14, -11, 36, 22, 8); X.fill(); X.fillStyle = '#FFC400'; X.fillRect(br + 18, -24, 12, 48); X.fillStyle = '#EEF3FA'; X.strokeStyle = 'rgba(0,0,0,.5)'; X.lineWidth = 3; X.beginPath(); X.moveTo(br + 30, -13); X.lineTo(br + b[4] - 16, -13); X.lineTo(br + b[4] + 4, 0); X.lineTo(br + b[4] - 16, 13); X.lineTo(br + 30, 13); X.closePath(); X.fill(); X.stroke(); X.restore(); face(b[0], b[1], br, b[5] < 4 ? '#FFFFFF' : COLS[k], b[2] < 35 ? -1 : 0); text(String(b[2]), b[0], b[1] - br - 26, 42, '#fff', { stroke: 9 }); }); X.restore();
-  q.forEach((b, k) => { const y = 1450 + k * Math.min(78, 310 / q.length); text(NAMES[k], 330, y, 40, COLS[k], { align: 'right', stroke: 7 }); X.fillStyle = 'rgba(0,0,0,.35)'; rrect(360, y - 20, 600, 40, 20); X.fill(); if (b[2] > 0) { X.fillStyle = COLS[k]; rrect(360, y - 20, Math.max(40, 6 * b[2]), 40, 20); X.fill(); } }); winner(f, NF); }
+function frameBrawl(f) { const q = REC[Math.min(f, NF - 1)], { A, br } = G2; world(f); heads(NAMES.length > 2 ? 'SWORD FIGHT ROYALE' : `${NAMES[0]} vs ${NAMES[1]}`, 'Every hit makes your sword longer'); ST.use('arena', () => { const f0 = ST.rbox((2 * A + 20) / U, (2 * A + 20) / U, .3, .05, ST.mat('rubber', '#3a3f66')); f0.position.set(0, py(880), -1.1); const w = ST.mat('candy', '#ffffff'), a = A + 24; for (const l of [[-a, -a, a, -a], [a, -a, a, a], [a, a, -a, a], [-a, a, -a, -a]]) ST.bar(W / 2 + l[0], 880 + l[1], W / 2 + l[2], 880 + l[3], 22, -1.2, .6, w); });
+  q.forEach((b, k) => { if (b[2] <= 0) return; const x = W / 2 + b[0], y = 880 + b[1], c = b[5] < 4 ? '#ffffff' : COLS[k]; ST.buddy(k, x, y, br, c, b[2] < 35 ? -1 : 0);
+    const sw = ST.use('sw' + k, () => { const h = ST.bar(540, 960, 576, 960, 12, -.12, .12, ST.mat('wood', '#7a4a22')), gd = ST.rbox(.14, .62, .3, .05, ST.mat('gold')); gd.position.x = .42; const bl = ST.plate([[0, -.14], [.86, -.14], [1, 0], [.86, .14], [0, .14]], .1, .02, ST.mat('chrome', '#eef3fa')); bl.position.x = .48; return { bl }; });
+    sw.data.bl.scale.x = (b[4] - 30) / U; ST.at(sw, x + Math.cos(b[3]) * (br - 10), y + Math.sin(b[3]) * (br - 10), .1, b[3]); text(String(b[2]), x, y - br - 26, 46, '#fff', { stroke: 10 }); });
+  q.forEach((b, k) => { const y = 1450 + k * Math.min(78, 310 / q.length); text(NAMES[k], 330, y, 40, '#fff', { align: 'right', stroke: 9 }); X.fillStyle = 'rgba(0,0,0,.35)'; rrect(360, y - 20, 600, 40, 20); X.fill(); if (b[2] > 0) { X.fillStyle = COLS[k]; rrect(360, y - 20, Math.max(40, 6 * b[2]), 40, 20); X.fill(); } }); winner(f, NF); }
 // --- virus: farby sa rozrastajú po mape, silnejšia požiera slabšiu, sila sa mení ---
 function simVirus(sd) {
   const r = RNG(sd), M = 80, n = NAMES.length, g = new Int8Array(M * M).fill(-1), rec = [], hist = [], ev = [], pw = COLS.map(() => r.range(.7, 1.1)); COLS.forEach((c, k) => { const a = k / n * 6.283 + r(); const x = Math.round(M / 2 + Math.cos(a) * 28), y = Math.round(M / 2 + Math.sin(a) * 28); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) g[(y + j) * M + x + i] = k; }); let f = 0, top = -1;
@@ -155,10 +158,9 @@ function simVirus(sd) {
     const cnt = COLS.map(() => 0); let tot = 0; for (const v of g) if (v >= 0) { cnt[v]++; tot++; } hist.push(cnt.map(c => c / M / M)); rec.push([g.slice(), top]); if (Math.max(...cnt) > M * M * .85) break; }
   const last = hist[hist.length - 1], win = last.indexOf(Math.max(...last)); return { rec, ev, ok: Math.max(...last) > .85, L: f / FPS, win, M, hist };
 }
-function frameVirus(f) { const fi = Math.min(f, NF - 1), [g, top] = REC[fi], { M, hist } = G2, h = hist[fi], c = 960 / M; world(f); heads('COLOR VIRUS', 'It spreads until only one is left'); X.save(); X.translate(60, 420); X.fillStyle = 'rgba(0,0,0,.35)'; rrect(-10, -10, 980, 980, 30); X.fill();
-  for (let k = 0; k < COLS.length; k++) { X.fillStyle = COLS[k]; X.beginPath(); for (let i = 0; i < M * M; i++) if (g[i] === k) X.rect((i % M) * c, Math.floor(i / M) * c, c + .6, c + .6); X.fill(); X.fillStyle = 'rgba(255,255,255,.22)'; X.beginPath(); for (let i = 0; i < M * M; i++) if (g[i] === k) { const x = i % M, y = i / M | 0; if (y && g[i - M] !== k) X.rect(x * c, y * c, c, 5); } X.fill(); }
-  X.restore(); if (top >= 0 && f % 75 < 40 && f < NF) text(`${NAMES[top]} MUTATED!`, W / 2, 900, 100, COLS[top], { stroke: 18, scol: '#fff', maxw: 940 });
-  h.forEach((v, k) => { const y = 1470 + k * 310 / COLS.length; X.fillStyle = 'rgba(0,0,0,.35)'; rrect(330, y - 22, 560, 44, 22); X.fill(); X.fillStyle = COLS[k]; rrect(330, y - 22, Math.max(44, 560 * v), 44, 22); X.fill(); text(NAMES[k], 310, y, 38, COLS[k], { align: 'right', stroke: 7 }); text(Math.round(v * 100) + '%', 905, y, 36, '#fff', { align: 'left', stroke: 7 }); }); winner(f, NF); }
+function frameVirus(f) { const fi = Math.min(f, NF - 1), [g, top] = REC[fi], { M, hist } = G2, h = hist[fi], c = 960 / M; world(f); heads('COLOR VIRUS', 'It spreads until only one is left'); board(60, 420, 960, 960); tiles(M, 60, 420, c, g, [1, 2, 3, 4, 5, 6, 7].map(j => REC[Math.max(0, fi - j)][0]));
+  if (top >= 0 && f % 75 < 40 && f < NF) text(`${NAMES[top]} MUTATED!`, W / 2, 900, 100, COLS[top], { stroke: 18, scol: '#fff', maxw: 940 });
+  h.forEach((v, k) => { const y = 1470 + k * 310 / COLS.length; X.fillStyle = 'rgba(0,0,0,.35)'; rrect(330, y - 22, 560, 44, 22); X.fill(); X.fillStyle = COLS[k]; rrect(330, y - 22, Math.max(44, 560 * v), 44, 22); X.fill(); text(NAMES[k], 310, y, 38, '#fff', { align: 'right', stroke: 9 }); text(Math.round(v * 100) + '%', 905, y, 36, '#fff', { align: 'left', stroke: 7 }); }); winner(f, NF); }
 // --- climb: stĺpce rastú padajúcimi guľkami cez kolíky, kto prvý naplní svoj ---
 function simClimb(sd) {
   const r = RNG(sd), n = NAMES.length, cw = 960 / n, rec = [], ev = [], cnt = COLS.map(() => 0), need = 22, pegs = []; for (let j = 0; j < 6; j++) for (let i = 0; i <= 8; i++) { const x = 60 + (i + (j % 2) * .5) * 120; if (x < 1030) pegs.push([x, 500 + j * 95]); } let bl = [], f = 0;
@@ -169,8 +171,11 @@ function simClimb(sd) {
   const s = cnt.slice().sort((a, b) => b - a); return { rec, ev, ok: s[0] >= need && s[1] >= need * .75, L: f / FPS, win: cnt.indexOf(need), pegs, need, cw };
 }
 function frameClimb(f) { const [bl, cnt] = REC[Math.min(f, NF - 1)], { pegs, need, cw } = G2; world(f); heads('FILL YOUR COLUMN FIRST', 'Pure luck. Pick your color!'); const top = 1640 - need * 25;
-  COLS.forEach((c, k) => { const x = 60 + k * cw; X.fillStyle = 'rgba(0,0,0,.3)'; X.fillRect(x + 5, top, cw - 10, 1640 - top); X.fillStyle = c; X.fillRect(x + 5, 1640 - cnt[k] * 25, cw - 10, cnt[k] * 25); X.fillStyle = 'rgba(255,255,255,.3)'; X.fillRect(x + 5, 1640 - cnt[k] * 25, cw - 10, 8); face(x + cw / 2, 1640 - cnt[k] * 25 - Math.min(46, cw * .3), Math.min(46, cw * .3), c); text(String(cnt[k]), x + cw / 2, 1690, 60, '#fff', { stroke: 11 }); });
-  X.strokeStyle = '#FFE36B'; X.setLineDash([22, 16]); X.lineWidth = 7; X.beginPath(); X.moveTo(60, top); X.lineTo(1020, top); X.stroke(); X.setLineDash([]); for (const p of pegs) { X.fillStyle = '#fff'; circle(p[0], p[1], 14); X.fill(); } for (const b of bl) { X.fillStyle = '#FFE36B'; circle(b[0], b[1], 18); X.fill(); X.strokeStyle = 'rgba(0,0,0,.45)'; X.lineWidth = 3; X.stroke(); } winner(f, NF); }
+  COLS.forEach((c, k) => { const x = 60 + (k + .5) * cw, hh = Math.max(.01, cnt[k] * .25), w = (cw - 34) / U;
+    ST.use('col' + k, () => { const g = ST.tube(w / 2 + .08, w / 2 + .08, need * .25, (() => { const m = ST.mat('glass', '#eaf6ff'); m.opacity = .3; return m; })()); g.position.set(px(x), py(1640) + need * .125, 0); const b = ST.tube(w / 2 + .16, w / 2 + .2, .22, ST.mat('chrome', '#eef1f6')); b.position.set(px(x), py(1640) - .1, 0); });
+    const q = ST.use('fill' + k, () => { const g = ST.tube(w / 2, w / 2, 1, ST.mat('candy', c)); g.position.y = .5; }); ST.at(q, x, 1640, 0, 0, 1, hh, 1); const r = Math.min(50, cw * .32); ST.buddy(k, x, 1640 - cnt[k] * 25 - r, r, c); text(String(cnt[k]), x, 1715, 60, '#fff', { stroke: 12 }); });
+  X.strokeStyle = '#FFE36B'; X.setLineDash([22, 16]); X.lineWidth = 7; X.beginPath(); X.moveTo(60, top); X.lineTo(1020, top); X.stroke(); X.setLineDash([]); ST.use('pegs', () => { const m = ST.mat('chrome', '#f1f4fb'); for (const p of pegs) ST.cyl(p[0], p[1], 15, -1.6, .55, m); }); const bq = ST.use('gb', () => ({ q: ST.inst(new T3.SphereGeometry(.19, 24, 16), ST.mat('gold'), 60) })).data.q; for (let i = 0; i < 60; i++) bl[i] ? ST.put(bq, i, bl[i][0], bl[i][1], .15, 1) : ST.put(bq, i, 540, 960, -9, .0001);
+  winner(f, NF); }
 const MODES = { ring: [simRing, frameRing, n => `${n} Colors, 1 Survivor: Who Stays In?`, [6, 8, 10], [16, 44]], brawl: [simBrawl, frameBrawl, () => NAMES.length > 2 ? 'Sword Fight Royale: Which Color Wins?' : `${cap(NAMES[0])} vs ${cap(NAMES[1])}: Sword Fight`, [2, 3, 4], [16, 45]],
   virus: [simVirus, frameVirus, n => `Color Virus: Which of ${n} Colors Takes Over?`, [4, 5, 6], [18, 46]], climb: [simClimb, frameClimb, () => 'Fill Your Column First: Pick a Color', [4, 5, 6], [16, 46]] };
 function setup(D) {
@@ -179,5 +184,5 @@ function setup(D) {
   if (!best.ok) throw new Error('súboj nemá víťaza'); G2 = best; REC = best.rec; NF = REC.length; WIN = best.win; TT = NF / FPS + 2.4; let lt = -1; for (const [t, k, i] of best.ev) { if (k === 'tap') { if (t - lt < .06) continue; lt = t; } sfx(t, { tap: 'pluck', hit: 'hit', out: 'out', boost: 'power' }[k], { k: i % 4 }); } sfx(NF / FPS, 'fanfare');
   return { frames: Math.round(TT * FPS), fps: FPS, winner: NAMES[WIN], title: ttl(NAMES.length), description: `${NAMES.map(cap).join(', ')}: pick your color before the end!` };
 }
-function frame(f) { (MODE === 'map' ? frameMap : MODES[MODE][1])(f); }
+function frame(f) { (MODE === 'map' ? frameMap : MODES[MODE][1])(f); ST.end(); if (f >= NF) X.globalAlpha = 1; }
 function sound() { return soundMap(); }
