@@ -360,7 +360,7 @@ def compile_film(film, pl, cuts, total):
             cam.pop("part")
         col = sh.get("col")
         if len(errs) == e0:
-            shots.append({"a": a, "b": min(b, total), "cuts": cuts[i], "place": sh["place"], "do": do, "cam": cam,
+            shots.append({"a": a, "b": min(b, total), "cuts": cuts[i], "place": "deep" if sh["place"] == "midnight" else sh["place"], "do": do, "cam": cam,
                           **({"col": col} if isinstance(col, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", col) else {})})
     if errs:
         return None, errs, new
