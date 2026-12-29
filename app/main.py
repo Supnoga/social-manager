@@ -1698,18 +1698,23 @@ def _produce_once():
         errs = []
 
         def run_group(_):
-            try:
-                while True:
-                    with qlock:
-                        if not queue or PROD.get("drain"):
-                            return
-                        pid_s, c = queue.pop(0)
+            while True:
+                with qlock:
+                    if not queue or PROD.get("drain"):
+                        return
+                    pid_s, c = queue.pop(0)
+                try:
                     if cap and _long_today() >= cap:
                         PROD["step"] = f"Dnešný strop {cap} dlhých videí splnený"
                         return
                     _prod_project(pid_s, c)
-            except Exception as e:
-                errs.append(e)
+                except Exception as e:   # chyba jedného kanála nezastaví ostatné; bez AI (limit, prihlásenie) nemá zmysel pokračovať
+                    errs.append(e)
+                    PROD["log"].append(f"{dt_now()} projekt {pid_s}: {str(e)[:200]}")
+                    if isinstance(e, ai.NeedManual) or str(e).startswith(("Dosiahnutý limit", "Claude Code nie je prihlásený")):
+                        with qlock:
+                            queue.clear()
+                        return
         groups = list(range(workers))
         ths = [threading.Thread(target=run_group, args=(g,), daemon=True) for g in groups]
         for t in ths:
@@ -1717,7 +1722,7 @@ def _produce_once():
         for t in ths:
             t.join()
         if errs:
-            raise errs[0]
+            raise next((e for e in errs if isinstance(e, ai.NeedManual)), errs[0])
         PROD["step"] = ""
     except ai.NeedManual:
         PROD["step"] = "Denná výroba potrebuje Claude Code"

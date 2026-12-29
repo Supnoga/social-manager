@@ -85,7 +85,39 @@ def extract_json(text):
     s = min(starts)
     end_char = "}" if text[s] == "{" else "]"
     e = text.rfind(end_char)
-    return json.loads(text[s:e + 1])
+    return _repair_json(text[s:e + 1])
+
+
+def _repair_json(t):
+    """Drobné chyby v odpovedi AI opraví bez ďalšieho volania: úvodzovky vnútri textu, chýbajúca alebo prebytočná čiarka,
+    nový riadok v texte (29.12.2026: jedna úvodzovka v scenári zastavila výrobu dlhých videí)."""
+    first = None
+    for _ in range(400):
+        try:
+            return json.loads(t, strict=False)
+        except json.JSONDecodeError as e:
+            first, p = first or e, e.pos
+            c, before = t[p:p + 1], t[:p].rstrip()
+            if c == "," and e.msg.startswith("Illegal trailing comma"):   # Python 3.13+
+                t = t[:p] + t[p + 1:]
+                continue
+            if e.msg.startswith("Expecting ',' delimiter"):
+                gap = t[len(before):p]
+                if before[-1:] in ("}", "]") and c in ('"', "{", "[") or before[-1:] == '"' and c == '"' and "\n" in gap:
+                    t = before + "," + t[len(before):]      # chýba čiarka medzi položkami
+                    continue
+                q = len(before) - 1                         # text sa skončil na úvodzovke, ktorá patrí doň
+            elif c in ("}", "]") and before.endswith(","):
+                t = before[:-1] + t[p:]                     # čiarka navyše pred koncom
+                continue
+            elif before.endswith(",") and (e.msg.startswith("Expecting property name") or e.msg.startswith("Expecting value")):
+                q = len(before[:-1].rstrip()) - 1           # „no“, and left: čiarka je ešte vnútri textu
+            else:
+                break
+            if q < 1 or t[q] != '"':
+                break
+            t = t[:q] + "\\" + t[q:]
+    raise AIError(f"AI vrátila neplatný JSON: {first}")
 
 
 def _log(purpose, model, it=0, ot=0, cached=0, ok=1, note=""):
@@ -150,7 +182,11 @@ def ask(prompt, purpose, kind="creative", use_cache=True, timeout=600, image=Non
     u = meta.get("usage", {}) or {}
     it = (u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0))
     ot = u.get("output_tokens", 0)
-    data = str(meta.get("result", "")) if raw else extract_json(meta.get("result", ""))
+    try:
+        data = str(meta.get("result", "")) if raw else extract_json(meta.get("result", ""))
+    except AIError as e:   # tokeny sa minuli, preto patria do prehľadu spotreby
+        _log(purpose, model, it, ot, ok=0, note=str(e)[:300])
+        raise
     # poznámka: koľko znakov má viditeľná odpoveď (rozdiel oproti výstupným tokenom = premýšľanie modelu) a použité úsilie
     _log(purpose, model, it, ot, note=f"chars={len(str(meta.get('result', '')))} effort={env.get('CLAUDE_CODE_EFFORT_LEVEL', '')}")
     db.run("INSERT OR REPLACE INTO ai_cache(hash,response) VALUES(?,?)", (h, json.dumps(data, ensure_ascii=False)))
