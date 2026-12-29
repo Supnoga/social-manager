@@ -600,6 +600,8 @@ def world():
     e[0].position, e[1].position = .03, .95
     e.new(.4)
     WORLD.update(ramp=e, power=bg.inputs[1], sun=sun_light("SUN", (0, 0, 9), 4, "#ffffff"), key=sun_light("AREA", (-6, -7, 8), 0, "#fff1dc", 5), rim=sun_light("AREA", (6, 7, 6), 0, "#9fe0ff", 4))
+    for k in ("key", "rim"):   # tiene pomocných svetiel nevidno, no stoja tretinu času vykresľovania
+        WORLD[k].data.use_shadow = False
     c = bpy.data.cameras.new("c")
     c.sensor_fit, c.clip_end, c.clip_start = "VERTICAL", 400, .02
     WORLD["cam"] = link(bpy.data.objects.new("c", c))

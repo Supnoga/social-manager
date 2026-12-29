@@ -14,6 +14,7 @@ BASE = dict(n=16, pct=100, rt=True, sea=True, res=1.0, rays=None, steps=None, pe
 VAR = {
     "teraz": {}, "8vzoriek": dict(n=8), "bez_odrazov": dict(rt=False), "more_bez_tiena": dict(sea=False), "tiene_polovica": dict(res=.5),
     "tiene_hrube": dict(res=.25), "bez_luca_tiena": dict(rays=1, steps=1), "pamat": dict(persist=True), "540p": dict(pct=75), "bez_plosnych_svetiel": dict(soft=False),
+    "navrh": dict(n=8, soft=False), "navrh_plus": dict(n=8, soft=False, sea=False, persist=True), "navrh_plus_540": dict(n=8, soft=False, sea=False, persist=True, pct=75),
     "rychle": dict(n=16, rt=False, sea=False, res=.5, rays=1, steps=2, persist=True),
     "rychle8": dict(n=8, rt=False, sea=False, res=.5, rays=1, steps=2, persist=True),
     "rychle8_540": dict(n=8, rt=False, sea=False, res=.5, rays=1, steps=2, persist=True, pct=75),
