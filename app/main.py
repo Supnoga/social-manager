@@ -2859,7 +2859,7 @@ def kino3d_google():
         return _google_page(f"<p>Nepodarilo sa: {_esc(str(e)[:200])}</p>")
     if not url:
         return _google_page("<p>Hotovo, grafika od Googlu je pripojená. Stránku môžeš zavrieť.</p>")
-    return _google_page(f'<p>1. Povoľ prístup firemným účtom N2N. Google ti potom ukáže kód.</p><p><a class="b" target="_blank" rel="noopener noreferrer" href="{_esc(url)}">Povoliť v Googli</a></p>'
+    return _google_page(f'<p>1. Vyber Google účet, na ktorom <b>nie sú žiadne naše YouTube kanály</b> (teda nie firemný N2N ani ten s Brainrot kanálmi), a povoľ prístup. Google ti potom ukáže kód.</p><p>Google automatické vykresľovanie zadarmo výslovne nepovoľuje ani nezakazuje, preto radšej účet bez kanálov. Vždy použi len tento jeden.</p><p><a class="b" target="_blank" rel="noopener noreferrer" href="{_esc(url)}">Povoliť v Googli</a></p>'
                         '<form method="post"><p>2. Kód vlož sem:</p><input name="code" type="password" autocomplete="off" required><button>Pripojiť</button></form>')
 
 

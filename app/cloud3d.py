@@ -2,6 +2,7 @@
 
 Mac ostáva hlavný. Google sa použije, len keď Mac práve vykresľuje iné 3D video. Čo Google nestihne alebo nedá, dorobí Mac.
 Ide to cez oficiálny nástroj Googlu (google-colab-cli), žiada sa len bezplatná grafika T4 a po každom videu sa hneď vráti. Nič sa nekupuje.
+Účet: jeden Google účet bez našich YouTube kanálov (pravidlá Colabu automatický beh zadarmo výslovne neriešia); viac účtov Colab zakazuje.
 Prihlásenie povolí Oliver raz na stránke /api/kino3d/google; prístup ostáva v Kľúčenke Macu, appka ho nevidí.
 Nastavenie kino3d: {"google": true}. Predvolene vypnuté.
 """
