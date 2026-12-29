@@ -27,8 +27,13 @@ PROMPT = """Write a viral YouTube Short in the "In this town" story format (Robl
 Premise: {idea}
 Channel theme: {theme}
 
-Story shape: 1) "In this town, <strange rule>." 2) how everyone obeys it 3) "Except me." 4) what I did 5) the twist 6) a funny punchline.
-First person (I/me), simple words, short punchy sentences (4-14 words), 11-16 sentences, 170-220 words total. No emojis.
+Story: "In this town, <strange rule>." opens it. Then something happens to ME because of the rule: I want one concrete thing, the rule blocks me,
+I try a clever way around it, it works for a moment, and then the rule itself hits back in a way nobody saw coming.
+- Every sentence is caused by the one before ("but", "so", "then", "until"). No list of what everybody in town does: one funny example is enough.
+- One main person besides me with a clear wish (my dad, the mayor, the bully), and they change by the end.
+- The twist follows from the rule, so a viewer could have guessed it but did not. The last sentence is the joke: new, short, never an explanation or a moral.
+- Real things from a kid's life (homework, a dentist, a school bus, a wedding), exact and silly details instead of words like "crazy", "chaos", "insane".
+First person (I/me), simple words, sentences of uneven length (4-14 words), 10-14 sentences, 130-165 words total. No emojis, no "Except me." as a line of its own.
 
 For every sentence pick ONE shot from this fixed library (use only these words):
 loc: {locs} ("town" = aerial view, "landmark" = close on the town landmark)
@@ -40,7 +45,7 @@ crowd_down/crowd_face (optional, street crowd looks down / its face)
 landmark for the whole story: one of {landmarks}
 
 Return only JSON:
-{{"title": "In this town, ... (max 70 chars)", "landmark": "...", "description": "1-2 sentences", "sentences": [{{"text": "...", "shot": {{"loc": "...", "cam": "...", "cast": [...], "fx": [], "prop": "", "big": ""}}}}]}}"""
+{{"title": "In this town, <rule>. <my problem in 2-5 words> (max 70 chars, never tells the twist)", "landmark": "...", "description": "1 sentence: who I am and what I want in this story, no question", "sentences": [{{"text": "...", "shot": {{"loc": "...", "cam": "...", "cast": [...], "fx": [], "prop": "", "big": ""}}}}]}}"""
 
 
 def _theme(project):
@@ -77,12 +82,12 @@ def _clean(st):
 
 
 def _story(idea, project):
-    from .. import ai
+    from .. import ai, story
     txt = idea.get("title") or idea.get("text") or ""
     prompt = PROMPT.format(idea=txt, theme=_theme(project), locs=", ".join(LOCS), cams=", ".join(CAMS),
                            who=", ".join(WHO), acts=", ".join(ACTS), faces=", ".join(FACES), fx=", ".join(FX),
                            props=", ".join(PROPS), landmarks=", ".join(LANDMARKS))
-    s = ai.ask(prompt, "brainrot in_this_town", kind="creative", effort="low")
+    s = ai.ask(prompt, "brainrot in_this_town", kind="creative", effort="low", model=story.brainrot_model())
     if not isinstance(s, dict) or not s.get("sentences"):
         raise RuntimeError("AI nevrátila príbeh")
     return s
@@ -136,7 +141,7 @@ def make(idea, out, ctx):
         pass
     return {"ok": not why, "why": why, "title": title,
             "description": str(s.get("description") or "")[:400],
-            "hashtags": "#inthistown #animation #story #shorts", "voiceover": text}
+            "hashtags": "#inthistown #animatedstory #funnystory", "voiceover": text}
 
 
 def ideas(project, n=20):

@@ -17,8 +17,9 @@ from . import _canvas, voice
 CD = 3.0
 THEMES = ["Space", "Animals", "Human Body", "Geography", "Food", "History", "Science", "Ocean", "Sports", "Inventions",
           "World Records", "Countries", "Dinosaurs", "Movies", "Music", "Money", "Cars", "Weather", "Insects", "General Knowledge"]
-TEMPLATES = ["Only 1% Get All 5 Right: {t} Quiz", "{t} Quiz: Can You Get 5/5?", "Only Geniuses Pass This {t} Quiz",
-             "3 Seconds Per Question: {t} Quiz", "Can You Beat This {t} Quiz?"]
+# 29.12.2026: bez vymyslených „len 1 % ľudí“ a „len géniovia“ (ošúchané a nepravdivé)
+TEMPLATES = ["{t} Quiz: 5 Questions, 3 Seconds Each", "{t} Quiz: Can You Get 5/5?", "{t} Quiz: Every Question Is Harder",
+             "3 Seconds Per Question: {t} Quiz", "{t} Quiz: How Far Do You Get?"]
 SEED = [TEMPLATES[i % len(TEMPLATES)].format(t=t) for i, t in enumerate(THEMES)]
 
 PROMPT = """Write a 5-question YouTube Shorts quiz. Topic: {topic}. Audience: everyone, family friendly.
@@ -55,6 +56,9 @@ def _game(mode, idea, title, n, out):
 
 
 def _topic(title):
+    known = next((t for t in sorted(THEMES, key=len, reverse=True) if t.lower() in (title or "").lower()), None)
+    if known:   # inak by témou bolo celé „Only Geniuses Pass This Ocean“
+        return known
     m = re.search(r"([A-Z][\w ]+?) Quiz", title or "")
     return m.group(1).strip() if m else "General Knowledge"
 
@@ -84,12 +88,14 @@ def make(idea, out, ctx=None):
     n = int(idea.get("id") or zlib.crc32(title.encode()))
     if MODES[n % 4] != "quiz":
         return _game(MODES[n % 4], idea, title, n, out)
+    if re.search(r"only (1%|geniuses)", title, re.I):   # staršie nápady v zásobe
+        title = TEMPLATES[n % len(TEMPLATES)].format(t=_topic(title))
     try:
         qs = _questions(title)
     except Exception as e:
         return {"ok": False, "why": [str(e)[:300]]}
     idx, n = n, len(qs)
-    lines = [(f"Only one percent get all {n} right. You have three seconds.", .3)]
+    lines = [(f"{n} questions, three seconds each, and every one is harder.", .3)]
     for i, q in enumerate(qs):
         lines += [(f"Question {i + 1}. {q['q']}", CD + .25), (q["ans"], .45)]
     lines.append(("How many did you get? Comment your score!", .4))
@@ -125,5 +131,5 @@ def make(idea, out, ctx=None):
         if r.returncode:
             return {"ok": False, "why": ["zvuk: " + r.stderr[-200:]]}
     desc = f"{_topic(title)} quiz: {n} questions, 3 seconds each. How many did you get? Comment your score!"
-    return {"ok": True, "why": [], "title": title[:95], "description": desc, "hashtags": "#quiz #trivia #shorts",
+    return {"ok": True, "why": [], "title": title[:95], "description": desc, "hashtags": f"#quiz #trivia #{re.sub(r'[^a-z]', '', _topic(title).lower())}",
             "voiceover": " ".join(x for x, _ in lines), "duration": T}
