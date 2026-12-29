@@ -706,14 +706,18 @@ class Actor:
         p, r, z = self.base(t)
         mv, h = self.it.get("mv"), max(.3, float(self.hi[2] - self.lo[2]) * z)
         lies = 0.
+        if self.it.get("bury") and place not in WATER:   # zasypaná časť výšky (aj pri naklonenej veci)
+            m = Euler([math.radians(x) for x in r]).to_matrix()
+            zs = [(m @ Vector((x, y, q)))[2] * z for x in (self.lo[0], self.hi[0]) for y in (self.lo[1], self.hi[1]) for q in (self.lo[2], self.hi[2])]
+            p = np.array([p[0], p[1], -min(zs) - cl(float(self.it["bury"]), 0, .8) * (max(zs) - min(zs))])
         if place in WATER and not self.flex and (self.d["draft"] or self.d["lo"][2] > -.06):   # plávajúca vec je kúsok ponorená a drží sa vlny, nevisí nad hladinou
             lies = ss((.6 * h - abs(p[2])) / (.35 * h))
             p = p - [0, 0, (self.d["draft"] * z or .28 * float(self.d["hi"][2] - self.d["lo"][2]) * z) * lies]
         if lies and mv != "bob":
-            p = p + [0, 0, .75 * lies * float(wave(p[0], p[1], t, 2.6 if place == "storm" else 1.))]
+            p = p + [0, 0, cl(1.1 - .12 * h, .75, 1.) * lies * float(wave(p[0], p[1], t, 2.6 if place == "storm" else 1.))]
         elif place in WATER and mv in ("bob", None) and self.it.get("float", mv == "bob"):
             big = 2.6 if place == "storm" else 1.
-            p = p + [0, 0, .75 * float(wave(p[0], p[1], t, big))]
+            p = p + [0, 0, cl(1.1 - .12 * h, .75, 1.) * float(wave(p[0], p[1], t, big))]   # malá vec kopíruje vlnu, inak ju more zakryje
             r = r + [2.2 * big * math.sin(t * 1.1), 2.4 * big * math.sin(t * 1.3 + 1), 0]
         elif mv == "bob":
             p = p + [0, 0, .05 * h * math.sin(t * 1.9)]
@@ -847,7 +851,7 @@ class Rope:
         return [Vector((a, b, c)) for a in (P[:, 0].min(), P[:, 0].max()) for b in (P[:, 1].min(), P[:, 1].max()) for c in (P[:, 2].min(), P[:, 2].max())]
 
 
-PEOPLE = ("person", "scientist", "worker", "baby")
+PEOPLE = ("person", "woman", "old_man", "sailor", "scientist", "worker", "baby")
 WET = ("splash", "foam", "bubbles")
 
 
@@ -975,7 +979,7 @@ class Shot:
         if c.get("part") is None:   # celá vec v obraze; detail sa robí cez part
             f = min(f, 1.06)
         if k:
-            y, p, f = y + (38 if k % 2 else -20), p + (5 if k % 2 else 0), min(max(f, 1.18), f * ((1.15 if isinstance(c.get("on"), list) else 1.4) if k % 2 else 1.1))   # strih na detail nesmie vec odrezať
+            y, p, f = y + (38 if k % 2 else -20), p + (5 if k % 2 else 0), min(max(f, 1.02), f * ((1.15 if isinstance(c.get("on"), list) else 1.4) if k % 2 else 1.1))   # strih na detail nesmie vec odrezať
         fov = math.radians(cl(float(c.get("fov", 42)), 18, 75))
         tv, th = math.tan(fov / 2), math.tan(fov / 2) * 720 / 1280
         ya, pa = math.radians(y), math.radians(cl(p, -60, 85))
@@ -1092,6 +1096,7 @@ class Film:
             d, why, prev, moved = s["b"] - s["a"], set(), None, 0
             small = off = hid = 0
             cut = tiny = 0
+            shown = {}
             for u in (.03, .35, .65, .95):
                 sc = self.set(s["a"] + d * u)
                 cam = WORLD["cam"]
@@ -1106,6 +1111,12 @@ class Film:
                 elif w < .3:
                     small += 1
                 near = s["cam"].get("part") is None
+                for i, a in sc.actors.items():   # aká časť veci je v obraze
+                    if a.seen(d * u) and "n" not in a.it:
+                        Q = [world_to_camera_view(S, cam, v) for v in a.box(d * u, sc.place)]
+                        w0, w1, h0, h1 = min(q.x for q in Q), max(q.x for q in Q), min(q.y for q in Q), max(q.y for q in Q)
+                        ar = max(1e-6, (w1 - w0) * (h1 - h0))
+                        shown[i] = max(shown.get(i, 0), 0 if any(q.z <= 0 for q in Q) else max(0, min(1, w1) - max(0, w0)) * max(0, min(1, h1) - max(0, h0)) / min(ar, .8))
                 area = max(1e-6, (x1 - x0) * (y1 - y0))
                 cut += bool(near and vis >= .02 and vis / area < (.72 if max(np.atleast_1d(s["cam"].get("fill") or 1)) < 1.25 else .55))
                 on = s["cam"].get("on")
@@ -1115,11 +1126,12 @@ class Film:
                     a = sc.actors[hero[0]]
                     if not a.seen(d * u):
                         off += 1
-                    big = 0
+                    big = flat = 0
                     for h in hero:   # aspoň jedna z hlavných vecí musí byť naozaj veľká
                         Q = [world_to_camera_view(S, cam, v) for v in sc.actors[h].box(d * u, sc.place)]
-                        big = max(big, min(1, max(q.x for q in Q)) - max(0, min(q.x for q in Q)), .8 * (min(1, max(q.y for q in Q)) - max(0, min(q.y for q in Q))))
-                    tiny += big < .24
+                        qw, qh = (max(0, min(1, max(v)) - max(0, min(v))) for v in ([q.x for q in Q], [q.y for q in Q]))
+                        big, flat = max(big, qw, .8 * qh), max(flat, qw * qh)
+                    tiny += big < .24 or flat < .05
                     dg = bpy.context.evaluated_depsgraph_get()
                     own = {o.name for h in hero for o, *_ in sc.actors[h].obs} | {q.name for h in hero for q, _ in sc.actors[h].solo}
                     bx = a.box(d * u, sc.place)
@@ -1139,10 +1151,13 @@ class Film:
                 why.add("the hero (cam.on) is out of the frame or not visible for a large part of the shot")
             if small >= 3:
                 why.add("the hero is too small: raise fill or aim the camera at the one main thing")
+            lost = [sc.actors[i].it["t"] for i, v in shown.items() if v < .5] if s["cam"].get("part") is None else []
+            if lost:
+                why.add(f"{', '.join(lost)}: never properly in the picture (cut off or outside): move it close to the hero, make it smaller, put it in cam.on, or leave it out")
             if cut >= 2:
                 why.add("the edge of the picture cuts the hero off: fill 0.8-1.0, a smaller go, or a different yaw")
             if tiny >= 2 and small < 3:
-                why.add("both things are tiny in an empty picture: move them closer together (compare them side by side, at most 1.5 widths apart) or aim cam.on at one")
+                why.add("the main thing is tiny or a thin strip in an empty picture: show something bigger or bulkier, move them closer together (compare them side by side, at most 1.5 widths apart) or aim cam.on at one")
             men = [a for a in sc.actors.values() if a.it["t"] in PEOPLE]
             if men:   # skutočná veľkosť vecí vedľa človeka
                 m = max(men, key=lambda a: a.base(d)[2])
@@ -1154,8 +1169,10 @@ class Film:
                         z = max(a.base(x * d)[2] for x in (.05, .5, .95))
                         if L * z > 2.2 * real * tall and L * z > .5 * tall:
                             why.add(f"'{a.it['t']}' is {L * z / (real * tall):.0f} times too big beside the {m.it['t']}: size {real * tall / L * 1.3:.2f}, held in the hand at about {.45 * tall * 1.75:.1f} high, or show it alone")
-            if k == len(self.f["shots"]) - 1 and d > 3.5 and not any(x > .42 * d for it in s["do"] for x in [g["at"] for g in it.get("go") or []] + [it.get("in") or 0, it.get("t", 0) if "fx" in it and not it.get("loop") else 0]):
-                why.add("the last shot stands still in its second half: give the hero a new go (falls, sinks, opens, drifts away) at about 60 % of the shot")
+            if k == len(self.f["shots"]) - 1 and d > 3:   # posledné sekundy videa nesmú stáť
+                ends = [g["at"] + float(g.get("d", .8)) for it in s["do"] for g in it.get("go") or []] + [(it.get("in") or 0) + .3 for it in s["do"]] + [it.get("t", 0) + 1 for it in s["do"] if "fx" in it and not it.get("loop")]
+                if max(ends) < d - 1.4:
+                    why.add(f"nothing happens in the last {d - max(ends):.1f} seconds of the video: the hero gets one more visible go (sinks, opens, rolls away, is lifted) that lasts until about {d - .4:.1f} s")
             if hid >= 2:
                 why.add("something else stands between the camera and the hero: move it or change yaw")
             if not moved and not sc.fx and len(s["do"]) and not any(a.flex for a in sc.actors.values()):

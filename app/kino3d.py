@@ -37,7 +37,7 @@ MVS = ("bob", "swim", "sway", "spin", "roll", "shake", "drift", "none")
 FX = ("dust", "splash", "bubbles", "smoke", "steam", "sparks", "debris", "ice_chips", "foam", "ink")
 EASES = ("smooth", "linear", "fall", "out", "snap")
 SHAPES = ("box", "ball", "cyl", "lathe", "ring", "tube", "loft", "plate", "lump")
-MATS = ("steel dark_steel rust iron white black grey red orange yellow green blue navy wood gold copper glass window rubber rock sand snow ice coral leaf belly silver pink jelly concrete "
+MATS = ("steel dark_steel rust iron white black grey red orange yellow green blue navy wood gold copper glass window rubber rock sand snow ice coral leaf belly skin silver pink jelly concrete "
         "lamp cyan_light red_light eye lava skin_grey skin_blue").split()
 SOUND = {"dust": "bang", "debris": "bang", "splash": "air", "smoke": "air", "steam": "hiss", "sparks": "hiss", "ice_chips": "bang"}
 
@@ -54,8 +54,8 @@ SPACE: x = right, y = away from the camera, z = up, units as given in THINGS (th
 TIME: seconds inside the shot, or "@word" = the moment the voice says that word in this shot ("@word+.3", "@word#2" = second time). Prefer "@word".
 
 ITEMS
-{"t":"THING","id":"a","at":[x,y,z],"rot":degrees or [rx,ry,rz],"size":1,"mv":"...","go":[{"at":TIME,"to":[x,y,z],"rot":..,"size":..,"d":seconds,"ease":"smooth|linear|fall|out|snap"}],"in":TIME,"out":TIME,"n":count,"gap":[x,y,z],"swarm":radius}
-  go = moves one after another (fall = drops with gravity, snap = sudden). in/out = appears / disappears. n + gap = a row, n + swarm = a school or loose cloud (spilling cargo: a swarm with go ease fall from above the ship down to z=0, beside the ship, never through it). Something that floats is at z=0 from its first frame unless it is falling in. mv = endless motion: """ + " ".join(MVS) + """ (ships on water: bob; animals: swim; things that sink or float: sway).
+{"t":"THING","id":"a","at":[x,y,z],"rot":degrees or [rx,ry,rz],"size":1,"mv":"...","go":[{"at":TIME,"to":[x,y,z],"rot":..,"size":..,"d":seconds,"ease":"smooth|linear|fall|out|snap"}],"in":TIME,"out":TIME,"bury":0.5,"n":count,"gap":[x,y,z],"swarm":radius}
+  go = moves one after another (fall = drops with gravity, snap = sudden). in/out = appears / disappears. bury = share of its height that is sunk in the sand or snow (half buried = 0.5). n + gap = a row (gap [0,0,1] = a tower), n + swarm = a school or loose cloud (spilling cargo: a swarm with go ease fall from above the ship down to z=0, beside the ship, never through it). Something that floats is at z=0 from its first frame unless it is falling in. mv = endless motion: """ + " ".join(MVS) + """ (ships on water: bob; animals: swim; things that sink or float: sway).
 {"rope":[[x,y,z],["id",dx,dy,dz],...],"r":0.06,"mat":"black|chain|steel|orange","go":[{"at":TIME,"pts":[...],"d":..}]}  cable, rope or chain through points ("pulse":1 = light pulses run along it); ["id",dx,dy,dz] = a point fixed on a thing (it follows the thing).
 {"fx":"NAME","at":[x,y,z] or "id","t":TIME,"size":1,"d":seconds,"loop":1}  """ + " ".join(FX) + """; "at":"id" = trail behind a moving thing.
 cam: {"on":"id" or ["id1","id2"],"fill":0.9,"yaw":[from,to],"pitch":[from,to],"part":[dx,dy,dz],"shake":TIME}
@@ -74,7 +74,7 @@ WHAT MAKES IT GOOD
 - Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (part). 2-4 places, bright ones for most shots.
 - Do not let things pass through each other: keep their sizes in mind and leave a gap. Two things that are compared stand side by side, close together, and fill the frame. A named time or place looks like it (1886 = old_sailing_ship, not a yacht). Water effects only on water. Nothing stands between the camera (negative y) and the hero.
 - When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
-- People only as the toy figures from THINGS (person, scientist, worker, baby), small in the scene, never the hero in close-up. Next to a person every thing has its real size (a person is 1.75 m = 2 units; a bottle that is "really 0.3 m" and 1.3 units long gets size 0.28); held in the hand = 0.45 in front of the person at z 0.9, it never rises above the chest. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins).
+- People ONLY as the toy figures from THINGS (person, woman, old_man, sailor, scientist, worker, baby), never a new thing, small in the scene, never the hero in close-up. Next to a person every thing has its real size (a person is 1.75 m = 2 units; a bottle that is "really 0.3 m" and 1.3 units long gets size 0.28); held in the hand = 0.45 in front of the person at z 0.9, it never rises above the chest. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins). Two amounts or times (132 years against a human life) = two towers of cubes side by side, blue_cube and orange_cube with n and gap [0,0,1], one clearly taller, growing with go or in, both in cam.on, the thing itself on top.
 """
 
 EXAMPLE = """EXAMPLE ("A ship's anchor just ripped through the cable that carries your internet." / "The cable is as thin as a garden hose." / "A robot dives down and pulls up the broken end.")
@@ -225,6 +225,8 @@ def compile_film(film, pl, cuts, total):
             if isinstance(q, dict) and q.get("s", "box") in ("box", "ball", "lump") and _num(q.get("size")):
                 q["size"] = [q["size"]] * 3
         why = "no parts" if not isinstance(ps, list) or not ps or len(ps) > 60 else next((w for w in map(bad_part, ps) if w), "")
+        if re.search(r"(^|_)(wo)?m[ae]n($|_)|(^|_)(person|people|girl|boy|lady|guy|child|kid|human|sailor|captain|fisher(man|woman)?|scientist|worker|tourist|finder|figure)($|_)", k):   # ľudí AI kreslí zle, sú v knižnici
+            why = "people must come from THINGS: person, woman, old_man, sailor, scientist, worker, baby"
         if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", k) or why:
             errs.append(f"new thing '{k}': {why or 'bad name'}")
             continue
@@ -287,7 +289,7 @@ def compile_film(film, pl, cuts, total):
                     say("at must be [x,y,z]")
                 if it.get("rot") is not None and not (_num(it["rot"]) or _num(it["rot"], 3)):
                     say("rot must be a number or 3 numbers")
-                for k in ("size", "n", "swarm"):
+                for k in ("size", "n", "swarm", "bury"):
                     if it.get(k) is not None and not _num(it[k]):
                         say(f"{k} must be a number")
                 if it.get("gap") is not None and not _num(it["gap"], 3):
@@ -377,7 +379,7 @@ LOOK = """The image shows a vertical 3D animated short before it is rendered in 
 The words the voice says during each shot:
 {WORDS}
 
-{SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; a thing has an absurd size beside a person (a bottle as big as a man) or sits on a head; something hangs above the water it should float on; the thing the words name (a note, a tool) cannot be made out; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
+{SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; a thing has an absurd size beside a person (a bottle as big as a man) or sits on a head; a person has no face or a strange skin colour; something hangs above the water it should float on; the thing the words name (a note, a tool) cannot be made out; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
 Simple shapes and toy-like materials are the style, that is fine. Only real problems a viewer would notice.
 serious = true when a viewer would not understand the shot or would laugh at it (hero missing, empty picture, wrong thing, broken object); false for something that could just be nicer.
 Reply JSON: {"bad":[{"shot":n,"serious":true,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""
@@ -454,7 +456,7 @@ def film_for(s, pl, words, total, channel=""):
             break
         film, f3, new = f2, c, nw
     (first_bad, hards, _), f3, new, why = best
-    if first_bad or hards > max(1, n // 4):   # zlý prvý záber alebo veľa zlých záberov ani po oprave: radšej kreslené video
+    if first_bad or hards > 1:   # zlý prvý záber alebo veľa zlých záberov ani po oprave: radšej kreslené video
         print(f"kino3d: scenár {s['id']} neprešiel kontrolou:", why)
         return None
     keep({k: v for k, v in new.items() if k not in ugly}, s["id"])
