@@ -189,6 +189,8 @@ def _post_json(post):
     kw = post.get("keywords")
     if isinstance(kw, list):
         keep["keywords"] = [str(x).strip() for x in kw if str(x).strip()][:5]
+    if post.get("story"):   # scenár písaný podľa pravidiel príbehu (story.py), na porovnanie výsledkov
+        keep["story"] = 1
     return json.dumps(keep, ensure_ascii=False) if keep else ""
 
 
@@ -285,6 +287,9 @@ def _long_rules(p, ideas):
             "- STRUCTURE: a new chapter every 70-120 s (chapter names 2-5 words); a surprising twist every 30-45 s stated as a plain fact; an everyday "
             "comparison every 1.5-2 minutes; re-hook lines at about 3:00, 6:00 and 60 % of the video ('And this is where it gets expensive...').\n"
             "- NATURAL BREAKS for ads: after minute 3, every 3-4 minutes close one thought completely, then ask the next question; the answer comes after the break.\n"
+            "- STORIES: build the video on 3 or more true stories, each with somebody who wants something, what went wrong, what they did and an ending nobody expected "
+            "(a named ship, crash, patent fight, robbery, record attempt). Tell each one in full, in order, with the ending last; they carry the explanation, "
+            "the explanation never comes as a lecture. Between chapters the joint is 'but' or 'so', never 'also' or 'another'.\n"
             "- Exactly one subscribe line in minute 2-3 with the channel promise; never at the end.\n"
             "- Every long video differs in structure and story: own example, real people, own numbers. Never invented named characters.\n"
             "- Ending: the strongest final fact or consequence, then one sentence teasing a related topic; no recap, no 'tell us in the comments'.\n"
@@ -705,6 +710,13 @@ def _all_long(ids):
     return bool(rows) and all(r["f"] == "long" for r in rows)
 
 
+def _all_short(ids):
+    if not ids:
+        return False
+    rows = db.q(f"SELECT COALESCE(format,'short') f FROM ideas WHERE id IN ({','.join('?' * len(ids))})", tuple(ids))
+    return bool(rows) and all(r["f"] == "short" for r in rows)
+
+
 def _teaser_picks(params):
     """Kolobeh nápadov: 3 krátke k dlhému videu vyberá naslepo iné volanie AI. Pri chybe ide všetko po starom."""
     from . import idealoop
@@ -725,6 +737,10 @@ def run_task(name, params):
     prompt_fn, apply_fn, kind = TASKS[name]
     if name == "teasers" and "picks" not in params:
         params = dict(params, picks=_teaser_picks(params))
+    from . import story
+    ids = [params["idea_id"]] if name == "teasers" else (params.get("idea_ids") or []) if name == "scripts" else []
+    if ids and (name == "teasers" or _all_short(ids)) and story.for_ideas(ids):
+        return apply_fn(params, story.write(name, params))   # 29.12.2026: krátke videá ako príbeh
     prompt = prompt_fn(params)
     if name == "scripts" and _all_long(params.get("idea_ids") or []):
         kind = "premium"  # dlhé video: lepší model, bežné Shorts a nápady ostávajú na lacnejšom
@@ -822,6 +838,9 @@ def bad_short_title(t):
 def shorten_short(idea_id):
     """Scenár krátkeho videa podľa receptu 6.12.: 60-75 slov (20-26 s), posledná veta uzavrie situáciu prvej,
     názov 40-60 znakov „Vec: tvrdenie“. Jedno volanie lacného modelu a len keď treba; AI vyberie scény a vety (opis scén ostáva). Vráti True, keď niečo zmenil."""
+    from . import story
+    if story.for_ideas([idea_id]):
+        return story.ensure(idea_id)
     sc = db.one("SELECT id, title, voiceover, scenes FROM scripts WHERE idea_id=? AND is_source=1", (idea_id,))
     if not sc:
         return False

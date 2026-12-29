@@ -33,6 +33,13 @@ def _words(s):
     return [w for w in re.findall(r"[^\s]+", s or "") if re.search(r"\w", w)]
 
 
+def is_story(s):
+    try:
+        return bool((json.loads(s.get("post") or "{}") or {}).get("story"))
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
 def script_checks(s, long):
     """Pravidlá receptu na texte (scenár, názov, popis, hashtagy). Vráti [(kľúč, ok, hodnota, cieľ)]."""
     vo = s.get("voiceover") or ""
@@ -59,6 +66,12 @@ def script_checks(s, long):
                 ("slov v prvých 30 s", len(_words(" ".join(vo.split()[:80]))) <= 80, min(n, 80), "≤ 80"),
                 ("názov znakov", 35 <= len(title) <= 60, len(title), "35-60"),
                 ("názov bez ? a !", not re.search(r"[?!]", title), title, "bez ? a !")]
+    elif is_story(s):   # 29.12.2026: krátke písané ako príbeh majú vlastné pravidlá (story.py)
+        from . import story
+        bad_ = dict(story.problems(vo))
+        out += [(k, k not in bad_, bad_.get(k, ""), "pravidlá príbehu") for k in ("dĺžka textu", "prvá veta", "spojenie viet", "zvrat", "koniec", "čísla", "otázky", "frázy")]
+        out += [("názov", not story.bad_title(title), title, "18-66 znakov, bez you/your/secret"),
+                ("hashtagy", len(tags) == 3, len(tags), "presne 3")]
     else:
         q = vo.count("?")
         you = len(re.findall(r"\byou(r|'re)?\b", low))
@@ -119,7 +132,7 @@ def video_checks(m, long, words=None, cuts=None):
         out += [("dĺžka", m["dur"] >= 510, m["dur"], "≥ 8:30"),
                 ("hlasitosť LUFS", lufs is not None and abs(lufs + 14) <= 1.0, lufs, "-14 ± 1")]
     else:
-        out += [("dĺžka", 19 <= m["dur"] <= 31, m["dur"], "20-26 s (max ~30)"),
+        out += [("dĺžka", 19 <= m["dur"] <= 36, m["dur"], "20-32 s (max ~36)"),
                 ("hlasitosť LUFS", lufs is not None and abs(lufs + 12) <= 1.0, lufs, "-12 ± 1"),
                 ("ticho na konci", m.get("ticho_koniec_s", 0) <= 0.1, m.get("ticho_koniec_s"), "≤ 0,1 s")]
     out.append(("špička dBTP", tp is not None and tp <= -0.9, tp, "≤ -1"))

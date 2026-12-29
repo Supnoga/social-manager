@@ -30,7 +30,8 @@ Structure:
   ("about", "over", "nearly"); never invent precise figures. If the topic has no reliable numbers, skip it.
 - every item must be a concrete THING that can be shown as one simple picture (an animal, object, vehicle, food, planet, building...).
 Fields:
-- title: YouTube title, max 60 chars, "Top 5 ... (#1 Is ...)" style, no emoji.
+- title: YouTube title, max 60 chars, no emoji. It must NOT give away #1. Use a different shape in every video: "Top 5 Deadliest Animals: Sharks Don't Make It"
+  (the famous thing that is missing), "The 5 Heaviest Animals Alive, Ranked", "Top 5 Fastest Hits in Sports: #1 Isn't Golf", "Top 5 Biggest Islands (#2 Is Mostly Jungle)".
 - board: list heading in CAPS, max 22 chars (e.g. "DEADLIEST ANIMALS").
 - unit: what the numbers measure, CAPS, max 22 chars (e.g. "DEATHS A YEAR", "KM/H", "TONNES"), or "".
 - hook: {name: CAPS 1-2 words, pic: one plain English noun for its picture, label: short badge text max 12 chars (e.g. "6 / YEAR"),
@@ -39,8 +40,8 @@ Fields:
   value: the number as a plain number (e.g. 500, 1000000) or null, pre: text before the number ("" or "$"), suf: text after ("+", " KM/H", "%"),
   say: "Number five. The hippo. About 500 people a year." (rank words, then the name, then the number written in DIGITS, max 14 words)}].
   The item with rank 1 also has tease: a 4-6 word line said before it is revealed ("And number one is tiny.").
-- outro: one short sentence that leads back to the hook so the video loops ("That's why sharks don't even make this list.").
-- description: 1-2 sentences for YouTube + "Which one surprised you?". tags: 5 lowercase tags.
+- outro: one short sentence with a NEW surprising true fact about #1, never a recap and never a question ("One mosquito can smell a person from about 50 meters.").
+- description: 1-2 sentences for YouTube: what is measured and which year or source the numbers come from, without telling #1. tags: 5 lowercase tags about the subject.
 """
 
 SHAPE = ('{"title":"","board":"","unit":"","hook":{"name":"","pic":"","label":"","say":""},'
