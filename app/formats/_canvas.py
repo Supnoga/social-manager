@@ -72,6 +72,8 @@ def render(name, data, out, stills=None, log=print, stage=False, frames=None):
             args.append("--ignore-gpu-blocklist")
             if sys.platform.startswith("linux"):   # v cloude bez grafickej karty
                 args += ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+            elif sys.platform == "darwin":   # bez tohto kreslí prehliadač bez okna procesorom, nie grafikou Macu
+                args += ["--enable-gpu", "--use-angle=metal"]
         b = pw.chromium.launch(executable_path=exe, args=args) if exe else pw.chromium.launch(args=args)
         try:
             pg = b.new_page(viewport={"width": 540, "height": 960})
@@ -87,6 +89,8 @@ def render(name, data, out, stills=None, log=print, stage=False, frames=None):
             if errs:
                 raise RuntimeError("formát " + name + ": " + errs[0][:300])
             info = pg.evaluate("window.INFO")
+            if stage and log:
+                log(f"{name}: kreslí " + pg.evaluate("(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'neznáme'})()"))
             fps = int(info.get("fps", 30))
             n = int(info["frames"])
             grab = "(i)=>{frame(i);return CV.toDataURL('image/jpeg',0.92)}"

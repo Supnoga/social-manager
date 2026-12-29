@@ -146,6 +146,8 @@ def _render(spec, out):
         args = ["--ignore-gpu-blocklist"]
         if sys.platform.startswith("linux"):   # v cloude bez grafickej karty; na Macu kreslí grafika (oveľa rýchlejšie)
             args += ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+        elif sys.platform == "darwin":
+            args += ["--enable-gpu", "--use-angle=metal"]
         b = pw.chromium.launch(executable_path=exe, args=args) if exe else pw.chromium.launch(args=args)
         ff = None
         try:
