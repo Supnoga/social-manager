@@ -196,8 +196,16 @@ def test_dark_words_and_deep_animals_get_black_water():
     ws = [{"w": "nearly", "s": .1, "e": .4}, {"w": "black", "s": .5, "e": .9}]
     f3, _, _ = k3.compile_film({"shots": [{"shot": "hero", "a": "whale", "place": "deep"}, {"shot": "hero", "a": "whale", "place": "deep"}]}, [(0, 2, ws), (2, 4, W[2:])], [[], []], 4)
     assert [s["place"] for s in f3["shots"]] == ["midnight", "deep"]
+    f3, _, _ = k3.compile_film({"shots": [{"shot": "hero", "a": "whale", "place": "deep"}, {"shot": "hero", "a": "squid", "place": "deep"}]}, PL, [[], []], 4)
+    assert [s["place"] for s in f3["shots"]] == ["midnight"] * 2
 
 
 def test_one_side_shot_left_is_accepted_after_a_repair(monkeypatch):
     f3, asked = flow(monkeypatch, [FILM, {"shots": {"2": FILM["shots"][1]}}], [{}, {}], [{2: "x"}, {2: "x"}])
     assert f3 and asked == ["kino3d", "kino3d-fix"]
+
+
+def test_accepted_shot_is_not_rejected_later(monkeypatch):
+    fix = {"shots": {"1": dict(FILM["shots"][0], cam={"on": "a"}), "2": dict(FILM["shots"][1], cam={"on": "zzz"})}}
+    f3, asked = flow(monkeypatch, [FILM, fix], [{}, {}], [{1: "bad", 2: ("nicer", False)}, {2: "suddenly bad"}])
+    assert f3 and asked == ["kino3d", "kino3d-fix"] and "shake" not in f3["shots"][0]["cam"] and f3["shots"][1]["cam"]["on"] == "c"

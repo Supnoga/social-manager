@@ -8,6 +8,7 @@ import math
 
 UNDER, WATER, DRY = ("deep", "abyss", "seabed", "reef"), ("surface", "sunset", "storm"), ("land", "beach", "ice", "studio")
 TWIN = {"penguin": "penguin_swim", "person": "freediver", "woman": "freediver", "sailor": "diver", "man": "freediver", "explorer": "diver"}   # čo sa pod vodou vymení za plávajúcu podobu
+CLOUDS = ("glow_plankton",)
 PEOPLE = ("person", "woman", "old_man", "sailor", "scientist", "worker", "baby")
 # druh: (povinné veci, dovolené miesta - prvé je náhradné, opis pre AI)
 KINDS = {
@@ -150,12 +151,15 @@ def expand(sh, info, i=0):
         c, r = spot(A, sh["of"])
         q = float(sh.get("ratio") or 0) or (r * 2 * A.real / A.max / Thing(b, info).real if A.real and Thing(b, info).real else 1)
         B = Thing(b, info, long=2 * r * A.s / min(6, max(.15, q)))
-        x = c[0] * A.s + r * A.s + B.ext(0) / 2 + .3 * r * A.s
-        y, zz = (c[1] - r) * A.s - B.ext(1) / 2, z + c[2] * A.s   # v hĺbke oka, aby sa pri pohybe kamery neposunul pred iné miesto
+        gap = .25 * r * A.s   # vec visí presne pod okom, mimo obrysu tela: obraz je na výšku a nevyzerá to ako druhé oko
+        drop = max(r, min(1.8 * r, c[2] - A.lo[2])) * A.s + gap + B.ext(2) / 2
+        if place not in ("deep", "space"):   # nad zemou musí byť miesto
+            z += max(0, drop + B.ext(2) / 2 + .3 - z - c[2] * A.s)
+        zz, x, y = z + c[2] * A.s, c[0] * A.s, c[1] * A.s
         off = [-(B.lo[k] + B.hi[k]) / 2 * B.s for k in range(3)]
-        do = [A.item("a", [0, 0, z], mv=None), B.item("b", [x + off[0] + 3, y + off[1], zz + off[2]], go=[lin([x + off[0], y + off[1], zz + off[2]], .35, .1, ease="out")])]   # vec na porovnanie je v obraze takmer od začiatku
-        half = (r * A.s * 2 + B.ext(0)) / 2 + .1
-        cam = {"on": [x + B.ext(0) / 2 - half, c[1] * A.s, zz], "span": 2 * max(half, r * A.s, B.ext(2) / 2), "fill": .95, "yaw": [-4, 6], "pitch": [5, 3]}
+        do = [A.item("a", [0, 0, z], mv=None), B.item("b", [x + off[0], y + off[1], zz - drop + off[2] - 3], go=[lin([x + off[0], y + off[1], zz - drop + off[2]], .35, .1, ease="out")])]
+        lo, hi = zz - drop - B.ext(2) / 2, zz + r * A.s
+        cam = {"on": [x, y, (lo + hi) / 2], "span": max((hi - lo) * .92, 2.3 * r * A.s, B.ext(0) * 1.15), "fill": .95, "yaw": [-8, 6], "pitch": [4, 2]}
 
     elif kind in ("compare", "meet"):
         A, B = Thing(a, info), Thing(b, info)
@@ -345,12 +349,14 @@ def expand(sh, info, i=0):
         cam = {"on": "a", "fill": [.8, .9], "yaw": yaw, "pitch": [5, -4], "follow": .85}
 
     elif kind == "swarm":
-        A = mk(a, 1.15 if b else 1.5)
+        A = mk(a, 9 if a in CLOUDS else 1.15 if b else 1.5)
         B = mk(b, 4.2) if b else None
         n = max(6, min(24, n))
         z = 0 if place in ("deep", "space") else 3.2
         do = [A.item("a", [-1.2, 1.6 + B.ext(1) / 2 if B else 0, z], mv="swim" if A.flex else "bob", n=n, swarm=2.4 if not B else 2.9, go=[lin([1.2, 1.6 + B.ext(1) / 2 if B else 0, z + .3])])]
-        if place in WATER and not A.flex:   # plávajúce veci ležia na hladine v rade za sebou
+        if a in CLOUDS:   # žiariaci planktón: niekoľko oblakov okolo hrdinu
+            do = [A.item(f"a{j}", [x, y, z + q], mv="drift", **({"size": 1} if j else {})) for j, (x, y, q) in enumerate(((0, 2.2, 0), (-1.5, -1.6, 1.5), (1.4, 1, -2.2)))]
+        elif place in WATER and not A.flex:   # plávajúce veci ležia na hladine v rade za sebou
             m = max(3, min(7, round(n ** .5)))
             do = [A.item(f"a{j}", [(j % m - (m - 1) / 2) * 2.0 + (j // m % 2) * .9 - .5, (j // m) * 2.1, 0], mv="bob", rot=(j * 77) % 360, go=[lin([(j % m - (m - 1) / 2) * 2.0 + (j // m % 2) * .9 + .5, (j // m) * 2.1, 0])]) for j in range(min(18, n))]
         elif place in DRY:
@@ -406,8 +412,8 @@ def expand(sh, info, i=0):
 
     elif kind == "across":
         B = mk(b, 9)
-        A = mk(a, 3.2)
-        place = out["place"] = place if place in DRY else "studio"
+        A = mk(a, 3.8)
+        place = out["place"] = "studio" if A.flex else "land"
         night = False
         zb, x = level(B, place), B.ext(0) / 2
         top = zb + B.hi[2] * B.s
@@ -418,7 +424,9 @@ def expand(sh, info, i=0):
               {"t": "light_dot", "id": "d", "at": r2([-x + .3 + A.ext(0) / 2, 0, za + (A.lo[2] + A.hi[2]) / 2 * A.s]), "size": .32, "in": round(t0, 3), "go": [lin([x, 0, za + (A.lo[2] + A.hi[2]) / 2 * A.s], d, t0)]}]
         for j in range(8):
             do.append({"t": "light_dot", "id": f"d{j}", "at": r2([-x + .3 + A.ext(0) / 2 + (2 * x - .3 - A.ext(0) / 2) * (j + 1) / 8, 0, za + (A.lo[2] + A.hi[2]) / 2 * A.s]), "size": .16, "in": round(t0 + d * (j + 1) / 8, 3)})
-        cam = {"on": "b", "fill": [.98, 1.04], "yaw": [-48, -38], "pitch": [30, 24]}
+        cam = {"on": "b", "fill": [1., 1.05], "yaw": [-64, -56], "pitch": [36, 30]}
+        if A.flex:   # morské zviera: pokojné tmavomodré štúdio
+            sh["col"] = "#1b5f8c"
 
     elif kind == "beat":
         A = mk(a, 4)

@@ -38,7 +38,7 @@ MVS = ("bob", "swim", "sway", "spin", "roll", "shake", "drift", "beat", "none")
 FX = ("dust", "splash", "bubbles", "smoke", "steam", "sparks", "debris", "ice_chips", "foam", "ink")
 EASES = ("smooth", "linear", "fall", "out", "snap")
 DEEP = {"squid", "anglerfish", "blobfish", "goblin_shark", "glow_fish", "glow_jellyfish"}
-DARK = re.compile(r"\b(black|dark|darkness|midnight|lightless|pitch-black|no light)\b", re.I)
+DARK = re.compile(r"\b(black|dark|darkness|midnight|lightless|pitch-black|no light|glow|glows|glowing|shimmer|bioluminescen\w*)\b", re.I)
 SHAPES = ("box", "ball", "cyl", "lathe", "ring", "tube", "loft", "plate", "lump")
 MATS = ("steel dark_steel rust iron white black grey red orange yellow green blue navy wood gold copper glass window rubber rock sand snow ice coral leaf belly skin silver pink jelly concrete "
         "lamp cyan_light red_light eye lava skin_grey skin_blue").split()
@@ -265,6 +265,8 @@ def compile_film(film, pl, cuts, total):
         why = "no parts" if not isinstance(ps, list) or not ps or len(ps) > 60 else next((w for w in map(bad_part, ps) if w), "")
         if re.search(r"(^|_)(wo)?m[ae]n($|_)|(^|_)(person|people|girl|boy|lady|guy|child|kid|human|sailor|captain|fisher(man|woman)?|scientist|worker|tourist|finder|figure)($|_)", k):   # ľudí AI kreslí zle, sú v knižnici
             why = "people must come from THINGS: person, woman, old_man, sailor, scientist, worker, baby"
+        if re.search(r"glow|light|plankton|biolum|spark", k):
+            why = "glowing things are in THINGS: glow_plankton, glow_jellyfish, glow_fish, anglerfish"
         if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", k) or why:
             errs.append(f"new thing '{k}': {why or 'bad name'}")
             continue
@@ -366,6 +368,10 @@ def compile_film(film, pl, cuts, total):
         if len(errs) == e0:
             shots.append({"a": a, "b": min(b, total), "cuts": cuts[i], "place": "deep" if sh["place"] == "midnight" else sh["place"], "do": do, "cam": cam,
                           **({"col": col} if isinstance(col, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", col) else {})})
+    if any(DEEP & {s.get("kind", {}).get("a"), s.get("kind", {}).get("b")} for s in shots):   # video o tvorovi z hĺbky: všetka voda je čierna
+        for x in shots:
+            if x.get("kind") and x["place"] == "deep":
+                x["place"] = "midnight"
     if errs:
         return None, errs, new
     own = saved()
@@ -485,7 +491,7 @@ def film_for(s, pl, words, total, channel=""):
         if errs:
             print("kino3d: ani oprava nesedí:", "; ".join(errs)[:300])
             return None
-    ugly, best, seen = set(), None, ("", "")
+    ugly, best, seen, fine = set(), None, ("", ""), set()
     f3 = fill(s["id"], f3)
     for round_ in range(3):   # náhľady -> oprava -> náhľady -> oprava -> posledná kontrola rozhodne
         d = _folder(s["id"], f3)
@@ -499,11 +505,15 @@ def film_for(s, pl, words, total, channel=""):
             hard |= {k} if bad else set()
             why[k] = (why[k] + "; " if k in why else "") + w
             ugly |= {it.get("t") for it in f3["shots"][k - 1]["do"]}
+        look = [json.dumps({k: v for k, v in x.items() if k != "cuts"}, sort_keys=True) for x in f3["shots"]]
+        hard = {k for k in hard if look[k - 1] not in fine}   # čo raz prešlo a nezmenilo sa, znova sa neodmieta (kontrola si vie protirečiť)
+        fine |= {x for k, x in enumerate(look, 1) if k not in hard}
         rank = (1 in hard, len(hard), len(why))
         if best is None or rank < best[0]:   # oprava môže záber aj zhoršiť: platí najlepšia verzia
             best = (rank, f3, new, why)
         if not hard or round_ == 2 or round_ and 1 not in hard and len(hard) == 1:   # drobnosti ďalšiu opravu nestoja
             break
+        why = {k: w for k, w in why.items() if k in hard}   # opravujú sa len vážne zlé zábery, dobré sa opravou zbytočne kazili
         print(f"kino3d: scenár {s['id']}, meniam zábery", why)
         fix = ask(p + "\n\nYOUR PREVIOUS ANSWER\n" + json.dumps(film, ensure_ascii=False) + "\n\nThe rendered frames were checked. Change ONLY these shots, and as little as possible: when the kind already fits the words, keep it and change the thing, place or at:\n"
                   + "\n".join(f"- shot {k}: {w}" for k, w in sorted(why.items()))

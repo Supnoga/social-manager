@@ -136,6 +136,7 @@ GL=[{"c":"#7ff6ff","glow":7},{"c":"#8effb0","glow":6},{"c":"#ff8ad8","glow":6}]
 import random as _r
 _q=_r.Random(5)
 thing("glow_specks","cloud of tiny glowing deep-sea creatures, 9 wide (for the dark deep sea)",[O([k,k,k],[_q.uniform(-4.5,4.5),_q.uniform(-1.5,2.5),_q.uniform(-5,5)],GL[i%3]) for i in range(56) for k in [_q.choice((.05,.07,.1,.15))]],line=1)
+thing("glow_plankton","cloud of plankton that glows bright blue in the dark (in a swarm it lights up around the animal b)",[O([k,k,k],[_q.uniform(-4.5,4.5),_q.uniform(-1.5,1.5),_q.gauss(0,1.7)],{"c":"#35d6ff","glow":7}) for i in range(110) for k in [_q.choice((.04,.06,.09,.13))]])
 thing("light_dot","glowing dot",[O([1,1,1],[0,0,0],{"c":"#ffe9a0","glow":8})],line=1)
 thing("football_pitch","football pitch seen from above, lies flat, 10 long",[B([10,6.6,.12],[0,0,.06],"leaf",bevel=0)]+[B([.09,6,.02],[x,0,.125],"white",bevel=0) for x in(-4.6,0,4.6)]+[B([9.2,.09,.02],[0,y,.125],"white",bevel=0) for y in(-3,3)]+[R(.9,.045,[0,0,.12],"white")]+[U([[x,-.5,.1],[x,-.5,.55],[x,.5,.55],[x,.5,.1]],.05,"white") for x in(-4.6,4.6)]+[B([.08,2.6,.02],[x,0,.125],"white",bevel=0) for x in(-3.4,3.4)]+[B([1.2,.08,.02],[x,y,.125],"white",bevel=0) for x in(-4,4) for y in(-1.3,1.3)],real=105)
 thing("plate","white dinner plate standing upright, 1 wide, faces the camera (size comparison)",[C(.5,.05,[0,0,.5],"white",rot=[90,0,0],seg=60),R(.44,.04,[0,-.03,.5],"white",rot=[90,0,0]),R(.3,.012,[0,-.035,.5],"blue",rot=[90,0,0])])
@@ -148,7 +149,7 @@ for n,m in dict(bottle=.3,plastic_bottle=.25,rubber_duck=.09,faded_duck=.09,gold
     old_man=1.7,sailor=1.75,scientist=1.75,worker=1.8,baby=.7,giant_wave=30,magnifying_glass=.25,clock=.4).items(): T[n]["real"]=m
 from modely3d_mena import things as _mod
 for n,v in _mod().items(): T[n]=v   # voľné modely (CC0); čo malo rovnaké meno, nahradí krajší model
-T["glow_fish"]=dict(d="small deep-sea fish that glows green",model="fish_salmon",flex=.8,mid=1,real=.1,glowall=2)
+T["glow_fish"]=dict(d="small glowing green deep-sea fish",model="fish_salmon",flex=.8,mid=1,real=.1,glowall=.7)
 T["old_sailing_ship"]=dict(T.pop("tall_ship"),d="wooden three-masted sailing ship of the 1700s-1800s"); T["cruise_ship"]["d"]="big white cruise ship"
 OUT=__import__('pathlib').Path(__file__).resolve().parent.parent/'app'/'stage3d'
 json.dump(T,open(OUT/'things.json','w'),separators=(',',':'))
