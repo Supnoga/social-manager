@@ -129,8 +129,18 @@ SAIL={"c":"#f1e7cd","rough":.9}
 def mast(x,h): return [C(.13,h,[x,0,1.3+h/2],"wood",r2=.07)]+[p for z,w,k in((.30,3.6,.24),(.56,3.0,.22),(.80,2.2,.17)) for p in (C(.06,w,[x+.12,0,1.3+h*(z+k/2)],"wood",rot=[90,0,0]),L([[0,w*.36,.03,0],[h*k*.5,w*.44,.05,.34],[h*k,w*.47,.03,0]],SAIL,at=[x+.16,0,1.3+h*(z-k/2)],rot=[0,-90,0],sq=5))]
 thing("old_sailing_ship","wooden three-masted sailing ship of the 1700s-1800s with square sails, 15 long, 11 tall, waterline z=0",hull(13,3.0,1.5,-1.1,{"c":"#4a2f1e","rough":.8},{"c":"#2c211a","rough":.8})+[B([2.6,2.3,1.0],[-5.0,0,1.9],"wood",bevel=.06),B([.05,1.7,.4],[-6.32,0,1.9],"lamp",bevel=.01),U([[6.0,0,1.5],[8.4,0,2.7]],.1,"wood",r2=.05)]+mast(-3.6,7.6)+mast(.2,9.4)+mast(3.7,8.2)+[P([[4.0,2.6],[8.2,2.7],[4.0,7.6]],SAIL,thick=.05,round=0),U([[3.7,0,9.2],[8.4,0,2.7]],.03,"black"),U([[-3.6,0,8.7],[.2,0,10.4],[3.7,0,9.2]],.03,"black")])
 T["sailboat"]["d"]="modern sailing yacht, 7 long, 9 tall, waterline z=0 (for old times use old_sailing_ship)"
+GL=[{"c":"#7ff6ff","glow":7},{"c":"#8effb0","glow":6},{"c":"#ff8ad8","glow":6}]
+import random as _r
+_q=_r.Random(5)
+thing("glow_specks","cloud of tiny glowing deep-sea creatures, 9 wide (for the dark deep sea)",[O([k,k,k],[_q.uniform(-4.5,4.5),_q.uniform(-1.5,2.5),_q.uniform(-5,5)],GL[i%3]) for i in range(56) for k in [_q.choice((.05,.07,.1,.15))]],line=1)
+thing("plate","white dinner plate standing upright, 1 wide, faces the camera (size comparison)",[C(.5,.05,[0,0,.5],"white",rot=[90,0,0],seg=60),R(.44,.04,[0,-.03,.5],"white",rot=[90,0,0]),R(.3,.012,[0,-.035,.5],"blue",rot=[90,0,0])])
+thing("lungs","pair of pink lungs with windpipe, 1.8 tall, faces the camera; use with beat",[O([.85,.6,1.35],[-.5,0,.75],"pink",rot=[0,10,0]),O([.85,.6,1.35],[.5,0,.75],"pink",rot=[0,-10,0]),C(.11,.75,[0,0,1.55],"white"),U([[-.35,0,.95],[0,0,1.3],[.35,0,.95]],.09,"white")])
+thing("brain","pink brain, 1.4 long, looks to +x",[O([1.3,.62,.95],[0,-.27,.6],"pink"),O([1.3,.62,.95],[0,.27,.6],"pink"),O([.55,.7,.4],[-.45,0,.25],"pink")]+[U([[x-.15,-.5,.35+z],[x,-.6,.6+z],[x+.18,-.52,.75+z]],.05,{"c":"#d9788c"}) for x,z in((-.4,.05),(-.1,-.1),(.15,.1),(.4,-.05),(-.2,.2))])
 # skutočná dĺžka v metroch: kontrola podľa nej stráži veľkosť vedľa človeka
-for n,m in dict(bottle=.3,plastic_bottle=.25,rubber_duck=.09,faded_duck=.09,gold_bar=.25,crab=.25,clam=1,fish=.3,clownfish=.1,coral_branch=.5,coral_ball=.5,plastic_bag=.5,barrel=.9,crate=1,lifebuoy=.75,tire=.65,penguin=1.1,hook=.6,treasure_chest=1,jellyfish=.6,octopus=1.5,turtle=1.2).items(): T[n]["real"]=m
+for n,m in dict(bottle=.3,plastic_bottle=.25,rubber_duck=.09,faded_duck=.09,gold_bar=.25,crab=.25,clam=1,fish=.3,clownfish=.1,coral_branch=.5,coral_ball=.5,plastic_bag=.5,barrel=.9,crate=1,lifebuoy=.75,tire=.65,penguin=1.1,hook=.6,treasure_chest=1,jellyfish=.6,octopus=1.5,turtle=1.2,plate=.27,lungs=.3,brain=.17,cargo_ship=300,tanker=330,cruise_ship=300,fishing_boat=12,sailboat=12,rowboat=3.5,old_steamship=150,warship=150,submarine=110,mini_sub=5,anchor=4,
+    shipping_container=6,propeller=8,buoy=4,oil_rig=150,lighthouse=40,iceberg=150,ice_floe=6,rock=2,sea_mountain=3000,hydrothermal_vent=15,seaweed=10,shark=5,whale=25,dolphin=2.5,squid=12,shipwreck=120,coin=.025,globe=12742000,
+    satellite=10,car=4.5,bus=12,airplane=60,skyscraper=200,eiffel_tower=330,house=10,cable_cutaway=.1,garden_hose=.1,rov=2.5,diver=2.4,wooden_plank=2,note_rolled=.12,note_open=.2,old_sailing_ship=50,person=1.75,woman=1.7,
+    old_man=1.7,sailor=1.75,scientist=1.75,worker=1.8,baby=.7,giant_wave=30,magnifying_glass=.25,clock=.4).items(): T[n]["real"]=m
 OUT=__import__('pathlib').Path(__file__).resolve().parent.parent/'app'/'stage3d'
 json.dump(T,open(OUT/'things.json','w'),separators=(',',':'))
 # druhý krok: rozmery každej veci zmeria Blender (python tools/kniznica3d.py CESTA_K_PYTHONU_S_BLENDEROM), AI podľa nich ukladá veci na seba

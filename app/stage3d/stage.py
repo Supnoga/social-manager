@@ -22,6 +22,9 @@ from mathutils import Euler, Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 from bpy_extras.object_utils import world_to_camera_view
 
+sys.path.insert(0, str(Path(__file__).parent))
+import shots  # noqa: E402
+
 TAU = math.tau
 S = R = None
 
@@ -356,8 +359,25 @@ def thing_data(name):
         V, F, M, mats, solo = bake(sp["parts"])
         allv = np.vstack([V] + [s[0] + s[3] for s in solo]) if solo else V
         _thing[name] = {"me": to_mesh(V, F, M, mats, sp.get("flat")), "V": V, "solo": [(to_mesh(v, f, [0] * len(f), [m]), at, sp_) for v, f, m, at, sp_ in solo],
-                        "lo": allv.min(0), "hi": allv.max(0), "flex": float(sp.get("flex", 0)), "draft": float(sp.get("draft", 0))}
+                        "lo": allv.min(0), "hi": allv.max(0), "flex": float(sp.get("flex", 0)), "draft": float(sp.get("draft", 0)), "eye": eye_of(sp, V, F, M, mats)}
     return _thing[name]
+
+
+def eye_of(sp, V, F, M, mats):
+    """Stred a polomer oka na strane kamery (diely z materiálu eye), alebo None. Pri modeloch zvonku je zapísané v údajoch."""
+    if sp.get("eye"):
+        return sp["eye"]
+    k = [i for i, m in enumerate(mats) if m == "eye"]
+    P = np.array([V[j] for f, m in zip(F, M) if m in k for j in f]) if k else np.zeros((0, 3))
+    if len(P) and P[:, 1].min() < -.01 and P[:, 1].max() > .01:
+        P = P[P[:, 1] < 0]
+    return None if not len(P) else [[float(x) for x in (P.min(0) + P.max(0)) / 2], float(np.ptp(P, axis=0).max() / 2)]
+
+
+def info(name):
+    """Rozmery veci pre hotové zábery (shots.py)."""
+    d, sp = thing_data(name), THINGS[name]
+    return {"lo": d["lo"].tolist(), "hi": d["hi"].tolist(), "flex": d["flex"], "real": sp.get("real"), "spots": {"eye": d["eye"]} if d["eye"] else {}}
 
 
 # ---------------------------------------------------------------- prostredia
@@ -623,7 +643,14 @@ def set_place(sh):
     e = WORLD["ramp"]
     for i, k in ((0, 0), (1, 1), (2, 2)):
         e[i].color = col(sky[k])
+    dark = float(sh.get("dark") or 0)   # tma v hĺbke: slabé okolie a úzky lúč na hrdinu
+    if dark:
+        for q in (e[0], e[1], e[2]):
+            q.color = [x * dark * .5 for x in list(q.color)[:3]] + [1]
+        FOG["col"].default_value = [x * dark * .5 for x in list(FOG["col"].default_value)[:3]] + [1]
+        power, sun = power * .8, sun * 1.1
     WORLD["power"].default_value = power
+    WORLD["dark"] = dark
     s = WORLD["sun"]
     s.data.energy, s.data.color, s.rotation_euler = sun, col(sc)[:3], (rot[0], rot[1], 0)
     WORLD["rim"].data.energy = 0 if p in ("studio", "space") else 0
@@ -632,7 +659,7 @@ def set_place(sh):
         build_set(k)
     for k, obs in SETS.items():
         for o in obs:
-            o.hide_render = bool(k not in use)
+            o.hide_render = bool(k not in use or k == "shafts" and sh.get("dark"))
     if "caus" in ANIM:
         ANIM["caus_amp"].default_value = .8 if p == "abyss" else 2.6
     if "backdrop" in ANIM:
@@ -999,6 +1026,11 @@ class Shot:
         if isinstance(on, list) and len(on) == 3 and all(isinstance(x, (int, float)) for x in on):
             z = float(self.sh["cam"].get("span", 3)) / 2
             return [Vector(on) + Vector((a * z, b * z, c * z)) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+        c = self.sh["cam"].get("spot")   # časť veci: stred v jej súradniciach a polomer, kamera ide s ňou
+        if c and on in self.actors and t >= float(self.sh["cam"].get("zoom_at", 0)):
+            p, r, z = self.actors[on].at(t, self.place)
+            m = Matrix.LocRotScale(Vector(p), Euler([math.radians(x) for x in r]), Vector((z,) * 3)) @ Vector(c[:3])
+            return [m + Vector((x, y, q)) * c[3] * z for x in (-1, 1) for y in (-1, 1) for q in (-1, 1)]
         ids = on if isinstance(on, list) else [on]
         pts = []
         for i in ids:
@@ -1034,7 +1066,9 @@ class Shot:
             cen = cen + rx * ((min(xs) + max(xs)) / 2 - cen.dot(rx)) + uz * ((min(zs) + max(zs)) / 2 - cen.dot(uz))
             return cen, max(xs) - min(xs), max(zs) - min(zs)
 
-        mid = [frame(d * x) for x in (.15, .5, .85)]
+        za = c.get("zoom_at")
+        lo_t, hi_t = (0, d) if za is None else (0, za - .02) if t < za else (za, d)   # pred skokom na detail a po ňom sa rámuje zvlášť
+        mid = [frame(lo_t + (hi_t - lo_t) * x) for x in (.15, .5, .85)]
         W, H = max(.3, sorted(m[1] for m in mid)[1]), max(.3, sorted(m[2] for m in mid)[1])
         if any(g.get("size") is not None for i in self.sh["do"] if i.get("id") == c.get("on") for g in i.get("go") or []):   # vec rastie: rámuje sa najväčšia
             W, H = max(m[1] for m in mid + [frame(d)]), max(m[2] for m in mid + [frame(d)])
@@ -1045,7 +1079,7 @@ class Shot:
             dist *= .5
         # sleduje pohyb veci mäkko, s malým oneskorením
         foll = float(c.get("follow", 1))
-        ts = [cl(t - .28 + .14 * i, 0, d) for i in range(4)]
+        ts = [cl(t - .28 + .14 * i, lo_t, hi_t) for i in range(4)]
         now, home = sum((frame(x)[0] for x in ts), Vector()) / 4, frame(float(c.get("aim_t", 0) or 0))[0]
         cen = home.lerp(now, foll)
         if c.get("part") is not None:
@@ -1053,6 +1087,9 @@ class Shot:
             P = self.target(t)
             lo, hi = [min(v[i] for v in P) for i in range(3)], [max(v[i] for v in P) for i in range(3)]
             cen = cen + Vector([pt[i] * (hi[i] - lo[i]) / 2 for i in range(3)])
+        if c.get("aim") is not None:   # vec odchádza z obrazu (potápa sa): kamera ostane pri hladine
+            cen = V3(c["aim"])
+            cen = Vector([float(x) for x in cen])
         near = max((v - cen).dot(dirv) for v in self.target(t)) if c.get("part") is None else 0
         dist = max(dist + near * .35, near * 1.1 + .25)   # nikdy nie dovnútra veci
         pos = cen + dirv * dist
@@ -1086,7 +1123,10 @@ class Shot:
         if self.wide is None:
             self.wide = cl(dist * .9, 2, 14)
         if self.place == "deep":   # hlbšie = tmavšie
-            WORLD["power"].default_value = SKY["deep"][3] * cl(1 + min(0., cen.z) / 22, .45, 1)
+            WORLD["power"].default_value = SKY["deep"][3] * cl(1 + min(0., cen.z) / 22, .45, 1) * (.55 if WORLD.get("dark") else 1)
+        if self.place == "reef":   # koraly nestoja medzi kamerou a hrdinom
+            for o in SETS.get("reefset", []):
+                o.hide_render = bool(o.location.y < cen.y - .4 and (o.location - pos).length < dist * 1.6)
         for o in SETS.get("motes", []):
             q = o["p"]
             w = self.wide
@@ -1102,8 +1142,8 @@ class Film:
     def __init__(self, film):
         THINGS.update(json.loads((Path(__file__).parent / "things.json").read_text()))
         THINGS.update(film.get("things") or {})
-        self.f, self.cur, self.k = film, None, -1
         world()
+        self.f, self.cur, self.k = shots.fill_in(film, info), None, -1
 
     def shot_at(self, gt):
         sh = self.f["shots"]
@@ -1151,11 +1191,11 @@ class Film:
                 w = max(min(1, x1) - max(0, x0), .7 * (min(1, y1) - max(0, y0)))
                 if any(p.z <= 0 for p in P) and s["cam"].get("part") is None:
                     why.add("the camera is inside the hero: lower fill or move things apart")
-                if vis < .02:
+                if vis < (.02 if not s.get("made") else .004):
                     off += 1
-                elif w < .3:
+                elif w < (.3 if not s.get("made") else .16):
                     small += 1
-                near = s["cam"].get("part") is None
+                near = s["cam"].get("part") is None and not s["cam"].get("free") and not s["cam"].get("spot")
                 for i, a in sc.actors.items():   # aká časť veci je v obraze
                     if a.seen(d * u) and "n" not in a.it and not THINGS[a.it["t"]].get("line"):
                         Q = [world_to_camera_view(S, cam, v) for v in a.box(d * u, sc.place)]
@@ -1178,7 +1218,7 @@ class Film:
                         Q = [world_to_camera_view(S, cam, v) for v in sc.actors[h].box(d * u, sc.place)]
                         qw, qh = (max(0, min(1, max(v)) - max(0, min(v))) for v in ([q.x for q in Q], [q.y for q in Q]))
                         big, flat = max(big, qw, .8 * qh), max(flat, qw * qh)
-                    tiny += big < .24 or flat < .05
+                    tiny += not s.get("made") and (big < .24 or flat < .05)
                     dg = bpy.context.evaluated_depsgraph_get()
                     own = {o.name for h in hero for o, *_ in sc.actors[h].obs} | {q.name for h in hero for q, _ in sc.actors[h].solo}
                     bx = a.box(d * u, sc.place)
@@ -1189,7 +1229,7 @@ class Film:
                         ok, hit, _, _, ob, _ = S.ray_cast(dg, cam.location, dv.normalized(), distance=dv.length)
                         if ok and ob.name not in own and not ob.hide_render and not ob.name.startswith(("sp", "sh", "fx", "pl", "rp", "ln")):
                             blocked += 1
-                    hid += blocked >= 3
+                    hid += blocked >= 3 and s.get("made") != "reveal"
                 now = np.array([list(o.matrix_world.translation) + [4 * o.matrix_world.median_scale] for o in list(sc.objs())[:60]] or [[0, 0, 0, 0]])
                 if prev is not None and prev.shape == now.shape and np.abs(now - prev).max() > .02:
                     moved += 1
@@ -1199,7 +1239,7 @@ class Film:
             if small >= 3:
                 why.add("the hero is too small: raise fill or aim the camera at the one main thing")
             soft = set()   # vedľajšie veci: posúdi ich kontrola obrazu, samy video nezamietnu
-            low = [i for i, v in shown.items() if v < .5] if s["cam"].get("part") is None else []
+            low = [i for i, v in shown.items() if v < .5] if s["cam"].get("part") is None and not s.get("made") else []   # hotové zábery sú odskúšané
             on = s["cam"].get("on")
             on = on if isinstance(on, list) else [on]
             lost = [sc.actors[i].it["t"] for i in low]
@@ -1248,6 +1288,9 @@ def main():
     film = json.loads(Path(sys.argv[1]).read_text())
     mode = sys.argv[2]
     F = Film(film)
+    if mode == "fill":   # hotové zábery rozpísané na veci a kameru
+        print("FILM " + json.dumps(F.f), flush=True)
+        return
     if mode == "check":
         print("CHECK " + json.dumps(F.check()), flush=True)
         return

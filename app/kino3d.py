@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from . import cloud3d, db
+from .stage3d import shots as ready
 
 DIR = Path(__file__).parent / "stage3d"
 WORK = db.DATA_DIR / "kino3d"
@@ -44,49 +45,33 @@ SOUND = {"dust": "bang", "debris": "bang", "splash": "air", "smoke": "air", "ste
 SYSTEM = ("You are the director of a top 3D animated explainer channel (the look of Zack D. Films, but with things instead of faces). "
           "You build every shot from a 3D library by writing a compact shot list. Answer ONLY with JSON.")
 
-GUIDE = """Write the shot list of a vertical 3D short video as ONE JSON object. A 3D engine renders it; you only say which thing is where, what it does and when, and what the camera looks at. The engine frames the camera by itself from the real size of the thing, adds captions (bottom third), extra cuts and the logo.
+GUIDE = """Write the shot list of a vertical 3D short video as ONE JSON object. For every shot you choose one ready-made SHOT KIND and the things that play in it. The engine knows the real size of every thing and does all placing, sizing, motion and camera work by itself; it also adds captions, extra cuts and the logo. Never write coordinates.
 
 FORMAT
-{"shots":[{"place":"seabed","do":[ITEM,...],"cam":{...}}, ...],"things":{...only when needed...}}
-Exactly one shot per line of the SHOT LIST, same order. 1-5 items per shot.
+{"shots":[{"shot":"KIND","a":"THING","b":"THING","place":"PLACE","at":"@word", ...}, ...],"things":{...only when needed...}}
+Exactly one shot per line of the SHOT LIST, same order. Allowed keys: shot, a, b, place, at, of, do, n, n2, ratio, rate, col ("#rrggbb", studio colour).
+at = "@word" = the moment the voice says that word in this shot ("@word+.3" later, "@word#2" the second time): the hit, jump, change or appearance happens exactly then. Use it whenever the kind has such a moment.
 
-SPACE: x = right, y = away from the camera, z = up, units as given in THINGS (they are not to one scale: use "size" to make a comparison right). Things look towards +x and stand on z=0 (swimming animals: at = centre of the body). The camera stands at negative y.
-TIME: seconds inside the shot, or "@word" = the moment the voice says that word in this shot ("@word+.3", "@word#2" = second time). Prefer "@word".
-
-ITEMS
-{"t":"THING","id":"a","at":[x,y,z],"rot":degrees or [rx,ry,rz],"size":1,"mv":"...","go":[{"at":TIME,"to":[x,y,z],"rot":..,"size":..,"d":seconds,"ease":"smooth|linear|fall|out|snap"}],"in":TIME,"out":TIME,"bury":0.5,"n":count,"gap":[x,y,z],"swarm":radius}
-  go = moves one after another (fall = drops with gravity, snap = sudden). in/out = appears / disappears. bury = share of its height that is sunk in the sand or snow (half buried = 0.5). n + gap = a row (gap [0,0,1] = a tower), n + swarm = a school or loose cloud (spilling cargo: a swarm with go ease fall from above the ship down to z=0, beside the ship, never through it). Something that floats is at z=0 from its first frame unless it is falling in. mv = endless motion: """ + " ".join(MVS) + """ (ships on water: bob; animals: swim; things that sink or float: sway; a heart: beat, with "rate":[beats per second at the start, at the end], it can slow down).
-{"rope":[[x,y,z],["id",dx,dy,dz],...],"r":0.06,"mat":"black|chain|steel|orange","go":[{"at":TIME,"pts":[...],"d":..}]}  cable, rope or chain through points ("pulse":1 = light pulses run along it); ["id",dx,dy,dz] = a point fixed on a thing (it follows the thing).
-{"fx":"NAME","at":[x,y,z] or "id","t":TIME,"size":1,"d":seconds,"loop":1}  """ + " ".join(FX) + """; "at":"id" = trail behind a moving thing.
-cam: {"on":"id" or ["id1","id2"],"fill":0.9,"yaw":[from,to],"pitch":[from,to],"part":[dx,dy,dz],"shake":TIME}
-  fill = share of the frame the target takes (0.8-1.05, the whole thing stays in the picture; for a close-up use part). yaw 0 = straight from the front side, -40 = from its back left, 40 = from its front right, 180 = from behind; the two values make the camera travel slowly (10-25 degrees). pitch 0-15 normal, 40-80 from above, negative from below. part = look closer at a part of it, -1..1 on each axis ([1,0,0] = its nose, [0,0,1] = its top). shake = camera hit at the moment of impact.
-
-NEW THINGS: at most 2 that the video cannot do without and the library does not have (the hero must be the real recognisable thing). "things":{"lower_name":{"d":"what it is, size","parts":[PART,...],"real":real length in metres,"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x:
-box size,[taper],[bevel] | ball size | cyl r,[r2 top],h | lathe prof [[r,z],..] | ring R,r | tube pts,r,[r2] | loft secs [[x,half_width,half_height,z_centre],..],[sq 2-9 = squarer] (bodies, hulls, fuselages) | plate pts [[x,z],..],thick (flat outline: fins, sails, wings) | lump size,seed,rough (rocks, ice)
-Every part must overlap the part it is attached to (eyes half sunk into the head, a neck between body and head); this is measured. Every part: "s" shape, "at":[x,y,z] centre, "rot":[rx,ry,rz], "mat", optional "n"+"step":[x,y,z] repeat, "around":1 with n = around the z axis, "mirror":"y", "spin":["x|y|z",turns per second]. A cylinder stands upright; rot [0,90,0] lays it along x.
-mat: one of """ + " ".join(MATS) + """ or "#hex" or {"base":"rock","c":"#hex","rough":0.5,"metal":0,"glow":0}.
+SHOT KINDS (required keys in brackets)
+{KINDS}
 
 WHAT MAKES IT GOOD
-- One physical event drives the video: something heavy falls, snaps, sinks, collides, gets pulled or crushed. Show cause and effect, not a tour of objects.
-- Every shot shows LITERALLY what the voice says in that second. ONE hero per shot, and cam.on is that hero. An object named in a comparison is in the picture as itself.
-- Something moves at 0.0 s and something new happens on the key word (hits, breaks, appears, lights up). The hero has go or mv in every shot.
-- SHOT 1 is the hook: the thing the first sentence names, huge, already in the middle of its extreme moment at 0.0 (nothing fades in or arrives later). The last shot shows the same thing again; when it is longer than 3.5 s something new happens in its second half.
-- Neighbouring shots differ in place, angle or scale. Every third shot is a close-up (part). 2-4 places, bright ones for most shots.
-- Do not let things pass through each other (measured): keep their sizes in mind and leave a gap, a rope stands beside the hero, not behind it. Two things that are compared stand side by side, close together, and fill the frame. A named time or place looks like it (1886 = old_sailing_ship, not a yacht). Water effects only on water. Nothing stands between the camera (negative y) and the hero.
-- Swimming animals and divers point their nose where they go: rot [0,60,0] = head first down, [0,-60,0] = up. A standing animal (penguin) is only for ice and land.
-- DEPTH: place deep, the hero falls 8-14 units with its nose down and a depth_line 1.4 beside it (x), cam.on = the hero alone: the bands and specks rush past and it gets darker. Two depths compared (a human 200 m, a whale 500 m): one depth_line at x 0, the two heroes at x -1 and 1 sink to z -2 and z -5 (the true ratio), both in cam.on, the first stops, the second goes on. Not with cubes, not in the studio.
-- "As tall / as deep as 2 towers" = one item with n 2 and gap [0,0,its height], everything beside it in the same frame. Never a second copy hanging in the air.
-- A thing named by the voice is in the picture at the moment its word is said, not only before it.
-- A small hero against a huge thing (penguin and tower): the hero stands in the foreground (y -3 or nearer) and fills the picture (cam.on = the hero, fill 0.6), the huge thing is whole behind it (y 6-10, smaller size). Never frame the huge thing with the hero as a dot.
-- Heart, breath, muscle, brain: show it ALONE and huge as the hero of its own shot (heart with mv beat), or beside the animal, never over its body or face.
-- When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
-- People ONLY as the toy figures from THINGS (person, woman, old_man, sailor, scientist, worker, baby), never a new thing, small in the scene, never the hero in close-up. Next to a person every thing has its real size (a person is 1.75 m = 2 units; a bottle that is "really 0.3 m" and 1.3 units long gets size 0.28); held in the hand = 0.45 in front of the person at z 0.9, it never rises above the chest. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins). Two amounts or times (132 years against a human life) = two towers of cubes side by side, blue_cube and orange_cube with n and gap [0,0,1], one clearly taller, growing with go or in, both in cam.on, the thing itself on top.
+- Every shot shows LITERALLY what the voice says in that second, with the thing it names. First decide what the sentence is really about (its size? its eye? a fall? two things compared?), then take the kind that shows exactly that. "Eyes as big as dinner plates" = compare, a squid, of eye, b plate, ratio 1. "As long as three buses" = stack. "It weighs more than" = compare. "200 metres down, the whale 500" = depths. "In total darkness" = dark.
+- SHOT 1 is the hook: the thing the first sentence names, huge, in the middle of something extreme (crash, drop, leap, sink, chase, dive, giant, detail). A stranger must recognise it at once. No at later than 1 second there.
+- The last shot shows the thing of shot 1 again, in another kind, and something happens in it.
+- Neighbouring shots differ in kind, and in place or thing. No kind more than twice in a video, hero at most twice. 2-4 places, bright ones for most shots.
+- Things live where they belong: fish and divers in water, cars and houses on land, ships on water, a standing penguin on ice. Comparisons and amounts look best in the studio or deep.
+- Numbers are only spoken. No text, icons or charts in the picture; show a number with stack, amounts or compare.
+- People only from THINGS (person, woman, old_man, sailor, scientist, worker, baby), never in detail.
+
+NEW THINGS: only when the hero of the video is missing in THINGS (at most 2; look twice, a similar thing from the list is better than a new one). "things":{"lower_name":{"d":"what it is","parts":[PART,...],"real":its longest side in metres,"flex":1 only for swimming animals}}; 6-30 parts, all touching, right proportions, standing on z=0, nose to +x (x = length, y = width, z = up):
+box size,[taper],[bevel] | ball size | cyl r,[r2 top],h | lathe prof [[r,z],..] | ring R,r | tube pts,r,[r2] | loft secs [[x,half_width,half_height,z_centre],..],[sq 2-9 = squarer] (bodies, hulls, fuselages) | plate pts [[x,z],..],thick (flat outline: fins, sails, wings) | lump size,seed,rough (rocks, ice)
+Every part must overlap the part it is attached to (eyes half sunk into the head, a neck between body and head); this is measured. Every part: "s" shape, "at":[x,y,z] centre, "rot":[rx,ry,rz], "mat", optional "n"+"step":[x,y,z] repeat, "around":1 with n = around the z axis, "mirror":"y", "spin":["x|y|z",turns per second]. A cylinder stands upright; rot [0,90,0] lays it along x. Eyes get mat eye.
+mat: one of """ + " ".join(MATS) + """ or "#hex" or {"base":"rock","c":"#hex","rough":0.5,"metal":0,"glow":0}.
 """
 
-EXAMPLE = """EXAMPLE ("A ship's anchor just ripped through the cable that carries your internet." / "The cable is as thin as a garden hose." / "A robot dives down and pulls up the broken end.")
-{"shots":[{"place":"seabed","do":[{"t":"anchor","id":"a","at":[-3,0,0],"rot":[0,-12,0],"mv":"shake","go":[{"at":0,"to":[4,0,0],"d":2.6,"ease":"linear"}]},{"rope":[["a",0,0,2.95],[-7,0,9]],"mat":"chain","r":0.12},{"rope":[[1.4,-9,0.15],[1.4,0,0.2],[1.4,9,0.15]],"r":0.12,"mat":"black","go":[{"at":"@ripped","pts":[[1.4,-9,0.15],[4.2,0,0.9],[1.4,9,0.15]],"d":0.8}]},{"fx":"dust","at":"a","t":0,"size":1.6,"loop":1}],"cam":{"on":"a","fill":1,"yaw":[25,10],"pitch":[8,5],"shake":"@ripped"}},
-{"place":"studio","col":"#3fa7d6","do":[{"t":"cable_cutaway","id":"c","at":[0,1.2,0],"mv":"bob"},{"t":"garden_hose","id":"h","at":[-9,-1.2,0],"go":[{"at":"@garden","to":[0,-1.2,0],"d":0.5,"ease":"out"}]}],"cam":{"on":["c","h"],"fill":1.1,"yaw":[40,25],"pitch":[24,16]}},
-{"place":"abyss","do":[{"t":"rov","id":"r","at":[-1,0,5],"mv":"bob","go":[{"at":0,"to":[0,0,0.3],"d":1.6},{"at":"@pulls","to":[0,0,5],"d":1.8}]},{"rope":[["r",1.9,-0.2,0.45],[4,0,0.1],[12,2,0.1]],"r":0.1,"mat":"black"},{"fx":"bubbles","at":"r","t":0,"loop":1}],"cam":{"on":"r","fill":0.9,"yaw":[-35,-15],"pitch":[8,4]}}]}"""
+EXAMPLE = """EXAMPLE ("A ship's anchor just smashed the cable that carries your internet." / "The cable is as thin as a garden hose." / "A robot pulls up the broken end.")
+{"shots":[{"shot":"drop","a":"anchor","b":"cable_cutaway","place":"seabed","at":"@smashed"},{"shot":"compare","a":"cable_cutaway","b":"garden_hose","place":"studio","col":"#3fa7d6","at":"@garden"},{"shot":"pull","a":"rov","place":"seabed","at":"@pulls"}]}"""
 
 
 # ---------- nastavenie a Blender ----------
@@ -159,10 +144,10 @@ def keep(new, sid=0):
 
 def guide():
     own = list(saved().items())[-150:]
-    size = lambda v: "" if not v.get("box") else " [" + ", ".join(f"{c} {a:g}..{b:g}" for c, a, b in zip("xyz", *v["box"])) + "]"
-    metres = lambda v: f"; really {v['real']:g} m" if v.get("real") else ""
-    return (GUIDE + "\nPLACES: " + "; ".join(f"{k} ({v})" for k, v in PLACES.items())
-            + "\nTHINGS (in brackets the real extent at size 1; use it to put things ON or beside each other): " + "; ".join(f"{k} ({v['d']}{metres(v)}){size(v)}" for k, v in library().items())
+    metres = lambda v: "" if not v.get("real") else f", {v['real']:g} m" if v["real"] < 1e4 else ""
+    kinds = "\n".join(f"- {k} ({', '.join(need.split())}): {d}" + (f" (only in: {', '.join(p)})" if p else "") for k, (need, p, d) in ready.KINDS.items())
+    return (GUIDE.replace("{KINDS}", kinds) + "\nPLACES: " + "; ".join(f"{k} ({v})" for k, v in PLACES.items())
+            + "\nTHINGS (with their real longest side): " + "; ".join(f"{k} ({v['d']}{metres(v)})" for k, v in library().items())
             + ("\nMORE THINGS: " + "; ".join(f"{k} ({str(v.get('d', ''))[:80]})" for k, v in own) if own else "") + "\n\n" + EXAMPLE)
 
 
@@ -213,6 +198,42 @@ def bad_part(p):
     return ""
 
 
+def ready_shot(sh, known, a, ws, say):
+    """Skontroluje hotový záber od AI a vráti ho s časom v sekundách."""
+    kind, k = sh["shot"], {}
+    if kind not in ready.KINDS:
+        say(f"unknown shot kind '{kind}'")
+        return k
+    need, places, _ = ready.KINDS[kind]
+    k["shot"], k["place"] = kind, sh.get("place") if sh.get("place") in PLACES and (not places or sh["place"] in places) else places[0] if places else None
+    if not k["place"]:
+        say(f"unknown place '{sh.get('place')}'")
+    for x in ("a", "b"):
+        if sh.get(x) or x in need.split():
+            k[x] = sh.get(x)
+            if not isinstance(k[x], str) or k[x] not in known:
+                say(f"unknown thing '{sh.get(x)}' in {x}")
+    for x in ("n", "n2", "ratio"):
+        if sh.get(x) is not None or x in need.split():
+            k[x] = sh.get(x)
+            if not _num(k[x]) or k[x] <= 0:
+                say(f"{kind} needs {x} = a number above 0")
+    if "of" in need.split() or sh.get("of"):
+        k["of"] = sh.get("of") if sh.get("of") in ("eye", "head", "tail", "top", "bottom", "middle") else "middle"
+    if isinstance(sh.get("do"), str):
+        k["do"] = sh["do"]
+    if _num(sh.get("rate")) or _num(sh.get("rate"), 2):
+        k["rate"] = sh["rate"]
+    if isinstance(sh.get("col"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", sh["col"]):
+        k["col"] = sh["col"]
+    if sh.get("at") is not None:
+        try:
+            k["at"] = when(sh["at"], a, ws)
+        except (ValueError, TypeError) as e:
+            say(str(e)[:120])
+    return k
+
+
 def compile_film(film, pl, cuts, total):
     """Zoznam od AI -> údaje pre stage.py. Vráti (film3d, [chyby po anglicky], nové veci)."""
     errs = []
@@ -241,6 +262,12 @@ def compile_film(film, pl, cuts, total):
     for i, (sh, (a, b, ws)) in enumerate(zip(film["shots"], pl)):
         e0 = len(errs)
         say = lambda w: errs.append(f"shot {i + 1}: {w}")
+        if isinstance(sh, dict) and sh.get("shot"):   # hotový záber: rozmiestnenie dopočíta stage3d/shots.py
+            k = ready_shot(sh, known, a, ws, say)
+            if len(errs) == e0:
+                used |= {k[x] for x in ("a", "b") if k.get(x)}
+                shots.append({"a": a, "b": min(b, total), "cuts": cuts[i], "place": k.pop("place"), "kind": k})
+            continue
         if not isinstance(sh, dict) or not isinstance(sh.get("do"), list) or not sh["do"]:
             say("no items")
             continue
@@ -336,11 +363,23 @@ def compile_film(film, pl, cuts, total):
 
 
 def _folder(sid, f3):
-    h = hashlib.sha256((json.dumps(f3, sort_keys=True) + (DIR / "stage.py").read_text() + (DIR / "things.json").read_text()).encode()).hexdigest()[:10]
+    h = hashlib.sha256((json.dumps(f3, sort_keys=True) + (DIR / "stage.py").read_text() + (DIR / "shots.py").read_text() + (DIR / "things.json").read_text()).encode()).hexdigest()[:10]
     d = WORK / f"{sid}_{h}"
     d.mkdir(parents=True, exist_ok=True)
     (d / "film.json").write_text(json.dumps(f3), encoding="utf-8")
     return d
+
+
+def fill(sid, f3):
+    """Hotové zábery rozpíše na veci, pohyb a kameru podľa skutočných rozmerov vecí (bez vykresľovania)."""
+    if not any(s.get("kind") for s in f3["shots"]):
+        return f3
+    d = _folder(sid, f3)
+    m = re.search(r"^FILM (.*)$", _run([d / "film.json", "fill"], 300), re.M)
+    if not m:
+        raise RuntimeError("3D: zábery sa nepodarilo rozpísať")
+    shutil.rmtree(d, ignore_errors=True)
+    return json.loads(m[1])
 
 
 def geometry(d):
@@ -388,7 +427,7 @@ The words the voice says during each shot:
 {WORDS}
 
 {SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; a thing has an absurd size beside a person (a bottle as big as a man) or sits on a head; a person has no face or a strange skin colour; something hangs above the water it should float on; the thing the words name (a note, a tool) cannot be made out; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
-The pictures cannot hold text, numbers, gauges, icons or counters: never ask for them, a number is only spoken. In the fix name things, their place, size and motion. A fast dive or flight is shown by the background rushing past, so the hero itself may stay in the middle in a and b.
+The pictures cannot hold text, numbers, gauges, icons or counters: never ask for them, a number is only spoken. In the fix name another shot kind or other things ("compare with of eye", "dark", "drop b"); the engine itself does sizes and positions. A fast dive or flight is shown by the background rushing past, so the hero itself may stay in the middle in a and b.
 Simple shapes and toy-like materials are the style, that is fine. A heart alone in the picture, or half sunk in the chest of an animal, is fine. Two shots with the same hero and place are bad only when the angle and size are the same too. Only real problems a viewer would notice.
 serious = true when a viewer would not understand the shot or would laugh at it (hero missing, empty picture, wrong thing, broken object); false for something that could just be nicer.
 Reply JSON: {"bad":[{"shot":n,"serious":true,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""
@@ -431,6 +470,7 @@ def film_for(s, pl, words, total, channel=""):
             print("kino3d: ani oprava nesedí:", "; ".join(errs)[:300])
             return None
     ugly, best = set(), None
+    f3 = fill(s["id"], f3)
     for round_ in range(3):   # náhľady -> oprava -> náhľady -> oprava -> posledná kontrola rozhodne
         d = _folder(s["id"], f3)
         why = geometry(d)
@@ -463,7 +503,7 @@ def film_for(s, pl, words, total, channel=""):
         if errs:
             print("kino3d: oprava záberov nesedí:", "; ".join(errs)[:300])
             break
-        film, f3, new = f2, c, nw
+        film, f3, new = f2, fill(s["id"], c), nw
     (first_bad, hards, _), f3, new, why = best
     if first_bad or hards > 1:   # zlý prvý záber alebo veľa zlých záberov ani po oprave: radšej kreslené video
         print(f"kino3d: scenár {s['id']} neprešiel kontrolou:", why)

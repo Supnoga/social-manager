@@ -93,7 +93,7 @@ def render(d, out, n):
         _run("new", "-s", name, "--gpu", "T4", timeout=400)
         job.write_text("import os; os.makedirs('/content/sm3d', exist_ok=True)", encoding="utf-8")
         _run("exec", "-s", name, "-f", job, "--timeout", 120, timeout=400)
-        for f in (DIR / "stage.py", DIR / "things.json", d / "film.json"):
+        for f in (DIR / "stage.py", DIR / "shots.py", DIR / "things.json", d / "film.json"):
             _run("upload", "-s", name, f, "content/sm3d/" + f.name)
         code = (DIR / "colab_job.py").read_text(encoding="utf-8")
         for k in range(0, len(todo), PART):

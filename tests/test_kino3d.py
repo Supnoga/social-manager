@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app import ai, kino3d as k3  # noqa: E402
+from app.stage3d import shots as ready  # noqa: E402
 
 W = [{"w": "Anchor", "s": .1, "e": .5}, {"w": "falls.", "s": .6, "e": 1.2}, {"w": "Cable", "s": 2.1, "e": 2.6}, {"w": "snaps.", "s": 3.0, "e": 3.6}]
 PL = [(0, 2, W[:2]), (2, 4, W[2:])]
@@ -119,7 +120,7 @@ def test_off_by_default_and_never_for_long(monkeypatch):
 
 def test_guide_knows_diving_things_and_beat():
     g, lib = k3.guide(), k3.library()
-    for t in ("penguin_swim", "freediver", "dive_sled", "depth_line", "heart"):
+    for t in ("penguin_swim", "freediver", "dive_sled", "plate", "heart"):
         assert t in lib and t + " (" in g
     assert lib["depth_line"]["line"] and "beat" in k3.MVS and "never ask for them" in k3.LOOK
 
@@ -133,3 +134,48 @@ def test_geometry_puts_serious_first(monkeypatch, tmp_path):
     rows = [{"shot": 1, "why": "side", "soft": 1}, {"shot": 1, "why": "hero"}, {"shot": 2, "why": "side", "soft": 1}]
     monkeypatch.setattr(k3, "_run", lambda *a: "CHECK " + json.dumps(rows) + "\n")
     assert k3.geometry(tmp_path) == {1: "hero; side", 2: "small: side"}
+
+
+def info(n):
+    v = k3.library()[n]
+    return {"lo": v["box"][0], "hi": v["box"][1], "flex": v.get("flex"), "real": v.get("real"), "spots": {"eye": [[-.1, -.5, 0], .2]} if n == "squid" else {}}
+
+
+@pytest.mark.parametrize("kind", list(ready.KINDS))
+@pytest.mark.parametrize("a,b", [("squid", "plate"), ("person", "whale"), ("cargo_ship", "eiffel_tower")])
+def test_every_ready_shot_gives_valid_data(kind, a, b):
+    for place in k3.PLACES:
+        for dur in (.9, 3.2, 6):
+            for i in range(2):
+                sh = {"shot": kind, "a": a, "b": b, "place": place, "n": 5, "n2": 2, "ratio": 2, "of": "eye", "a_": 0, "b_": dur, "at": .5 if i else None}
+                if kind in ("compare", "meet"):
+                    sh.pop("of")
+                s = ready.expand(sh, info, i)
+                ids = {x["id"] for x in s["do"] if x.get("id")}
+                on = s["cam"]["on"]
+                assert s["place"] in k3.PLACES and (isinstance(on, str) and on in ids or all(isinstance(x, (int, float)) or x in ids for x in on))
+                for x in s["do"]:
+                    assert "rope" in x or x.get("fx") in k3.FX or x["t"] in k3.library()
+                    assert all(g["at"] >= 0 and g["d"] > 0 for g in x.get("go", []))
+                json.dumps(s)
+
+
+def test_ready_shot_from_ai_is_checked_and_timed():
+    ok = {"shots": [{"shot": "drop", "a": "anchor", "b": "car", "place": "land", "at": "@falls"}, {"shot": "dive", "a": "penguin", "place": "land"}]}
+    f3, errs, _ = k3.compile_film(ok, PL, [[], []], 4)
+    assert not errs and f3["shots"][0]["kind"]["at"] == .6 and f3["shots"][1]["place"] == "deep"
+    for bad, want in (({"shot": "teleport", "a": "car"}, "unknown shot kind"), ({"shot": "compare", "a": "car", "place": "land"}, "unknown thing"), ({"shot": "depths", "a": "car", "b": "car"}, "ratio")):
+        assert want in " ".join(k3.compile_film({"shots": [bad, ok["shots"][1]]}, PL, [[], []], 4)[1])
+
+
+def test_true_size_compare_and_eye():
+    s = ready.expand({"shot": "compare", "a": "whale", "b": "bus", "place": "deep", "a_": 0, "b_": 3}, info)
+    long = {x["id"]: x["size"] * max(b - a for a, b in zip(*k3.library()[x["t"]]["box"])) for x in s["do"]}
+    assert abs(long["a"] / long["b"] - 25 / 12) < .01
+    e = ready.expand({"shot": "detail", "a": "squid", "of": "eye", "place": "deep", "a_": 0, "b_": 3}, info)
+    assert e["cam"]["spot"][:3] == [-.1, -.5, 0]
+
+
+def test_guide_is_short():
+    g = k3.guide()
+    assert len(g) < 22000 and all(f"- {k} (" in g for k in ready.KINDS)
