@@ -17,7 +17,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import ai, anim, brainrot, brand, cloud3d, content, db, explainer, footage, gdrive, idealoop, kino, kino3d, languages, media, scheduler, nightly, tunnel, pronounce, updater, voices
+from . import ai, anim, brainrot, brand, cloud3d, content, db, explainer, footage, gdrive, idealoop, kino, kino3d, languages, media, scheduler, nightly, story, tunnel, pronounce, updater, voices
 from .platforms import linkedin, meta, tiktok, tiktok_business, youtube
 from .platforms.common import PORT, PlatformError
 
@@ -3643,6 +3643,7 @@ from . import events  # noqa: E402
 app.include_router(events.router)
 from . import recipe as recipe_api  # noqa: E402
 app.include_router(recipe_api.router)
+app.include_router(story.router)
 from . import dashboard as dash_page  # noqa: E402
 app.include_router(dash_page.router)
 from . import inspire  # noqa: E402
