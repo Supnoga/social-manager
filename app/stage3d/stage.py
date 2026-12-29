@@ -715,6 +715,7 @@ class Actor:
                 o.scale = (rnd.uniform(.75, 1.2),) * 3
             else:
                 o.location = [j * g for g in gap]
+            o.visible_shadow = not it.get("noshadow")   # nesmie zatieniť vec, s ktorou sa porovnáva
             self.obs.append((o, me, rnd.uniform(0, 6)))
             for me2, at, sp in d["solo"]:
                 q = link(bpy.data.objects.new("s", me2)); q.parent = o; q.location = at

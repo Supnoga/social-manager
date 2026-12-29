@@ -169,7 +169,7 @@ def expand(sh, info, i=0):
             z += max(0, drop + B.ext(2) / 2 + .3 - z - c[2] * A.s)
         zz, x, y = z + c[2] * A.s, c[0] * A.s, c[1] * A.s
         off = [-(B.lo[k] + B.hi[k]) / 2 * B.s for k in range(3)]
-        do = [A.item("a", [0, 0, z], mv=None), B.item("b", [x + off[0], y + off[1], zz - drop + off[2]], mv="bob", go=[lin([x + off[0] + .06 * r * A.s, y + off[1], zz - drop + off[2]])])] + bub("a", .4)
+        do = [A.item("a", [0, 0, z], mv=None, noshadow=1), B.item("b", [x + off[0], y + off[1], zz - drop + off[2]], mv="bob", go=[lin([x + off[0] + .06 * r * A.s, y + off[1], zz - drop + off[2]])])] + bub("a", .4)
         lo, hi = zz - drop - B.ext(2) / 2, zz + r * A.s
         cam = {"on": [x, y, (lo + hi) / 2], "span": max((hi - lo) * 1.12, 2.9 * r * A.s, B.ext(0) * 1.4), "fill": .95, "yaw": [-8, 6], "pitch": [4, 2]}
 
@@ -417,8 +417,8 @@ def expand(sh, info, i=0):
         t0 = K if K is not None else .3
         t0 = min(t0, .4 * T)
         for j in range(5):   # svetelný signál letí od b k a
-            t1 = t0 + j * .16
-            do.append({"t": "light_dot", "id": f"d{j}", "at": r2(Q), "size": round(.9 - .1 * j, 3), "in": round(t1, 3), "go": [{"at": round(t1, 3), "to": r2(P), "size": .16, "d": round(max(.5, min(1.6, T - t1 - .2)), 3), "ease": "linear"}], "out": round(t1 + max(.5, min(1.6, T - t1 - .2)), 3)})
+            t1 = t0 + j * .28
+            do.append({"t": "light_dot", "id": f"d{j}", "at": r2(Q), "size": round(.6 - .06 * j, 3), "in": round(t1, 3), "go": [{"at": round(t1, 3), "to": r2(P), "size": .1, "d": round(max(.5, min(1.6, T - t1 - .2)), 3), "ease": "linear"}], "out": round(t1 + max(.5, min(1.6, T - t1 - .2)), 3)})
         if night:
             do.append({"t": "glow_plankton", "id": "h", "at": r2([Q[0] + .4, Q[1] - 1, Q[2]]), "size": .9, "mv": "drift"})   # žiara okolo vzdialeného tvora
         cam = {"on": "a", "fill": [.98, .9], "yaw": [-9, -4], "pitch": [4, 3], "free": 1}
@@ -439,7 +439,7 @@ def expand(sh, info, i=0):
             do.append({"t": "light_dot", "id": f"d{j}", "at": r2([-x + .3 + A.ext(0) / 2 + (2 * x - .3 - A.ext(0) / 2) * (j + 1) / 8, 0, za + (A.lo[2] + A.hi[2]) / 2 * A.s]), "size": .16, "in": round(t0 + d * (j + 1) / 8, 3)})
         cam = {"on": "b", "fill": [1., 1.05], "yaw": [-64, -56], "pitch": [36, 30]}
         if A.flex:   # morské zviera: pokojné tmavomodré štúdio
-            sh["col"] = "#1b5f8c"
+            sh["col"] = "#0f3f63"
 
     elif kind == "beat":
         A = mk(a, 4)
