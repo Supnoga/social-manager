@@ -91,3 +91,9 @@ def test_brainrot_texts():
     assert wyr._title("Fly", "Be invisible", 0) == "Would You Rather: Fly or be invisible? (There's a Catch)"
     owl = next(a for a in numimals.animals() if a["name"].lower() == "owl")
     assert all(" a owl" not in numimals.texts(owl, k)["title"].lower() for k in range(1, 7))
+
+
+def test_story_can_be_switched_on_from_the_app():
+    from app import main
+    main.api_settings({"story": True, "model_story": "claude-sonnet-5-6"})
+    assert db.get_setting("story", False) is True and story.model() == "claude-sonnet-5-6"
