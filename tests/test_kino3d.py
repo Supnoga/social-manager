@@ -115,3 +115,10 @@ def test_off_by_default_and_never_for_long(monkeypatch):
     assert k3.enabled(5) and not k3.enabled(6) and not k3.enabled(5, True)
     monkeypatch.setattr(k3, "cfg", lambda: {})
     assert not k3.enabled(5)
+
+
+def test_guide_knows_diving_things_and_beat():
+    g, lib = k3.guide(), k3.library()
+    for t in ("penguin_swim", "freediver", "dive_sled", "depth_line", "heart"):
+        assert t in lib and t + " (" in g
+    assert lib["depth_line"]["line"] and "beat" in k3.MVS and "never ask for them" in k3.LOOK
