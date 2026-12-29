@@ -122,3 +122,14 @@ def test_guide_knows_diving_things_and_beat():
     for t in ("penguin_swim", "freediver", "dive_sled", "depth_line", "heart"):
         assert t in lib and t + " (" in g
     assert lib["depth_line"]["line"] and "beat" in k3.MVS and "never ask for them" in k3.LOOK
+
+
+def test_side_things_from_geometry_do_not_reject(monkeypatch):
+    f3, asked = flow(monkeypatch, [FILM], [{1: "small: ice_floe: cut off", 2: "small: x goes through y"}], [{}])
+    assert f3 and asked == ["kino3d"]
+
+
+def test_geometry_puts_serious_first(monkeypatch, tmp_path):
+    rows = [{"shot": 1, "why": "side", "soft": 1}, {"shot": 1, "why": "hero"}, {"shot": 2, "why": "side", "soft": 1}]
+    monkeypatch.setattr(k3, "_run", lambda *a: "CHECK " + json.dumps(rows) + "\n")
+    assert k3.geometry(tmp_path) == {1: "hero; side", 2: "small: side"}

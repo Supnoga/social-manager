@@ -1136,7 +1136,7 @@ class Film:
             bad = loose(v["parts"])
             if bad:
                 k = next(i for i, s in enumerate(self.f["shots"], 1) if any(it.get("t") == n for it in s["do"]))
-                out.append({"shot": k, "why": f"new thing '{n}': parts number {', '.join(map(str, bad[:12]))} do not touch the rest, they hang in the air: return the corrected thing in things"})
+                out.append({"shot": k, "why": f"new thing '{n}': parts number {', '.join(map(str, bad[:12]))} do not touch the rest, they hang in the air: return the corrected thing in things", "soft": 1})
         for k, s in enumerate(self.f["shots"]):
             d, why, prev, moved = s["b"] - s["a"], set(), None, 0
             small = off = hid = 0
@@ -1198,12 +1198,16 @@ class Film:
                 why.add("the hero (cam.on) is out of the frame or not visible for a large part of the shot")
             if small >= 3:
                 why.add("the hero is too small: raise fill or aim the camera at the one main thing")
-            lost = [sc.actors[i].it["t"] for i, v in shown.items() if v < .5] if s["cam"].get("part") is None else []
+            soft = set()   # vedľajšie veci: posúdi ich kontrola obrazu, samy video nezamietnu
+            low = [i for i, v in shown.items() if v < .5] if s["cam"].get("part") is None else []
+            on = s["cam"].get("on")
+            on = on if isinstance(on, list) else [on]
+            lost = [sc.actors[i].it["t"] for i in low]
             if lost:
-                why.add(f"{', '.join(lost)}: never properly in the picture (cut off or outside): move it close to the hero, make it smaller, put it in cam.on, or leave it out")
+                (why if any(i in on for i in low) else soft).add(f"{', '.join(lost)}: never properly in the picture (cut off or outside): move it close to the hero, make it smaller, put it in cam.on, or leave it out")
             for (a, b), q in through.items():
-                if q >= 2 and s["cam"].get("shake") is None:   # pri zrážke sa veci prenikať smú
-                    why.add(f"'{a}' goes through '{b}': move them at least their own width apart")
+                if q >= 2 and s["cam"].get("shake") is None and "heart" not in (sc.actors[x].it["t"] for x in (a, b) if x in sc.actors):   # pri zrážke sa veci prenikať smú, srdce patrí do tela
+                    soft.add(f"'{a}' goes through '{b}': move them at least their own width apart")
             if cut >= 2:
                 why.add("the edge of the picture cuts the hero off: fill 0.8-1.0, a smaller go, or a different yaw")
             if tiny >= 2 and small < 3:
@@ -1229,6 +1233,8 @@ class Film:
                 why.add("nothing moves in the shot: give the hero go or mv")
             if why:
                 out.append({"shot": k + 1, "why": "; ".join(sorted(why))})
+            if soft:
+                out.append({"shot": k + 1, "why": "; ".join(sorted(soft)), "soft": 1})
         return out
 
 

@@ -25,7 +25,7 @@ DIR = Path(__file__).parent / "stage3d"
 WORK = db.DATA_DIR / "kino3d"
 STORE = db.DATA_DIR / "kino3d_things.json"
 VENV = db.DATA_DIR / "blender"
-FPS, SAMPLES = 24, 16   # 16 vzoriek: na Macu 1,4 s na snímku namiesto 2,4 a rozdiel nevidno (merané 28.12.)
+FPS, SAMPLES = 24, 8   # 8 vzoriek: na vyťaženom Macu 0,92 s na snímku namiesto 1,36 a rozdiel takmer nevidno (merané 29.12.)
 _one = threading.Lock()     # naraz vykresľuje len jeden Blender
 _lock = threading.Lock()
 TEST = {"running": False, "step": "", "error": "", "file": "", "script": 0}
@@ -76,6 +76,7 @@ WHAT MAKES IT GOOD
 - Swimming animals and divers point their nose where they go: rot [0,60,0] = head first down, [0,-60,0] = up. A standing animal (penguin) is only for ice and land.
 - DEPTH: place deep, the hero falls 8-14 units with its nose down and a depth_line 1.4 beside it (x), cam.on = the hero alone: the bands and specks rush past and it gets darker. Two depths compared (a human 200 m, a whale 500 m): one depth_line at x 0, the two heroes at x -1 and 1 sink to z -2 and z -5 (the true ratio), both in cam.on, the first stops, the second goes on. Not with cubes, not in the studio.
 - "As tall / as deep as 2 towers" = one item with n 2 and gap [0,0,its height], everything beside it in the same frame. Never a second copy hanging in the air.
+- A small hero against a huge thing (penguin and tower): the hero stands in the foreground (y -3 or nearer) and fills the picture (cam.on = the hero, fill 0.6), the huge thing is whole behind it (y 6-10, smaller size). Never frame the huge thing with the hero as a dot.
 - Heart, breath, muscle, brain: show it ALONE and huge as the hero of its own shot (heart with mv beat), or beside the animal, never over its body or face.
 - When the sentence names two things (a ship and its cargo), both are in view and neither covers the other: the big one behind (larger y) or beside. A thing that stands on another gets z = its top.
 - People ONLY as the toy figures from THINGS (person, woman, old_man, sailor, scientist, worker, baby), never a new thing, small in the scene, never the hero in close-up. Next to a person every thing has its real size (a person is 1.75 m = 2 units; a bottle that is "really 0.3 m" and 1.3 units long gets size 0.28); held in the hand = 0.45 in front of the person at z 0.9, it never rises above the chest. No text, no numbers written in the picture, no charts. Say a number with things (a row of 5 buses, a stack of coins). Two amounts or times (132 years against a human life) = two towers of cubes side by side, blue_cube and orange_cube with n and gap [0,0,1], one clearly taller, growing with go or in, both in cam.on, the thing itself on top.
@@ -342,14 +343,14 @@ def _folder(sid, f3):
 
 
 def geometry(d):
-    """Kontrola bez vykresľovania: {číslo záberu: čo je zlé}."""
+    """Kontrola bez vykresľovania: {číslo záberu: čo je zlé}; text od "small: " je drobnosť, ktorá video sama nezamietne."""
     m = re.search(r"^CHECK (.*)$", _run([d / "film.json", "check"], 300), re.M)
     if not m:
         raise RuntimeError("3D: kontrola nedala výsledok")
     out = {}
-    for x in json.loads(m[1]):
+    for x in sorted(json.loads(m[1]), key=lambda x: bool(x.get("soft"))):   # vážne najprv
         k = int(x["shot"])
-        out[k] = (out[k] + "; " if k in out else "") + x["why"]
+        out[k] = out[k] + "; " + x["why"] if k in out else ("small: " if x.get("soft") else "") + x["why"]
     return out
 
 
@@ -387,7 +388,7 @@ The words the voice says during each shot:
 
 {SEEN}List the shots that are clearly BAD, worst first. A shot is bad when: the thing the words name is missing, tiny, cut off so that nobody can tell what it is, or hidden behind something; things pass through each other or float where they should stand; a new object looks like a random heap of parts; a thing has an absurd size beside a person (a bottle as big as a man) or sits on a head; a person has no face or a strange skin colour; something hangs above the water it should float on; the thing the words name (a note, a tool) cannot be made out; the picture says something else than the words; nothing changes between a and b although the words describe an action; it looks the same as the shot before it. SHOT 1 is the hook: at first glance a stranger must see one big known thing in the middle of something extreme. The last shot must show the thing of shot 1 again.
 The pictures cannot hold text, numbers, gauges, icons or counters: never ask for them, a number is only spoken. In the fix name things, their place, size and motion. A fast dive or flight is shown by the background rushing past, so the hero itself may stay in the middle in a and b.
-Simple shapes and toy-like materials are the style, that is fine. Only real problems a viewer would notice.
+Simple shapes and toy-like materials are the style, that is fine. A heart alone in the picture, or half sunk in the chest of an animal, is fine. Two shots with the same hero and place are bad only when the angle and size are the same too. Only real problems a viewer would notice.
 serious = true when a viewer would not understand the shot or would laugh at it (hero missing, empty picture, wrong thing, broken object); false for something that could just be nicer.
 Reply JSON: {"bad":[{"shot":n,"serious":true,"why":"short concrete problem and how to fix it"}]} (empty list if all are fine)."""
 
@@ -433,7 +434,7 @@ def film_for(s, pl, words, total, channel=""):
         d = _folder(s["id"], f3)
         why = geometry(d)
         first, sheet, br = stills(d, f3)
-        hard = set(why)
+        hard = {k for k, w in why.items() if not w.startswith("small: ")}
         for k, (w, bad) in _look(s, pl, first, sheet, ask).items():
             hard |= {k} if bad else set()
             why[k] = (why[k] + "; " if k in why else "") + w
