@@ -104,7 +104,8 @@ def test_library_is_valid():
     lib = k3.library()
     assert len(lib) >= 60
     for n, v in lib.items():
-        for p in v["parts"]:
+        assert v.get("parts") or (k3.DIR / "models" / f"{v['model']}.npz").exists(), n
+        for p in v.get("parts") or []:
             if not isinstance(p.get("mat"), str) or p["mat"] != "earth":
                 assert not k3.bad_part(p), (n, k3.bad_part(p))
     json.loads(k3.EXAMPLE[k3.EXAMPLE.index('{"shots"'):])
@@ -138,7 +139,7 @@ def test_geometry_puts_serious_first(monkeypatch, tmp_path):
 
 def info(n):
     v = k3.library()[n]
-    return {"lo": v["box"][0], "hi": v["box"][1], "flex": v.get("flex"), "real": v.get("real"), "spots": {"eye": [[-.1, -.5, 0], .2]} if n == "squid" else {}}
+    return {"lo": v["box"][0], "hi": v["box"][1], "flex": v.get("flex"), "real": v.get("real"), "go": v.get("go"), "spots": {"eye": [[-.1, -.5, 0], .2]} if n == "squid" else {}}
 
 
 @pytest.mark.parametrize("kind", list(ready.KINDS))

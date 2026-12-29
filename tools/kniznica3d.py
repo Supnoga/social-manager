@@ -141,11 +141,16 @@ for n,m in dict(bottle=.3,plastic_bottle=.25,rubber_duck=.09,faded_duck=.09,gold
     shipping_container=6,propeller=8,buoy=4,oil_rig=150,lighthouse=40,iceberg=150,ice_floe=6,rock=2,sea_mountain=3000,hydrothermal_vent=15,seaweed=10,shark=5,whale=25,dolphin=2.5,squid=12,shipwreck=120,coin=.025,globe=12742000,
     satellite=10,car=4.5,bus=12,airplane=60,skyscraper=200,eiffel_tower=330,house=10,cable_cutaway=.1,garden_hose=.1,rov=2.5,diver=2.4,wooden_plank=2,note_rolled=.12,note_open=.2,old_sailing_ship=50,person=1.75,woman=1.7,
     old_man=1.7,sailor=1.75,scientist=1.75,worker=1.8,baby=.7,giant_wave=30,magnifying_glass=.25,clock=.4).items(): T[n]["real"]=m
+from modely3d_mena import things as _mod
+for n,v in _mod().items(): T[n]=v   # voľné modely (CC0); čo malo rovnaké meno, nahradí krajší model
+T["old_sailing_ship"]=dict(T.pop("tall_ship"),d="wooden three-masted sailing ship of the 1700s-1800s"); T["cruise_ship"]["d"]="big white cruise ship"
 OUT=__import__('pathlib').Path(__file__).resolve().parent.parent/'app'/'stage3d'
 json.dump(T,open(OUT/'things.json','w'),separators=(',',':'))
 # druhý krok: rozmery každej veci zmeria Blender (python tools/kniznica3d.py CESTA_K_PYTHONU_S_BLENDEROM), AI podľa nich ukladá veci na seba
 import subprocess,sys
 o=subprocess.run([sys.argv[1],"-W","ignore",str(OUT/'stage.py'),"sizes"],capture_output=True,text=True).stdout
 for n,b in json.loads(o.split("SIZES ")[1].split("\n")[0]).items(): T[n]["box"]=b
+for v in T.values():   # ponor lode = podiel výšky trupu
+    if v.get("float"): v["draft"]=round(v.pop("float")*(v["box"][1][2]-v["box"][0][2])*.6,2)
 json.dump(T,open(OUT/'things.json','w'),separators=(',',':'))
 print(len(T),"vecí; nedotýkajúce sa diely:",o.split("LOOSE ")[1].strip())

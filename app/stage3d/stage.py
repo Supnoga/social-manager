@@ -356,7 +356,14 @@ def loose(parts):
 def thing_data(name):
     if name not in _thing:
         sp = THINGS[name]
-        V, F, M, mats, solo = bake(sp["parts"])
+        if sp.get("model"):   # voľný model zvonku (tools/modely3d.py); mid = stred tela v z = 0 (plávajúce zvieratá), draft posúva ponor
+            z = np.load(Path(__file__).parent / "models" / f"{sp['model']}.npz")
+            V, F, M, solo = z["v"].astype(float), [tuple(map(int, f)) for f in z["f"]], [int(i) for i in z["m"]], []
+            mats = [{"c": str(c), "rough": .55} for c in z["p"]]
+            if sp.get("mid"):
+                V = V - [0, 0, (V[:, 2].min() + V[:, 2].max()) / 2]
+        else:
+            V, F, M, mats, solo = bake(sp["parts"])
         allv = np.vstack([V] + [s[0] + s[3] for s in solo]) if solo else V
         _thing[name] = {"me": to_mesh(V, F, M, mats, sp.get("flat")), "V": V, "solo": [(to_mesh(v, f, [0] * len(f), [m]), at, sp_) for v, f, m, at, sp_ in solo],
                         "lo": allv.min(0), "hi": allv.max(0), "flex": float(sp.get("flex", 0)), "draft": float(sp.get("draft", 0)), "eye": eye_of(sp, V, F, M, mats)}
@@ -377,7 +384,7 @@ def eye_of(sp, V, F, M, mats):
 def info(name):
     """Rozmery veci pre hotové zábery (shots.py)."""
     d, sp = thing_data(name), THINGS[name]
-    return {"lo": d["lo"].tolist(), "hi": d["hi"].tolist(), "flex": d["flex"], "real": sp.get("real"), "spots": {"eye": d["eye"]} if d["eye"] else {}}
+    return {"lo": d["lo"].tolist(), "hi": d["hi"].tolist(), "flex": d["flex"], "real": sp.get("real"), "spots": {"eye": d["eye"]} if d["eye"] else {}, "go": sp.get("go")}
 
 
 # ---------------------------------------------------------------- prostredia
@@ -770,6 +777,9 @@ class Actor:
             z = z * (1 + .2 * math.exp(-((u - .12) / .06) ** 2) + .11 * math.exp(-((u - .34) / .07) ** 2))
         elif mv == "shake":
             p = p + np.array([math.sin(t * 61), math.sin(t * 73 + 1), math.sin(t * 67 + 2)]) * .012 * h
+        elif mv == "walk":   # chôdza: kolísanie a drobné poskoky
+            p = p + [0, 0, .035 * h * abs(math.sin(t * 7))]
+            r = r + [2.2 * math.sin(t * 7), 2.5 * math.sin(t * 7 + 1), 0]
         elif mv == "drift":
             p = p + [.25 * t, 0, .03 * h * math.sin(t * 1.2)]
         return p, r, z
@@ -1173,7 +1183,7 @@ class Film:
         """Geometria bez vykresľovania: je hlavná vec veľká, celá v obraze, nezakrytá a hýbe sa niečo?"""
         out = []
         for n, v in (self.f.get("things") or {}).items():
-            bad = loose(v["parts"])
+            bad = loose(v["parts"]) if v.get("parts") else []
             if bad:
                 k = next(i for i, s in enumerate(self.f["shots"], 1) if any(it.get("t") == n for it in s["do"]))
                 out.append({"shot": k, "why": f"new thing '{n}': parts number {', '.join(map(str, bad[:12]))} do not touch the rest, they hang in the air: return the corrected thing in things", "soft": 1})
@@ -1283,7 +1293,7 @@ def main():
         world()
         THINGS.update(json.loads((Path(__file__).parent / "things.json").read_text()))
         print("SIZES " + json.dumps({n: [[round(float(x), 1) for x in thing_data(n)[k]] for k in ("lo", "hi")] for n in THINGS}))
-        print("LOOSE " + json.dumps({n: b for n, b in ((n, loose(v["parts"])) for n, v in THINGS.items()) if b}))
+        print("LOOSE " + json.dumps({n: b for n, b in ((n, loose(v["parts"])) for n, v in THINGS.items() if v.get("parts")) if b}))
         return
     film = json.loads(Path(sys.argv[1]).read_text())
     mode = sys.argv[2]

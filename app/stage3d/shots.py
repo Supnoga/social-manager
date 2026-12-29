@@ -45,6 +45,7 @@ class Thing:
         self.name, self.lo, self.hi, self.flex = name, list(d["lo"]), list(d["hi"]), d.get("flex") or 0
         self.w = [b - a for a, b in zip(self.lo, self.hi)]
         self.max = max(self.w)
+        self.go = d.get("go") if not self.flex else None   # walk = zviera, drive = vozidlo
         self.real, self.spots = float(d.get("real") or 0), d.get("spots") or {}
         self.s = size or (long / self.max if long else 1)
 
@@ -75,6 +76,8 @@ def level(t, place, up=0.):
 def life(t, place):
     if t.flex:
         return "swim"
+    if t.go == "walk" and place in DRY:
+        return "walk"
     return "bob" if place in WATER else "sway" if place in ("deep", "space") else None
 
 
@@ -115,7 +118,7 @@ def expand(sh, info, i=0):
             go = [{"at": round(k0, 3), "size": round(A.s * 1.7, 4), "d": round(max(.4, min(1.2, T - k0)), 3)}]
         elif act in ("shake", "spin"):
             mv = act
-        elif act == "pass" or A.flex:   # zviera pláva dopredu, nestojí na mieste
+        elif act == "pass" or A.flex or A.go and place in DRY:   # zviera pláva dopredu, nestojí na mieste
             at, go = [-A.ext(0) * .3, 0, z], [lin([A.ext(0) * .3, 0, z])]
         do = [A.item("a", at, mv=mv, go=go)] + (bub("a") if A.flex else [])
         if act == "fall" and place not in ("deep", "space"):
@@ -170,12 +173,12 @@ def expand(sh, info, i=0):
         else:   # dlhé veci na zemi: menšia vpredu, pohľad zhora
             f = A if A.max * A.s <= B.max * B.s else B
             e = B if f is A else A
-            y0 = -(e.ext(1) + f.ext(1)) / 2 - .5
+            y0 = -(e.ext(1) + f.ext(1)) / 2 - .4 - .75 * f.ext(2)   # vysoká vec vpredu nesmie zakryť zadnú
             pos = {id(e): [-e.lo[0] * e.s - 3, 0, level(e, place)], id(f): [-f.lo[0] * f.s - 3, y0, level(f, place)]}
             pa, pb = pos[id(A)], pos[id(B)]
             st, ra, rb, pitch, y = [pb[0] + 8, pb[1], pb[2]], 0, 0, [34, 26], [26, 36]
         gb = go(pb, 1)
-        do = [A.item("a", pa, mv=life(A, place) if A.flex or place in WATER else None, rot=ra or None), B.item("b", st if gb else pb, mv=life(B, place) if B.flex or place in WATER else None, rot=rb or None, go=gb or None)]
+        do = [A.item("a", pa, mv=life(A, place) if A.flex or A.go or place in WATER else None, rot=ra or None), B.item("b", st if gb else pb, mv=life(B, place) if B.flex or B.go or place in WATER else None, rot=rb or None, go=gb or None)]
         if not gb and not A.flex and not B.flex and place not in WATER:   # aspoň niečo sa pohne: druhá vec dosadne
             do[1]["at"] = r2([pb[0], pb[1], pb[2] + 1.2])
             do[1]["go"] = [lin(pb, .4, .1, ease="fall")]
@@ -193,7 +196,7 @@ def expand(sh, info, i=0):
             if up:
                 p = [g + (A.ext(0) + B.ext(0)) / 2, 0, j * step - B.lo[2] * B.s]
             else:
-                front = -(A.ext(1) + B.ext(1)) / 2 - g
+                front = -(A.ext(1) + B.ext(1)) / 2 - .3 - .75 * B.ext(2)
                 p = [-A.ext(0) / 2 + j * step - B.lo[0] * B.s, 0 if place in ("deep", "space") else front, -g - A.ext(2) / 2 - B.hi[2] * B.s if place in ("deep", "space") else level(B, place)]
             do.append(B.item(f"b{j}", p, **{"in": round((K or .2) + j * min(.35, max(.1, (T - (K or .2) - .5) / n)), 3)}))
         pa = [-(A.lo[0] + A.hi[0]) / 2 * A.s, 0, A.low() if up else level(A, place)]
@@ -229,8 +232,9 @@ def expand(sh, info, i=0):
         za = level(A, place)
         zb = level(B, place) if place not in ("deep", "space") else B.mid() + 2
         y = 4 + B.ext(1) / 2
-        ga = [lin([.7, -1, za])] if A.flex or a in PEOPLE else []
-        do = [A.item("a", [-.7 if ga else 0, -1, za], mv=life(A, place), go=ga, rot=None if ga else -20), B.item("b", [1, y, zb], mv=life(B, place) if B.flex else None, go=[lin([-1, y, zb])] if B.flex or place in WATER else None)]
+        xb = 3.4 - B.hi[0] * B.s if B.w[0] > 1.3 * B.w[1] and B.max == B.w[0] else 1   # nad hrdinom je hlava, nie chvost
+        ga = [lin([.7, -1, za])] if A.flex or A.go or a in PEOPLE else []
+        do = [A.item("a", [-.7 if ga else 0, -1, za], mv=life(A, place), go=ga, rot=None if ga else -20), B.item("b", [xb, y, zb], mv=life(B, place) if B.flex or B.go else None, go=[lin([xb + (.8 if B.flex else -.8), y, zb])] if B.flex or place in WATER else None)]
         cam = {"on": "a", "fill": [.8, .62] if slim(A) and A.flex else [.46, .36], "yaw": [6, -4], "pitch": [1, -3], "free": 1}
 
     elif kind == "dive":
@@ -260,7 +264,7 @@ def expand(sh, info, i=0):
         cam = {"on": "a", "fill": [.92, .85], "yaw": [-24, -8], "pitch": [9, 12], "aim": [0, 0, .2 * h], "free": 1}
 
     elif kind == "leap":
-        A = mk(a, 4)
+        A = mk(a, 5.5)
         t0 = max(0, (K or .45) - .45)
         up = max(1.3, 1.1 * A.ext(2))
         x = A.ext(0) * .55
@@ -303,10 +307,10 @@ def expand(sh, info, i=0):
         gap = A.hi[0] * A.s - B.lo[0] * B.s
         run = min(9., 7 * hit + 1.5)
         rest = max(.4, T - hit)
-        do = [A.item("a", [-gap * .5 - run, 0, za], mv="swim" if A.flex else None, go=[lin([-gap * .5, 0, za], hit), lin([-gap * .5 + .25, 0, za], rest, hit, rot=[0, 0, 6], ease="out")]),
+        do = [A.item("a", [-gap * .5 - run, 0, za], mv=life(A, place) if A.flex or A.go else None, go=[lin([-gap * .5, 0, za], hit), lin([-gap * .5 + .25, 0, za], rest, hit, rot=[0, 0, 6], ease="out")]),
               B.item("b", [gap * .5, 0, zb], mv=life(B, place) if B.flex or place in WATER else None, go=[lin([gap * .5 + 1.3, 0, zb], min(.9, rest), hit, rot=[0, 7, -16], ease="out")]),
               {"fx": "debris", "at": r2([0, -.4, za + (A.lo[2] + A.hi[2]) / 2 * A.s]), "t": round(hit, 3), "size": 1.1}, {"fx": "splash" if place in WATER else "bubbles" if place in UNDER else "dust", "at": [0, -.3, .2], "t": round(hit, 3), "size": 1.4}]
-        cam = {"on": [.6, 0, max(za + (A.lo[2] + A.hi[2]) / 2 * A.s, .3)], "span": (A.ext(0) + B.ext(0)) * .72, "fill": .95, "yaw": [-32, -18], "pitch": [12, 8], "shake": round(hit, 3)}
+        cam = {"on": [.1, 0, max(za + (A.lo[2] + A.hi[2]) / 2 * A.s, .3)], "span": (A.ext(0) + B.ext(0)) * .72, "fill": .95, "yaw": [-32, -18], "pitch": [12, 8], "shake": round(hit, 3)}
 
     elif kind == "chase":
         A, B = mk(a, 2.4), mk(b, 5)
@@ -374,7 +378,7 @@ def expand(sh, info, i=0):
         x = A.ext(0) * .45
         do = [A.item("a", [-x, 1.5, z], mv="swim" if A.flex else "sway", go=[lin([x * .2, 0, z], T)]), {"t": "glow_specks", "id": "g", "at": r2([0, 2.5, z + .3]), "size": 1, "mv": "drift"}]
         cam = {"on": "a", "fill": [.8, .95], "yaw": yaw, "pitch": [5, 2]}
-        out["dark"] = .3
+        out["dark"] = .5
 
     elif kind == "beat":
         A = mk(a, 4)
