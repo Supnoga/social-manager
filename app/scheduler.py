@@ -273,10 +273,9 @@ def tick():
     if db.get_setting("paused", False):
         # 30.12.: pri zastavenej appke smú von len príspevky, ktoré Oliver výslovne povolil (čísla v paused_allow)
         allow = {int(i) for i in db.get_setting("paused_allow", []) or []}
-        for p in db.q("""SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')='' AND scheduled_at<=?
-                         ORDER BY scheduled_at""", (now_str(),)):
-            if p["id"] in allow:
-                process_one(p)
+        for p in db.q("SELECT * FROM posts WHERE status='queued' AND scheduled_at<=? ORDER BY scheduled_at", (now_str(),)):
+            if p["id"] in allow:   # čo už leží súkromne na YouTube, sa len zverejní, nenahráva sa druhýkrát
+                release_one(p) if p["stash_id"] else process_one(p)
         return
     for p in db.q("SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')!='' ORDER BY scheduled_at LIMIT 20"):
         release_one(p)
