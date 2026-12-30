@@ -33,3 +33,15 @@ def test_only_allowed_and_due(sent):
     db.set_setting("paused_allow", ids[1:])
     scheduler.tick()
     assert out == [ids[1]]
+
+
+def test_stashed_is_released_not_uploaded(sent, monkeypatch):
+    out, ids = sent
+    released = []
+    monkeypatch.setattr(scheduler, "release_one", lambda p: released.append(p["id"]))
+    stash = [db.run("INSERT INTO posts(video_id,account_id,scheduled_at,status,stash_id) VALUES(1,1,?,'queued','yt1')", (t,))
+             for t in ("2020-01-01 10:00:00", "2020-01-01 10:00:00", "2099-01-01 10:00:00")]
+    db.set_setting("paused_allow", [ids[0], stash[0], stash[2]])
+    scheduler.tick()
+    assert released == [stash[0]]
+    assert out == [ids[0]]
