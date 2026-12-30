@@ -271,6 +271,12 @@ def stash_on():
 def tick():
     state["last_tick"] = now_str()
     if db.get_setting("paused", False):
+        # 30.12.: pri zastavenej appke smú von len príspevky, ktoré Oliver výslovne povolil (čísla v paused_allow)
+        allow = {int(i) for i in db.get_setting("paused_allow", []) or []}
+        for p in db.q("""SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')='' AND scheduled_at<=?
+                         ORDER BY scheduled_at""", (now_str(),)):
+            if p["id"] in allow:
+                process_one(p)
         return
     for p in db.q("SELECT * FROM posts WHERE status='queued' AND COALESCE(stash_id,'')!='' ORDER BY scheduled_at LIMIT 20"):
         release_one(p)
