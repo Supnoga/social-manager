@@ -146,6 +146,10 @@ def upload_facebook(account, video, privacy="public"):
     return vid, f"https://www.facebook.com/reel/{vid}"
 
 
+class IgRejected(PlatformError):
+    """Instagram video prijal, ale nespracoval."""
+
+
 def _ig_wait(c, url, auth, q):
     """Počká, kým Instagram video v kontajneri spracuje."""
     for _ in range(120):
@@ -154,7 +158,7 @@ def _ig_wait(c, url, auth, q):
         if code == "FINISHED":
             return
         if code in ("ERROR", "EXPIRED"):
-            raise PlatformError("Instagram video odmietol: " + str(s.get("status")))
+            raise IgRejected("Instagram video odmietol: " + str(s.get("status")))
         time.sleep(10)
     raise PlatformError("Instagram spracováva video príliš dlho, skúsim neskôr.")
 
@@ -177,12 +181,22 @@ def _ig_container(account, path, spec, public_url=None):
         with open(path, "rb") as fh:
             body = fh.read()
         up = c.post(uri, headers=dict(auth, offset="0", file_size=str(size), **{"X-Entity-Length": str(size)}), content=body)
-        if public_url and up.status_code == 400 and "ProcessingFailedError" in up.text:
-            cid = check(c.post(U(f"{ig}/media"), headers=auth, params=q, json=dict(spec, video_url=public_url())),
-                        "IG kontajner").json()["id"]
-        else:
+        direct = not (public_url and up.status_code == 400 and "ProcessingFailedError" in up.text)
+        if direct:
             check(up, "IG nahrávanie")
-        _ig_wait(c, U(cid), auth, q)
+            try:
+                _ig_wait(c, U(cid), auth, q)
+                return cid
+            except IgRejected as e:   # 30.12.: 73 s video prijal, ale spracovanie potom zlyhalo (2207077)
+                if not public_url:
+                    raise
+                print("Instagram priamo nahraté video odmietol, skúsim verejnú adresu:", e)
+        cid = check(c.post(U(f"{ig}/media"), headers=auth, params=q, json=dict(spec, video_url=public_url())),
+                    "IG kontajner").json()["id"]
+        try:
+            _ig_wait(c, U(cid), auth, q)
+        except IgRejected as e:
+            raise IgRejected(f"{e} (z verejnej adresy)") from e
     return cid
 
 
